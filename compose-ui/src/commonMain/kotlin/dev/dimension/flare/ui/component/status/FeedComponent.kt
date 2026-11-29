@@ -25,20 +25,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dimension.flare.compose.ui.Res
 import dev.dimension.flare.compose.ui.feed_open_article
+import dev.dimension.flare.compose.ui.post_show_full_text
 import dev.dimension.flare.ui.component.DateTimeText
 import dev.dimension.flare.ui.component.LocalTimelineCarouselItem
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.TimelineCarouselItem
 import dev.dimension.flare.ui.component.accessibleDescription
 import dev.dimension.flare.ui.component.platform.PlatformText
+import dev.dimension.flare.ui.component.platform.PlatformTextButton
 import dev.dimension.flare.ui.model.ClickContext
 import dev.dimension.flare.ui.model.TranslationDisplayState
 import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.instagramMedia
+import dev.dimension.flare.ui.model.isNogizakaBlog
+import dev.dimension.flare.ui.model.nogizakaBlogMedia
 import dev.dimension.flare.ui.route.DeeplinkRoute
 import dev.dimension.flare.ui.route.toUri
 import dev.dimension.flare.ui.theme.PlatformTheme
@@ -108,12 +113,39 @@ internal fun FeedComponent(
                 style = PlatformTheme.typography.title,
             )
         }
-        val media = remember(data.url, data.descriptionHtml, data.media, data.source.proxy, data.pluginId) { data.instagramMedia() }
-        if (media.isNotEmpty()) {
+        val isBlog = data.isNogizakaBlog
+        val media = remember(data.url, data.descriptionHtml, data.media, data.source.proxy, data.pluginId) {
+            if (isBlog) data.nogizakaBlogMedia() else data.instagramMedia()
+        }
+        if (isBlog) {
+            data.description?.takeIf { it.isNotBlank() && it != data.title }?.let {
+                PlatformText(
+                    text = it,
+                    style = PlatformTheme.typography.caption,
+                    color = PlatformTheme.colorScheme.caption,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (media.isNotEmpty()) FeedMediaGallery(media)
+            PlatformTextButton(
+                onClick = {
+                    uriHandler.openUri(
+                        DeeplinkRoute.Rss.Detail(
+                            url = data.url,
+                            descriptionHtml = data.descriptionHtml?.takeIf { it.isNotBlank() },
+                            title = data.title,
+                        ).toUri(),
+                    )
+                },
+            ) {
+                PlatformText(stringResource(Res.string.post_show_full_text))
+            }
+        } else if (media.isNotEmpty()) {
             data.description?.takeIf { it.isNotBlank() && it != data.title }?.let {
                 PlatformText(text = it, style = PlatformTheme.typography.caption, maxLines = 5)
             }
-            InstagramMediaGallery(media)
+            FeedMediaGallery(media)
         } else {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -159,7 +191,7 @@ internal fun FeedComponent(
 public val LocalOpenRssMedia: ProvidableCompositionLocal<((ImmutableList<UiMedia>, Int) -> Unit)?> = compositionLocalOf { null }
 
 @Composable
-private fun InstagramMediaGallery(items: ImmutableList<UiMedia>) {
+private fun FeedMediaGallery(items: ImmutableList<UiMedia>) {
     val uriHandler = LocalUriHandler.current
     val openGallery = LocalOpenRssMedia.current
     val ratio = when (val first = items.first()) {

@@ -14,6 +14,17 @@ private val instagramPost = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+private val nogizakaBlogPost = Regex(
+    """^https://(?:www\.|blog\.)?nogizaka46\.com/s/n46/diary/detail/\d+(?:/)?(?:[?#]|$)""",
+    RegexOption.IGNORE_CASE,
+)
+
+public val UiTimelineV2.Feed.isNogizakaBlog: Boolean
+    get() = pluginId == null && nogizakaBlogPost.containsMatchIn(url)
+
+public fun UiTimelineV2.Feed.nogizakaBlogMedia(): ImmutableList<UiMedia> =
+    if (isNogizakaBlog) rssMedia("https://www.nogizaka46.com/") else persistentListOf()
+
 private fun Element.webUrl(attribute: String): String? =
     absUrl(attribute).takeIf { it.startsWith("https://") || it.startsWith("http://") }
 
@@ -38,7 +49,11 @@ public fun Element.rssVideo(headers: ImmutableMap<String, String>?, proxy: Proxy
 // Read cached article bodies too. RSSHub preserves album order in the HTML.
 public fun UiTimelineV2.Feed.instagramMedia(): ImmutableList<UiMedia> {
     if (pluginId != null || !instagramPost.containsMatchIn(url)) return persistentListOf()
-    val headers = media?.customHeaders ?: persistentMapOf("Referer" to "https://www.instagram.com/")
+    return rssMedia("https://www.instagram.com/")
+}
+
+private fun UiTimelineV2.Feed.rssMedia(referer: String): ImmutableList<UiMedia> {
+    val headers = media?.customHeaders ?: persistentMapOf("Referer" to referer)
     val proxy = media?.proxy ?: source.proxy
     val items = descriptionHtml?.let { html ->
         Ksoup.parse(html, url).select("img[src], video").mapNotNull { element ->

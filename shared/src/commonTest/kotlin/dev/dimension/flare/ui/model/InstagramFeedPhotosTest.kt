@@ -64,6 +64,20 @@ class InstagramFeedPhotosTest {
     }
 
     @Test
+    fun nogizakaBlogUsesFullWidthGalleryAndResolvesRelativePictures() {
+        val blog = feed.copy(
+            url = "https://www.nogizaka46.com/s/n46/diary/detail/105028?ima=1",
+            media = null,
+            descriptionHtml = """<p>本文</p><img src="/files/46/a.jpg"><img src="/files/46/a.jpg"><img src="/files/46/b.jpg">""",
+        )
+        assertTrue(blog.isNogizakaBlog)
+        assertEquals(listOf("https://www.nogizaka46.com/files/46/a.jpg", "https://www.nogizaka46.com/files/46/b.jpg"), blog.nogizakaBlogMedia().map { it.url })
+        assertEquals("https://www.nogizaka46.com/", blog.nogizakaBlogMedia().first().customHeaders?.get("Referer"))
+        assertTrue(blog.copy(url = "https://www.nogizaka46.com.example/s/n46/diary/detail/105028").nogizakaBlogMedia().isEmpty())
+        assertTrue(blog.copy(pluginId = "sample").nogizakaBlogMedia().isEmpty())
+    }
+
+    @Test
     fun otherArticlesAndPluginFeedsKeepTheirOwnPresentation() {
         for (link in listOf("https://news.example/p/abc", "https://instagram.com.example/p/abc", "https://instagram.com/about/")) {
             assertTrue(feed.copy(url = link).instagramMedia().isEmpty())
