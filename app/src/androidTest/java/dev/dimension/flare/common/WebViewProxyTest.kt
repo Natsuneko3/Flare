@@ -215,9 +215,11 @@ class WebViewProxyTest {
             assertTrue(requests.last { it.startsWith("GET /login") }.contains("Cookie: session=keep", ignoreCase = true))
             val refused = server { it.close() }
             selectProxy(refused.port, ProxyProtocol.SOCKS5)
+            val loadError =
+                InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.login_webview_load_error)
             compose.waitUntil(20_000) {
                 compose
-                    .onAllNodesWithText("The webpage could not be loaded with the global proxy settings. Check the proxy and try again.")
+                    .onAllNodesWithText(loadError)
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
