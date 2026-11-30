@@ -99,32 +99,32 @@ internal fun Modifier.navigationGlass(
                     tint.copy(
                         alpha =
                             if (dispersion) {
-                                if (dark) 0.24f else 0.32f
+                                if (dark) 0.22f else 0.30f
                             } else {
-                                if (dark) 0.32f else 0.48f
+                                if (dark) 0.30f else 0.44f
                             },
                     ),
                 )
                 // Follow the app's theme, including an override of the system appearance.
-                whitePoint(if (dark) -0.18f else 0.35f)
-                specularIntensity(if (dark) 0.38f else 0.48f)
-                ambientResponse(if (dark) 0.08f else 0.15f)
-                contrast(if (dark) 0.08f else 0f)
-                chromaMultiplier(if (dark) 1.1f else 1.5f)
-                edgeShadow(Color.Black.copy(alpha = if (dark) 0.32f else 0.14f))
+                whitePoint(if (dark) -0.14f else 0.38f)
+                specularIntensity(if (dark) 0.46f else 0.58f)
+                ambientResponse(if (dark) 0.12f else 0.18f)
+                contrast(if (dark) 0.06f else 0f)
+                chromaMultiplier(if (dark) 1.15f else 1.55f)
+                edgeShadow(Color.Black.copy(alpha = if (dark) 0.36f else 0.16f))
                 if (dispersion) {
                     // Keep the center diffuse and concentrate the RGB split at the glass edge.
                     optics(
-                        refractionStrength = 0.7f,
-                        refractionHeightFraction = 0.15f,
-                        refractionDisplacement = 32.dp,
-                        refractionProfile = RefractionProfile.Edge(24.dp),
-                        depth = 0.8f,
-                        blurRadius = 22.dp,
+                        refractionStrength = 0.78f,
+                        refractionHeightFraction = 0.16f,
+                        refractionDisplacement = 34.dp,
+                        refractionProfile = RefractionProfile.Edge(26.dp),
+                        depth = 0.85f,
+                        blurRadius = 26.dp,
                         refractionDetailIntensity = 0f,
                     )
                 }
-                chromaticAberrationStrength(if (dispersion) 0.18f else 0f)
+                chromaticAberrationStrength(if (dispersion) 0.20f else 0f)
                 chromaticAberrationMode(ChromaticAberrationMode.Simple)
             }
         }
@@ -135,10 +135,14 @@ internal fun Modifier.navigationGlass(
     ).then(
         if (dispersion) {
             Modifier.border(
-                width = 0.5.dp,
+                width = 0.75.dp,
                 brush =
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.10f)),
+                        listOf(
+                            Color.White.copy(alpha = if (dark) 0.34f else 0.62f),
+                            Color.White.copy(alpha = if (dark) 0.10f else 0.20f),
+                            Color.White.copy(alpha = if (dark) 0.18f else 0.32f),
+                        ),
                     ),
                 shape = shape,
             )

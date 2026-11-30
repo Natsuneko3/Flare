@@ -36,6 +36,17 @@ extension HomeTabsPresenterStateHomeTabs {
         }
     }
 
+    var macOSSFSymbol: String {
+        switch self {
+        case .home:
+            "house"
+        case .notifications:
+            "bell"
+        case .discover:
+            "magnifyingglass"
+        }
+    }
+
     var macOSPlaceholder: String {
         switch self {
         case .home:

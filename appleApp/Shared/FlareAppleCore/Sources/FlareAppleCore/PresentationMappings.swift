@@ -467,6 +467,95 @@ public extension UiIcon {
         Image(fontAwesome: fontAwesomeIcon)
     }
 
+    var sidebarImage: Image {
+        if let sfSymbolName {
+            Image(systemName: sfSymbolName)
+        } else {
+            Image(fontAwesome: fontAwesomeIcon)
+        }
+    }
+
+    var sfSymbolName: String? {
+        switch self {
+        case .home:
+            "house"
+        case .notification:
+            "bell"
+        case .search:
+            "magnifyingglass"
+        case .profile:
+            "person.crop.circle"
+        case .settings:
+            "gearshape"
+        case .local:
+            "person.2"
+        case .world:
+            "globe"
+        case .featured:
+            "sparkles"
+        case .bookmark:
+            "bookmark"
+        case .unbookmark:
+            "bookmark.fill"
+        case .heart, .like:
+            "heart"
+        case .unlike:
+            "heart.fill"
+        case .twitter, .x, .mastodon, .misskey, .bluesky, .nostr, .weibo, .pixiv, .instagram, .fanbox:
+            nil
+        case .list:
+            "list.bullet"
+        case .feeds, .rss:
+            "dot.radiowaves.up.forward"
+        case .messages, .chatMessage:
+            "bubble.left.and.bubble.right"
+        case .channel:
+            "tv"
+        case .retweet, .unretweet:
+            "arrow.2.squarepath"
+        case .reply, .quote:
+            "arrowshape.turn.up.left"
+        case .comment:
+            "bubble.left"
+        case .more, .moreVerticel:
+            "ellipsis"
+        case .delete:
+            "trash"
+        case .report, .info:
+            "info.circle"
+        case .eye:
+            "eye"
+        case .react:
+            "plus"
+        case .unReact:
+            "minus"
+        case .share:
+            "square.and.arrow.up"
+        case .mute, .unMute:
+            "speaker.slash"
+        case .block, .unBlock:
+            "person.slash"
+        case .follow:
+            "person.badge.plus"
+        case .favourite:
+            "star.fill"
+        case .unFavourite:
+            "star"
+        case .mention:
+            "at"
+        case .poll:
+            "chart.bar.xaxis"
+        case .edit:
+            "pencil"
+        case .pin:
+            "pin"
+        case .check:
+            "checkmark"
+        case .translate:
+            "translate"
+        }
+    }
+
     var fontAwesomeIcon: FontAwesomeIcon {
         switch self {
         case .home:

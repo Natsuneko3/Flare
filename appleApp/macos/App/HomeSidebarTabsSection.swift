@@ -6,7 +6,7 @@ import SwiftUI
 
 struct HomeSidebarTabsSection: View {
     let title: String
-    let icon: FontAwesomeIcon
+    let sfSymbol: String
     let liveTabs: [UiTimelineTabItem]
     var initialSelectedTabId: String? = nil
     @Binding var selectedTab: Route?
@@ -58,7 +58,8 @@ struct HomeSidebarTabsSection: View {
             Label {
                 Text(title)
             } icon: {
-                Image(fontAwesome: icon)
+                Image(systemName: sfSymbol)
+                    .symbolRenderingMode(.hierarchical)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .trailing) {
@@ -114,7 +115,7 @@ struct HomeSidebarTabsSection: View {
                         Label {
                             Text("tab_settings_add_tab")
                         } icon: {
-                            Image(fontAwesome: .plus)
+                            Image(systemName: "plus")
                         }
                     }
 
@@ -124,11 +125,13 @@ struct HomeSidebarTabsSection: View {
                         Label {
                             Text("tab_settings_add_group")
                         } icon: {
-                            Image(fontAwesome: .tableList)
+                            Image(systemName: "rectangle.stack")
                         }
                     }
                 } label: {
-                    Image(fontAwesome: .plus)
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "tab_settings_add_tab", bundle: .main))
@@ -156,7 +159,9 @@ struct HomeSidebarTabsSection: View {
                     isCustomizing = false
                     addPopover = nil
                 } label: {
-                    Image(fontAwesome: .check)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "done", bundle: .main))
@@ -167,7 +172,9 @@ struct HomeSidebarTabsSection: View {
                     isCustomizing = true
                     isExpanded = true
                 } label: {
-                    Image(fontAwesome: .sliders)
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "tab_settings_customize", bundle: .main))
@@ -290,14 +297,13 @@ private struct HomeSidebarEditableGroupRow: View {
     private var editButton: some View {
         if showsReorderHandle && isHovering {
             Button(action: onEdit) {
-                Image(fontAwesome: .pen)
+                Image(systemName: "pencil")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
             }
             .buttonStyle(.borderless)
             .help(String(localized: "edit", bundle: .main))
             .accessibilityLabel(Text("edit"))
-        } else {
-            Image(fontAwesome: .pen)
-                .hidden()
         }
     }
 
@@ -305,15 +311,13 @@ private struct HomeSidebarEditableGroupRow: View {
     private var deleteButton: some View {
         if showsReorderHandle && isHovering {
             Button(role: .destructive, action: onDelete) {
-                Image(fontAwesome: .trash)
+                Image(systemName: "trash")
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.red)
             }
             .buttonStyle(.borderless)
             .help(String(localized: "delete", bundle: .main))
             .accessibilityLabel(Text("delete"))
-        } else {
-            Image(fontAwesome: .trash)
-                .hidden()
         }
     }
 
@@ -323,7 +327,7 @@ private struct HomeSidebarEditableGroupRow: View {
             Label {
                 Text("edit")
             } icon: {
-                Image(fontAwesome: .pen)
+                Image(systemName: "pencil")
             }
         }
 
@@ -331,7 +335,7 @@ private struct HomeSidebarEditableGroupRow: View {
             Label {
                 Text("delete")
             } icon: {
-                Image(fontAwesome: .trash)
+                Image(systemName: "trash")
             }
         }
     }
@@ -372,7 +376,7 @@ private struct HomeSidebarEditableTabRow: View {
                 Label {
                     Text("edit")
                 } icon: {
-                    Image(fontAwesome: .pen)
+                    Image(systemName: "pencil")
                 }
             }
 
@@ -380,7 +384,7 @@ private struct HomeSidebarEditableTabRow: View {
                 Label {
                     Text("delete")
                 } icon: {
-                    Image(fontAwesome: .trash)
+                    Image(systemName: "trash")
                 }
             }
         }
@@ -390,14 +394,13 @@ private struct HomeSidebarEditableTabRow: View {
     private var editButton: some View {
         if showsReorderHandle && isHovering {
             Button(action: onEdit) {
-                Image(fontAwesome: .pen)
+                Image(systemName: "pencil")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
             }
             .buttonStyle(.borderless)
             .help(String(localized: "edit", bundle: .main))
             .accessibilityLabel(Text("edit"))
-        } else {
-            Image(fontAwesome: .pen)
-                .hidden()
         }
     }
 
@@ -405,15 +408,13 @@ private struct HomeSidebarEditableTabRow: View {
     private var deleteButton: some View {
         if showsReorderHandle && isHovering {
             Button(role: .destructive, action: onDelete) {
-                Image(fontAwesome: .trash)
+                Image(systemName: "trash")
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.red)
             }
             .buttonStyle(.borderless)
             .help(String(localized: "delete", bundle: .main))
             .accessibilityLabel(Text("delete"))
-        } else {
-            Image(fontAwesome: .trash)
-                .hidden()
         }
     }
 }

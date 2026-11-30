@@ -225,14 +225,10 @@ fun NavigationSuiteScaffold2(
 
         Row {
             if (navigationVisible) {
-                val useGlassMenu =
-                    layoutType == NavigationSuiteType.NavigationBar ||
-                        wideNavigationRailState.isAnimating ||
-                        wideNavigationRailState.currentValue == WideNavigationRailValue.Expanded ||
-                        wideNavigationRailState.targetValue == WideNavigationRailValue.Expanded
-                val menuShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
+                val isStandaloneMenu = layoutType == NavigationSuiteType.NavigationBar
+                val useGlassMenu = true
+                val menuShape = RoundedCornerShape(28.dp)
                 CompositionLocalProvider(LocalGlassNavigationMenu provides useGlassMenu) {
-                    val isStandaloneMenu = layoutType == NavigationSuiteType.NavigationBar
                     val menuContent: @Composable () -> Unit = {
                         val actualLayoutType =
                             if (layoutType == NavigationSuiteType.NavigationBar) {
@@ -252,7 +248,10 @@ fun NavigationSuiteScaffold2(
                                     .fillMaxHeight()
                                     .then(
                                         if (!isStandaloneMenu && useGlassMenu) {
-                                            Modifier.navigationGlass(hazeState, menuShape, dispersion = true)
+                                            Modifier
+                                                .padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
+                                                .navigationGlass(hazeState, menuShape, dispersion = true)
+                                                .padding(vertical = 8.dp)
                                         } else {
                                             Modifier
                                         },
@@ -305,20 +304,22 @@ fun NavigationSuiteScaffold2(
                                 ),
                         windowInsets =
                             if (isStandaloneMenu) WindowInsets(0, 0, 0, 0) else WideNavigationRailDefaults.windowInsets,
-                        contentPadding = PaddingValues(vertical = if (isStandaloneMenu) 0.dp else 16.dp),
+                        contentPadding = PaddingValues(vertical = if (isStandaloneMenu) 0.dp else 8.dp),
                         header =
                             if (isStandaloneMenu) {
                                 {
                                     // The header is inside the rail's slide/drag and predictive-back
                                     // transforms. A glass modifier on the rail itself stays outside
                                     // those transforms and leaves a stationary pane during dismissal.
-                                    // Use the full-width slot so the optics also cover the pane insets.
+                                    // Inset the floating Liquid Glass pane inside system bars while keeping
+                                    // it bound to the rail's transform hierarchy.
                                     Box(
                                         Modifier
                                             .fillMaxSize()
-                                            .navigationGlass(hazeState, menuShape, dispersion = true)
                                             .windowInsetsPadding(WideNavigationRailDefaults.windowInsets)
-                                            .padding(vertical = 16.dp),
+                                            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 8.dp)
+                                            .navigationGlass(hazeState, menuShape, dispersion = true)
+                                            .padding(vertical = 12.dp),
                                     ) {
                                         menuContent()
                                     }
@@ -871,8 +872,8 @@ private fun ColumnScope.NavigationSuiteSegmentedItem(
 private fun navigationMenuItemColors(): ListItemColors =
     if (LocalGlassNavigationMenu.current) {
         ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.12f),
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.58f),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.06f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.66f),
         )
     } else {
         ListItemDefaults.colors()
@@ -900,7 +901,7 @@ private fun NavigationSuiteSegmentedDefaultItem(
         trailingContent = item.badge,
         modifier =
             item.modifier
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 12.dp),
         contentPadding = contentPadding,
     )
 }
@@ -944,7 +945,7 @@ private fun ColumnScope.NavigationSuiteSegmentedExpandableItem(
         },
         modifier =
             item.modifier
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 12.dp),
     )
     AnimatedVisibility(expanded) {
         Column(

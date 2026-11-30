@@ -30,72 +30,75 @@ struct RootView: View {
         NavigationSplitView {
 //            VStack(spacing: 0) {
                 List(selection: sidebarSelection) {
-                    StateView(state: homeTabsPresenter.state.tabs) { tabs in
-                        let homeTabs: [HomeTabsPresenterStateHomeTabs] = tabs.cast(HomeTabsPresenterStateHomeTabs.self)
-                        ForEach(homeTabs, id: \.name) { tab in
-                            if tab == .home, case .success(let data) = onEnum(of: homeTimelineWithTabsPresenter.state.tabState) {
-                                let tabs: [UiTimelineTabItem] = data.data.cast(UiTimelineTabItem.self)
-                                HomeSidebarTabsSection(
-                                    title: tab.macOSTitle,
-                                    icon: tab.macOSIcon,
-                                    liveTabs: tabs,
-                                    initialSelectedTabId: homeTimelineWithTabsPresenter.state.initialSelectedTabId,
-                                    selectedTab: $selectedTab,
-                                    isExpanded: $homeExpanded,
-                                    onEditTab: { tab, onSave in
-                                        homeSidebarTabEditor = HomeSidebarTabEditor(
-                                            tab: tab,
-                                            onSave: onSave
-                                        )
+                    Section {
+                        StateView(state: homeTabsPresenter.state.tabs) { tabs in
+                            let homeTabs: [HomeTabsPresenterStateHomeTabs] = tabs.cast(HomeTabsPresenterStateHomeTabs.self)
+                            ForEach(homeTabs, id: \.name) { tab in
+                                if tab == .home, case .success(let data) = onEnum(of: homeTimelineWithTabsPresenter.state.tabState) {
+                                    let tabs: [UiTimelineTabItem] = data.data.cast(UiTimelineTabItem.self)
+                                    HomeSidebarTabsSection(
+                                        title: tab.macOSTitle,
+                                        sfSymbol: tab.macOSSFSymbol,
+                                        liveTabs: tabs,
+                                        initialSelectedTabId: homeTimelineWithTabsPresenter.state.initialSelectedTabId,
+                                        selectedTab: $selectedTab,
+                                        isExpanded: $homeExpanded,
+                                        onEditTab: { tab, onSave in
+                                            homeSidebarTabEditor = HomeSidebarTabEditor(
+                                                tab: tab,
+                                                onSave: onSave
+                                            )
+                                        }
+                                    )
+                                } else if tab == .notifications {
+                                    DisclosureGroup {
+                                        ForEach(notificationAccountsPresenter.state.notifications, id: \.profile.key) { item in
+                                            UserOnelineView(data: item.profile)
+                                                .badge(Int(item.badge))
+                                                .tag(Route.accountNotification(item.profile.key))
+                                        }
+                                    } label: {
+                                        Label {
+                                            Text(tab.macOSTitle)
+                                        } icon: {
+                                            Image(systemName: tab.macOSSFSymbol)
+                                                .symbolRenderingMode(.hierarchical)
+                                        }
+                                        .badge(Int(allNotificationBadgePresenter.state.count))
                                     }
-                                )
-                            } else if tab == .notifications {
-                                DisclosureGroup {
-                                    ForEach(notificationAccountsPresenter.state.notifications, id: \.profile.key) { item in
-                                        UserOnelineView(data: item.profile)
-                                            .badge(Int(item.badge))
-                                            .tag(Route.accountNotification(item.profile.key))
-                                    }
-                                } label: {
+                                } else {
                                     Label {
                                         Text(tab.macOSTitle)
                                     } icon: {
-                                        Image(fontAwesome: tab.macOSIcon)
+                                        Image(systemName: tab.macOSSFSymbol)
+                                            .symbolRenderingMode(.hierarchical)
                                     }
-                                    .badge(Int(allNotificationBadgePresenter.state.count))
+                                    .tag(tab.macOSInitialRoute)
                                 }
-                            } else {
-                                Label {
-                                    Text(tab.macOSTitle)
-                                } icon: {
-                                    Image(fontAwesome: tab.macOSIcon)
-                                }
-                                .tag(tab.macOSInitialRoute)
                             }
                         }
                     }
 
-                    Label {
-                        Text("local_history_title")
-                    } icon: {
-                        Image(fontAwesome: .clockRotateLeft)
-                    }
-                    .tag(Route.localHistory)
+                    Section {
+                        Label {
+                            Text("local_history_title")
+                        } icon: {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .symbolRenderingMode(.hierarchical)
+                        }
+                        .tag(Route.localHistory)
 
-                    if directMessageAvailabilityPresenter.state.hasAvailableAccount {
-                        Button {
-                            MacDirectMessageWindowCoordinator.shared.open(
-                                route: .directMessages,
-                                openWindow: openWindow
-                            )
-                        } label: {
-                            Label {
-                                Text("direct_messages_title")
-                            } icon: {
-                                Image(fontAwesome: .commentDots)
+                        if directMessageAvailabilityPresenter.state.hasAvailableAccount {
+                            MacSidebarActionRow(
+                                title: "direct_messages_title",
+                                sfSymbol: "bubble.left.and.bubble.right"
+                            ) {
+                                MacDirectMessageWindowCoordinator.shared.open(
+                                    route: .directMessages,
+                                    openWindow: openWindow
+                                )
                             }
                         }
-                        .buttonStyle(.plain)
                     }
 
                     if case .success(let data) = onEnum(of: secondaryTabPresenter.state.items) {
@@ -111,7 +114,8 @@ struct RootView: View {
                                             Label {
                                                 Text(destination.tab.title.text)
                                             } icon: {
-                                                Image(fontAwesome: destination.tab.icon.fontAwesomeIcon)
+                                                destination.tab.icon.sidebarImage
+                                                    .symbolRenderingMode(.hierarchical)
                                             }
                                             .tag(destination.route)
                                         }
@@ -122,19 +126,17 @@ struct RootView: View {
                                     }
                                 }
                             } header: {
-                                HStack {
+                                HStack(spacing: 6) {
                                     Text("account_management_title")
                                     Spacer()
-                                    Button {
+                                    MacSidebarHeaderIconButton(
+                                        sfSymbol: "plus",
+                                        accessibilityLabel: "add_account"
+                                    ) {
                                         showLogin = true
-                                    } label: {
-                                        Image(fontAwesome: .plus)
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(Text("add_account"))
-                                    Spacer()
-                                        .frame(width: 16)
                                 }
+                                .padding(.trailing, 4)
                             }
                         }
                     }
@@ -166,8 +168,8 @@ struct RootView: View {
                 .listStyle(.sidebar)
 
 //            }
-            .frame(minWidth: 100, maxWidth: 280)
-            .navigationSplitViewColumnWidth(min: 100, ideal: 200, max: 280)
+            .frame(minWidth: 200, maxWidth: 300)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 236, max: 300)
         } detail: {
             if let selectedTab {
                 let displayedRoute = routeWithLatestTimelinePresentation(selectedTab)
@@ -398,6 +400,71 @@ private struct LoginExpiredToastView: View {
     }
 }
 
+private struct MacSidebarActionRow: View {
+    let title: LocalizedStringKey
+    let sfSymbol: String
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: sfSymbol)
+                    .symbolRenderingMode(.hierarchical)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
+            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .background {
+            if isHovering {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+            }
+        }
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.14)) {
+                isHovering = hovering
+            }
+        }
+    }
+}
+
+private struct MacSidebarHeaderIconButton: View {
+    let sfSymbol: String
+    let accessibilityLabel: LocalizedStringKey
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: sfSymbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(isHovering ? .primary : .secondary)
+                .frame(width: 20, height: 20)
+                .background {
+                    if isHovering {
+                        Circle()
+                            .fill(Color.primary.opacity(0.08))
+                    }
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(accessibilityLabel))
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.14)) {
+                isHovering = hovering
+            }
+        }
+    }
+}
+
 private struct MacSidebarPinnedActions: View {
     @Binding var showDraftBoxPopover: Bool
     let showsAgentHistory: Bool
@@ -407,42 +474,31 @@ private struct MacSidebarPinnedActions: View {
     let openAppSettings: () -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             MacSidebarPinnedIconButton(
                 title: "settings_title",
-                icon: .gear,
+                sfSymbol: "gearshape",
                 action: openAppSettings
             )
 
-            Divider()
-                .frame(height: 18)
-                .padding(.vertical, 8)
-
             MacSidebarPinnedIconButton(
                 title: "settings_rss_management_title",
-                icon: .squareRss,
+                sfSymbol: "dot.radiowaves.up.forward",
                 action: openRssManagement
             )
-
-            Divider()
-                .frame(height: 18)
-                .padding(.vertical, 8)
 
             if showsAgentHistory {
                 MacSidebarPinnedIconButton(
                     title: "agent_chat_title",
-                    icon: .robot,
+                    sfSymbol: "sparkles",
                     action: openAgentChat
                 )
-
-                Divider()
-                    .frame(height: 18)
-                    .padding(.vertical, 8)
             }
 
             MacSidebarPinnedIconButton(
                 title: "Drafts",
-                icon: .inbox,
+                sfSymbol: "tray.full",
+                isActive: showDraftBoxPopover,
                 action: {
                     showDraftBoxPopover.toggle()
                 }
@@ -457,38 +513,71 @@ private struct MacSidebarPinnedActions: View {
                 .frame(width: 380, height: 480)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 34)
+        .padding(4)
+        .frame(maxWidth: .infinity, minHeight: 38)
         .clipShape(actionGroupShape)
+        .overlay {
+            actionGroupShape
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.32), Color.white.opacity(0.06)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.6
+                )
+        }
         .backport
-        .glassEffect(.regularInteractive, in: actionGroupShape, fallbackBackground: .regularMaterial)
+        .glassEffect(.regularInteractive, in: actionGroupShape, fallbackBackground: .ultraThinMaterial)
         .backport
-        .glassEffectContainer(spacing: 0)
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .glassEffectContainer(spacing: 4)
+        .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
+        .padding(.horizontal, 10)
+        .padding(.top, 6)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity)
     }
 
-    private var actionGroupShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 100, style: .continuous)
+    private var actionGroupShape: Capsule {
+        Capsule(style: .continuous)
     }
 }
 
 private struct MacSidebarPinnedIconButton: View {
     let title: LocalizedStringKey
-    let icon: FontAwesomeIcon
+    let sfSymbol: String
+    var isActive: Bool = false
     let action: () -> Void
+
+    @State private var isHovering = false
 
     var body: some View {
         Button(action: action) {
-            Image(fontAwesome: icon)
+            Image(systemName: sfSymbol)
+                .font(.system(size: 13.5, weight: .medium))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(isActive || isHovering ? .primary : .secondary)
                 .frame(maxWidth: .infinity, minHeight: 30)
-                .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background {
+                    if isActive {
+                        Capsule(style: .continuous)
+                            .fill(Color.accentColor.opacity(0.18))
+                    } else if isHovering {
+                        Capsule(style: .continuous)
+                            .fill(Color.primary.opacity(0.08))
+                    }
+                }
+                .contentShape(Capsule(style: .continuous))
         }
         .frame(maxWidth: .infinity)
         .buttonStyle(.plain)
         .help(Text(title))
         .accessibilityLabel(Text(title))
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.14)) {
+                isHovering = hovering
+            }
+        }
     }
 }
 

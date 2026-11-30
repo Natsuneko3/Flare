@@ -61,7 +61,8 @@ struct FlareRoot: View {
                             Label {
                                 Text(homeTabTitle(tab))
                             } icon: {
-                                Image(fontAwesome: homeTabIcon(tab))
+                                Image(systemName: homeTabSymbol(tab))
+                                    .symbolRenderingMode(.hierarchical)
                             }
                             .adaptiveLabelStyle(globalAppearance.showBottomBarLabels || horizontalSizeClass == .regular)
                         }
@@ -95,14 +96,17 @@ struct FlareRoot: View {
                                 .tabPlacement(.sidebarOnly)
                             }
                         }
-                        ForEach(SecondarySidebarStaticRoute.allCases.filter { route in
-                            route != .agentHistory || aiAgentEnabledPresenter.state.enabled
-                        }, id: \.self) { route in
-                            secondarySidebarStaticRoute(
-                                route,
-                                launchSessionChallenge: launchSessionChallenge
-                            )
+                        TabSection {
+                            ForEach(SecondarySidebarStaticRoute.allCases.filter { route in
+                                route != .agentHistory || aiAgentEnabledPresenter.state.enabled
+                            }, id: \.self) { route in
+                                secondarySidebarStaticRoute(
+                                    route,
+                                    launchSessionChallenge: launchSessionChallenge
+                                )
+                            }
                         }
+                        .tabPlacement(.sidebarOnly)
                     }
                 }
                 .modifier(IPadCompactTabBarModifier(primaryTabIDs: items.map(\.name)))
@@ -165,7 +169,8 @@ struct FlareRoot: View {
             Label {
                 Text(tab.title.text)
             } icon: {
-                Image(fontAwesome: tab.icon.fontAwesomeIcon)
+                tab.icon.sidebarImage
+                    .symbolRenderingMode(.hierarchical)
             }
         }
         .tabPlacement(.sidebarOnly)
@@ -185,7 +190,8 @@ struct FlareRoot: View {
             Label {
                 Text(route.title)
             } icon: {
-                Image(fontAwesome: route.icon)
+                Image(systemName: route.sfSymbol)
+                    .symbolRenderingMode(.hierarchical)
             }
         }
         .tabPlacement(.sidebarOnly)
@@ -235,7 +241,8 @@ struct BackportFlareRoot: View {
                         Label {
                             Text(homeTabTitle(tab))
                         } icon: {
-                            Image(fontAwesome: homeTabIcon(tab))
+                            Image(systemName: homeTabSymbol(tab))
+                                .symbolRenderingMode(.hierarchical)
                         }
                         .adaptiveLabelStyle(globalAppearance.showBottomBarLabels)
                     }
@@ -380,14 +387,14 @@ private func homeTabTitle(_ tab: HomeTabsPresenterStateHomeTabs) -> LocalizedStr
     }
 }
 
-private func homeTabIcon(_ tab: HomeTabsPresenterStateHomeTabs) -> FontAwesomeIcon {
+private func homeTabSymbol(_ tab: HomeTabsPresenterStateHomeTabs) -> String {
     switch tab {
     case .notifications:
-        return .bell
+        return "bell"
     case .discover:
-        return .magnifyingGlass
+        return "magnifyingglass"
     case .home:
-        return .house
+        return "house"
     }
 }
 
@@ -456,18 +463,18 @@ private enum SecondarySidebarStaticRoute: CaseIterable {
         }
     }
 
-    var icon: FontAwesomeIcon {
+    var sfSymbol: String {
         switch self {
         case .drafts:
-            return .penToSquare
+            return "square.and.pencil"
         case .rssManagement:
-            return .squareRss
+            return "dot.radiowaves.up.forward"
         case .localHistory:
-            return .clockRotateLeft
+            return "clock.arrow.circlepath"
         case .agentHistory:
-            return .robot
+            return "sparkles"
         case .settings:
-            return .gear
+            return "gearshape"
         }
     }
 }
