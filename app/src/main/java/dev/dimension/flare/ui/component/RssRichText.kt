@@ -3,6 +3,7 @@ package dev.dimension.flare.ui.component
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LocalTextStyle
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextLinkStyles
@@ -38,17 +40,15 @@ import com.halilibo.richtext.ui.string.RichTextStringStyle
 import com.halilibo.richtext.ui.string.Text
 import com.halilibo.richtext.ui.string.withFormat
 import dev.dimension.flare.data.model.ProxyRef
+import dev.dimension.flare.ui.component.status.LocalOpenRssMedia
+import dev.dimension.flare.ui.component.status.MediaItem
+import dev.dimension.flare.ui.model.rssVideo
 import dev.dimension.flare.ui.model.toUiImage
 import dev.dimension.flare.ui.render.resolvedHref
 import dev.dimension.flare.ui.route.DeeplinkRoute
 import dev.dimension.flare.ui.route.toUri
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.ui.layout.ContentScale
-import dev.dimension.flare.ui.component.status.LocalOpenRssMedia
-import dev.dimension.flare.ui.component.status.MediaItem
-import dev.dimension.flare.ui.model.rssVideo
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
 
 private val lightLinkColor = Color(0xff0066cc)
 private val darkLinkColor = Color(0xff99c3ff)
@@ -246,9 +246,13 @@ private fun RichTextScope.RenderElement(
                 val uriHandler = LocalUriHandler.current
                 MediaItem(
                     media = video,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(video.aspectRatio.coerceIn(0.6f, 2.4f)).clickable {
-                        if (openGallery != null) openGallery(persistentListOf(video), 0) else uriHandler.openUri(video.url)
-                    },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(video.aspectRatio.coerceIn(0.6f, 2.4f))
+                            .clickable {
+                                if (openGallery != null) openGallery(persistentListOf(video), 0) else uriHandler.openUri(video.url)
+                            },
                     keepAspectRatio = false,
                     contentScale = ContentScale.Fit,
                 )
