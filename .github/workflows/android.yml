@@ -114,6 +114,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - &android-ui-regressions
+        id: android-ui-regressions
         name: Run Android UI regressions
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -124,6 +125,17 @@ jobs:
           script: |
             ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.dimension.flare.ui.screen.settings.ProxySettingsContentTest,dev.dimension.flare.ui.screen.settings.PluginManagementMenuTest,dev.dimension.flare.ui.screen.settings.PluginExtensionScreenTest,dev.dimension.flare.common.WebViewProxyTest,dev.dimension.flare.ui.screen.gallery.GalleryDetailScreenTest,dev.dimension.flare.ui.screen.media.ImageTranslationErrorDialogTest,dev.dimension.flare.ui.screen.media.ImageLoadingIndicatorTest,dev.dimension.flare.ui.component.status.PostAppearanceTest#profileTabsStaySelectedWhenTheLastPageIsRemoved
             ./gradlew :compose-ui:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.class=dev.dimension.flare.ui.component.SurfaceBindingManagerTest
+      - name: Upload failed Android UI regression reports
+        if: failure() && steps.android-ui-regressions.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-ui-regression-reports
+          path: |
+            app/build/outputs/androidTest-results/connected/**
+            app/build/reports/androidTests/connected/**
+            compose-ui/build/outputs/androidTest-results/connected/**
+            compose-ui/build/reports/androidTests/connected/**
+          retention-days: 7
       - name: Build and package Android and Linux
         if: github.repository == 'flaresocialapp/Flare'
         run: ./gradlew :app:assembleRelease :app:bundleRelease :app:check :app:lint :desktopApp:check :desktopApp:build :desktopApp:packageReleaseAppImage -x ktlintCheck --stacktrace
