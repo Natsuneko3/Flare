@@ -131,9 +131,9 @@ jobs:
         with:
           name: android-ui-regression-reports
           path: |
-            app/build/outputs/androidTest-results/connected/**
+            app/build/outputs/androidTest-results/connected/**/*.xml
             app/build/reports/androidTests/connected/**
-            compose-ui/build/outputs/androidTest-results/connected/**
+            compose-ui/build/outputs/androidTest-results/connected/**/*.xml
             compose-ui/build/reports/androidTests/connected/**
           retention-days: 7
       - name: Build and package Android and Linux
