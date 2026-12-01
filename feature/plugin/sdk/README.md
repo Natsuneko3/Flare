@@ -2,8 +2,7 @@
 
 `flare-plugin-sdk` contains a project initializer, editor types, a local package command,
 templates, examples, and a portable AI authoring skill for Flare Plugin API v1/v2.
-Flare provides the plugin runtime. Supported targets are Android, JVM Desktop,
-iOS and native macOS. Select a matching Flare build, SDK and skill using the
+This fork provides the plugin runtime on Android and iOS. Select a matching Flare build, SDK and skill using the
 [version guide](skill/flare-plugin/README.md#match-flare-and-the-sdk).
 
 For text translation, plugin-owned storage and offline settings pages, use Host
@@ -72,6 +71,9 @@ for authentication, Host APIs, capabilities, and Wire data mapping.
 
 ## Develop and debug in Flare
 
+To test on Android or iOS, [publish a test version through GitHub](#publish-and-install-through-github-recommended).
+The local directory workflow below applies to upstream Flare desktop builds.
+
 1. From `my-plugin`, run:
 
    ```sh
@@ -91,9 +93,7 @@ for authentication, Host APIs, capabilities, and Wire data mapping.
    website's HTTPS API origin, and import a real access token using the starter's
    login form. Adapt this step if you change the login method. Test login,
    timeline refresh, older pages, end-of-list behavior, and website link clicks.
-   For a v2 translation plugin, select it in translation settings on iOS, Android
-   or native macOS and test text translation. Open its packaged settings page from plugin management on iOS,
-   Android or native macOS; no social account is needed for those features.
+   For a v2 translation plugin, select it in translation settings on Android or iOS and test text translation. Open its packaged settings page from plugin management on Android or iOS; no social account is needed for those features.
 4. Run `npm run dev` in a terminal, then edit `src/plugin.ts` or its local modules.
    Watch mode rebuilds `plugin.js`; syntax/build errors preserve the previous
    script. It transpiles without type checking, so use editor diagnostics or run

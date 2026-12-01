@@ -2,8 +2,7 @@
 
 Use this directory as the `flare-plugin` skill to build a website adapter with an
 AI coding agent, or read the same references directly. The SDK describes Plugin
-API v1 and v2. The runtime targets Android, JVM Desktop, iOS and native macOS.
-Offline settings pages and Plugin tasks have UI on Android, iOS and native macOS.
+API v1 and v2. This fork provides the runtime, offline settings pages and Plugin tasks on Android and iOS.
 
 ## Match Flare and the SDK
 
@@ -237,7 +236,7 @@ cases matter. It should identify gaps rather than invent website endpoints.
 3. Implement the required capability methods and map the responses into
    [Wire data](references/wire-data.md). The starter uses token import and a
    read-only timeline whose posts open their website URLs.
-4. Use [Desktop plugin development](references/testing.md#develop-locally-in-desktop)
+4. With an upstream desktop build, use [Desktop plugin development](references/testing.md#develop-locally-in-desktop)
    to start the local directory, test an account, and apply saved edits with
    **Reload plugin** after automatic validation. Follow the syntax, behavior and
    platform checks. Stop development before installing/updating the same plugin.

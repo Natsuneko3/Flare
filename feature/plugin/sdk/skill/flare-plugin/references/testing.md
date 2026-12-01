@@ -49,6 +49,8 @@ capability requirements, and optionality does not make every null value valid.
 
 ## Develop locally in Desktop
 
+This section applies to upstream Flare desktop builds. Use GitHub plugin installation to test on this fork’s Android and iOS apps.
+
 In Settings > Plugins, open the overflow menu and choose **Plugin development**.
 Choose the runtime directory containing the manifest, icon, background script
 when declared, and packaged settings resources.
@@ -144,7 +146,7 @@ its settings page from plugin management. No social account is required. Check:
   blocked navigation, frames and direct network access cannot reach the Host.
 - Settings-only packages omit `plugin.js`, and GitHub page-resource edits alone
   are detected as updates. Installed updates and development reloads revoke old pages.
-- Exercise iOS, Android and native macOS separately. The demo verifies the contract;
+- Exercise Android and iOS separately. The demo verifies the contract;
   it does not establish a real translation provider's correctness.
 
 Focused Host regressions include PluginStorageV1Test, PluginTranslationIntegrationTest,
@@ -167,7 +169,7 @@ After an adapter has real endpoints and authorized credentials:
    test accounts/content authorized for those actions.
 4. For updates, test a new version without restarting, including credential compatibility
    and removed permissions/capabilities that affect cached content.
-5. Record Android, JVM Desktop, iOS, and native macOS evidence separately.
+5. Record Android and iOS evidence separately.
    Simulator/compilation results do not establish physical-device UI behavior.
 
 For temporary pages, enter from both a post and a quote, open a deeper reply,
