@@ -34,47 +34,39 @@ Flare uses [ktlint](https://github.com/pinterest/ktlint) to check the code style
  - Run `./gradlew installDebug` to build and install the debug version of the app
  - You can open the project in Android Studio or IntelliJ IDEA if you want
 
-### iOS/macOS
+### iOS
  - Make sure you have JDK 25 installed
  - Make sure you have a Mac with Xcode 27 installed
  - run `xcodegen generate --spec ./appleApp/project.yml`
  - open `appleApp/Flare.xcodeproj` in Xcode
- - Build and run the app
-
-### Desktop
- - Make sure you have JDK 25 installed.
- - Run `./gradlew run` to build and run the debug version of the desktop app.
+ - Select the iOS scheme and build and run the app
 
 ### CI and releases
 
 App builds share the [Android CI workflow](.github/workflows/android.yml). Its
 file and name are retained so release build numbers continue using the existing
-Android run counter. Desktop packages now use that same counter.
-
-Run it manually from Actions and choose a target:
+Android run counter.
 
 | Target | Builds and checks |
 | --- | --- |
-| `all` | All three build jobs |
-| `linux` | Android, Linux Desktop, Web, and F-Droid on one Ubuntu runner |
-| `apple` | iOS simulator tests and native macOS on one Apple runner |
-| `windows` | Windows Desktop |
-| `fdroid` | Only the F-Droid steps in the Linux job |
+| `all` | Android, F-Droid and iOS |
+| `android` | Android build, shared JVM and Android host tests, lint and emulator regressions |
+| `ios` | Kotlin/Native simulator tests, Swift build and iOS simulator regressions |
+| `fdroid` | Android F-Droid variant with Temurin |
+| `google-play` | Manual internal-track upload in the official repository |
 
-Linux runs the shared JVM/Android tests, Android UI regressions, Desktop tests,
-and Web checks. Windows also runs JVM/Desktop tests for its native dependencies.
-Apple runs the Kotlin iOS/macOS tests and native iOS regressions. Each runner
-reuses its checkout, JDK, and build outputs; Gradle dependencies are cached.
+Android and F-Droid run on Ubuntu. The iOS job uses the macOS-based Xcode 27
+runner. Fork PRs build and test both clients without production signing
+credentials. F-Droid uses `fdroid.properties` for its version.
 
-The Linux job builds F-Droid in a second clean checkout with Temurin, reusing the
-runner, Android SDK, and Gradle dependency cache. That checkout excludes the
-regular Android signing/Firebase files; F-Droid uses `fdroid.properties` for its
-version. Google Play upload waits for both Android variants to succeed.
+The official repository publishes Android to the Google Play internal track on
+app tags or explicit dispatches. The fork uses its separate
+[Mobile Release workflow](docs/releasing-android.md) for signed APK and IPA releases.
 
-App tag pushes run all targets automatically, publish Android to Google Play's
-internal track, and attach Desktop packages to a GitHub Release. Manual runs on
-tag refs retain signing and publishing behavior; use a branch ref for validation
-only. iOS and Web retain their existing build/test scope.
+When merging upstream, keep the Android and iOS target list, Xcode schemes,
+and release jobs in place. Run `ruby .github/scripts/test_ci_workflow.rb`,
+inspect the Gradle task list and run both PR builds before pushing a sync to the
+fork’s master branch. A push to master queues a Mobile Release.
 
 SDK tags (`plugin-sdk-v*`) use the separate
 [Plugin SDK workflow](.github/workflows/plugin-sdk.yml), whose filename is kept
@@ -82,15 +74,12 @@ for npm Trusted Publishing. PR checks, Dependabot, and Issue restoration remain
 separate automatic workflows.
 
 ### Project structure
-The project is split into theses parts:
- - `shared`: The common code, including bussiness logic.
- - `apple-shared`: The common code for Apple target.
- - `web-shared`: The common code for Web.
- - `web`: The Web app.
- - `compose-ui`: The Compose UI code that shared between Android, iOS, Desktop.
+The main client modules are:
+ - `shared`: Shared business logic and host tests.
+ - `apple-shared`: The Kotlin framework exposed to Swift.
+ - `compose-ui`: Compose UI components for Android and their JVM-hosted regression tests.
  - `app`: The Android app.
- - `appleApp`: The iOS and macOS apps.
- - `desktopApp`: The desktop app for Windows/macOS.  
+ - `appleApp`: The iOS app, its extension, Swift UI and simulator tests.
 
 Most of the business logic is in `shared`, and the platform specific code and UI is in `app` and `appleApp`.
 Flare uses [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) to share code between platforms, [Jetpack Compose](https://developer.android.com/jetpack/compose) for the UI on Android, [SwiftUI](https://developer.apple.com/xcode/swiftui/) for the UI on iOS.

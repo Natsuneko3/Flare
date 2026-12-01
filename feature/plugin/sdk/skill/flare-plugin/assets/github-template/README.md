@@ -48,6 +48,8 @@ authenticated profile returned at login supplies the saved account identity.
 
 ## 2. Develop and debug locally
 
+For Android and iOS, use the [GitHub installation steps](#3-publish-and-install-through-github-recommended) to test your build. The local directory workflow below applies to upstream Flare desktop builds.
+
 The root contains a prebuilt, installable `plugin.js`, alongside TS source and
 development tools. With Node 22 or newer, run from this project directory:
 

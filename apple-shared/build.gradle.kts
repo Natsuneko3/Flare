@@ -17,10 +17,7 @@ val iosReleaseDisabledCompilerPhases = providers.gradleProperty("flare.ios.relea
 kotlin {
     flare {
         namespace = "dev.dimension.flare.apple.shared"
-        platforms(
-            FlarePlatform.IOS,
-            FlarePlatform.MACOS,
-        )
+        platforms(FlarePlatform.IOS)
     }
 
     val commonExportedProjects =
@@ -42,7 +39,7 @@ kotlin {
             projects.feature.plugin,
         )
 
-    listOf("iosArm64", "iosSimulatorArm64", "macosArm64")
+    listOf("iosArm64", "iosSimulatorArm64")
         .map { targetName -> targets.getByName(targetName) as KotlinNativeTarget }
         .forEach { appleTarget ->
             appleTarget.binaries.framework {
@@ -58,17 +55,11 @@ kotlin {
                     }
                 }
 
-                if (appleTarget.name.startsWith("macos")) {
-                    linkerOpts.add("-lsqlite3")
-                }
-
                 commonExportedProjects.forEach { exportedProject ->
                     export(exportedProject)
                 }
 
-                if (appleTarget.name.startsWith("ios")) {
-                    export(projects.social.nostr)
-                }
+                export(projects.social.nostr)
             }
         }
 

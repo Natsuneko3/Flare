@@ -17,7 +17,7 @@ An ignored root `signing.properties` can later point to a stable copy of that sa
 
 On Windows, use `python` instead of `python3` in the commands below. The release tool selects `gradlew.bat` and SDK `.exe`/`.bat` tools, including SDK paths with spaces and escaped `sdk.dir` values in `local.properties`. `JAVA_HOME` must point to the installed JDK.
 
-Fork CI compiles debug Android variants and retains shared, desktop, lint and device checks without the private release keystore. Official Apple runner jobs, store bundles and Google Play/GitHub publishing jobs are restricted to `flaresocialapp/Flare`; this fork publishes its signed APK and `flare-update.json` through `Mobile Release` or the local release tool below.
+Fork PR checks build the Android debug variants and run iOS simulator builds and tests on the Xcode 27 runner without production signing credentials. The fork publishes signed APK and IPA updates through `Mobile Release`. The local release tool below prepares Android APK updates.
 
 ## Automatic GitHub builds and manual app updates
 
@@ -41,7 +41,7 @@ The shared Kotlin libraries compile first with one worker and a 4 GiB heap. That
 
 The encrypted repository Secrets are `FLARE_IOS_CERTIFICATE_P12_BASE64`, `FLARE_IOS_CERTIFICATE_PASSWORD`, `FLARE_IOS_APP_PROFILE_BASE64` and `FLARE_IOS_EXTENSION_PROFILE_BASE64`. They contain only the existing selected signing identity and its matching profiles. A temporary runner keychain holds the certificate; signing files and keychain are removed after the job. The private certificate is never uploaded as a release artifact.
 
-The current personal development profiles expire on 2026-11-14 and cover the existing iPhone. This is a development-signed update, not App Store distribution. Refresh profiles with the same Apple account before expiry and update the two profile Secrets; if Apple also rotates the certificate, update the existing identity configuration and encrypted certificate together. Expired profiles or a different Bundle ID/team/certificate stop the iOS job. Manual IPA installation must use the same identity and an authorized device to preserve the existing app data.
+The IPA is signed with development profiles that cover the existing iPhone. Refresh profiles with the same Apple account before expiry and update the two profile Secrets. If Apple also rotates the certificate, update the existing identity configuration and encrypted certificate together. Expired profiles or a different Bundle ID/team/certificate stop the iOS job. Manual IPA installation must use the same identity and an authorized device to preserve the existing app data.
 
 ## Release in one command
 

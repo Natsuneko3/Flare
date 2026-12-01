@@ -6,7 +6,6 @@ options:
   defaultConfig: Release
   deploymentTarget:
     iOS: "17.0"
-    macOS: "14.0"
 
 configs:
   Debug: debug
@@ -35,7 +34,6 @@ settings:
     CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
     DEAD_CODE_STRIPPING: YES
     DEVELOPMENT_TEAM: 7LFDZ96332
-    "EXCLUDED_ARCHS[sdk=macosx*]": x86_64
     "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
@@ -81,8 +79,7 @@ packages:
   SwiftUI-Flow:
     url: https://github.com/tevelee/SwiftUI-Flow
     exactVersion: 3.5.5
-  # Temporary fork: upstream Textual currently requires iOS 18 / macOS 15, while Flare still
-  # supports iOS 17 / macOS 14. Switch back to gonzalezreal/textual when that is compatible.
+  # The upstream Textual package requires iOS 18. This fork supports iOS 17.
   Textual:
     url: https://github.com/Tlaster/textual
     branch: main
@@ -173,15 +170,12 @@ targets:
       - package: ChatLayout
       - package: Textual
       - target: FlareAppleCore
-        destinationFilters: [iOS]
       - target: FlareAppleUI
-        destinationFilters: [iOS]
       - target: FlareAppleResource
         embed: true
         link: false
         copy:
           destination: resources
-        destinationFilters: [iOS]
       - target: OpenInFlare
     settings:
       groups:
@@ -285,39 +279,6 @@ targets:
         BUNDLE_LOADER: $(TEST_HOST)
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 
-  MacTimelineTests:
-    type: bundle.unit-test
-    platform: macOS
-    sources:
-      - path: macosTests
-      - path: macos
-        includes:
-          - App/MacMangaReaderWindowCoordinator.swift
-          - UI/Component/TimelineReadingScrollView.swift
-          - UI/Navigation/Route.swift
-          - UI/Screen/MangaDetailScreen.swift
-          - UI/Screen/MangaReaderScreen.swift
-    dependencies:
-      - target: FlareAppleCore
-      - target: FlareAppleUI
-      - target: FlareAppleResource
-        embed: true
-        link: false
-        copy:
-          destination: resources
-      - package: Kingfisher
-      - package: iOS-Backports
-        product: SwiftUIBackports
-      - package: Firebase
-        product: FirebaseCrashlytics
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: dev.dimension.flare.mac-timeline-tests
-        INFOPLIST_FILE: ""
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FLARE_MAC_UNIT_TESTS"
-        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
-
   TimelineUnitTestHost:
     type: application
     platform: iOS
@@ -374,57 +335,9 @@ targets:
         TEST_TARGET_NAME: iOS
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 
-  macOS:
-    templates: [FirebaseOptionalApp]
-    type: application
-    platform: macOS
-    sources:
-      - path: macos
-        excludes:
-          - Info.plist
-          - GoogleService-Info.plist
-      - path: Shared/FlareAppleResource/Resources/Localizable.xcstrings
-    dependencies:
-      - package: Kingfisher
-      - package: iOS-Backports
-        product: SwiftUIBackports
-      - package: swiftui-introspect
-        product: SwiftUIIntrospect
-      - package: SwiftUI-Flow
-        product: Flow
-      - package: Textual
-      - target: FlareAppleCore
-        destinationFilters: [macOS]
-      - target: FlareAppleUI
-        destinationFilters: [macOS]
-      - target: FlareAppleResource
-        embed: true
-        link: false
-        copy:
-          destination: resources
-        destinationFilters: [macOS]
-    settings:
-      groups:
-        - appleApp
-      base:
-        CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
-        CODE_SIGN_ENTITLEMENTS: macos/Flare.entitlements
-        DEAD_CODE_STRIPPING: YES
-        DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
-        ENABLE_APP_SANDBOX: YES
-        ENABLE_HARDENED_RUNTIME: YES
-        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
-        ENABLE_USER_SELECTED_FILES: readwrite
-        INFOPLIST_FILE: macos/Info.plist
-        OTHER_LDFLAGS: "$(inherited) -lsqlite3 -ObjC"
-        PROVISIONING_PROFILE: "$(NATIVE_MACOS_PROVISIONING_PROFILE)"
-        PROVISIONING_PROFILE_SPECIFIER: "$(NATIVE_MACOS_PROVISIONING_PROFILE_SPECIFIER)"
-        REGISTER_APP_GROUPS: YES
-
   FlareAppleResource:
     type: bundle
-    platform: auto
-    supportedDestinations: [iOS, macOS]
+    platform: iOS
     sources:
       - path: Shared/FlareAppleResource/Resources
         excludes:
@@ -439,8 +352,7 @@ targets:
 
   FlareAppleCore:
     type: framework.static
-    platform: auto
-    supportedDestinations: [iOS, macOS]
+    platform: iOS
     sources:
       - path: Shared/FlareAppleCore/Sources/FlareAppleCore
         excludes:
@@ -468,15 +380,13 @@ targets:
 
   FlareAppleUI:
     type: framework.static
-    platform: auto
-    supportedDestinations: [iOS, macOS]
+    platform: iOS
     sources:
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI
         excludes:
           - Resources/**
     dependencies:
       - package: GSPlayer
-        destinationFilters: [iOS]
         link: false
       - package: Kingfisher
         link: false
@@ -487,7 +397,6 @@ targets:
         product: Flow
         link: false
       - package: VideoPlayer
-        destinationFilters: [iOS]
         link: false
       - package: Textual
         link: false
@@ -553,21 +462,6 @@ schemes:
       targets:
         - MediaViewerInteractionTests
 
-  macOS:
-    build:
-      targets:
-        macOS: all
-    run:
-      config: Debug
-    test:
-      config: Debug
-    profile:
-      config: Release
-    analyze:
-      config: Debug
-    archive:
-      config: Release
-
   TimelineControllerTests:
     build:
       targets:
@@ -576,14 +470,3 @@ schemes:
       config: Debug
       targets:
         - TimelineControllerTests
-
-  MacTimelineTests:
-    build:
-      targets:
-        MacTimelineTests: all
-    test:
-      config: Debug
-      environmentVariables:
-        CFFIXED_USER_HOME: "$(TEMP_DIR)/MacTimelineTestsHome"
-      targets:
-        - MacTimelineTests
