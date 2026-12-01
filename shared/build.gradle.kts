@@ -27,20 +27,11 @@ kotlin {
             FlarePlatform.ANDROID,
             FlarePlatform.JVM,
             FlarePlatform.IOS,
-            FlarePlatform.WEB,
-            FlarePlatform.MACOS,
         )
         ksp(
             libs.ktorfit.ksp,
             libs.room.compiler,
         )
-    }
-    wasmJs {
-        browser {
-            testTask {
-                useKarma { useChromeHeadless() }
-            }
-        }
     }
     android {
         withHostTest {}
@@ -131,20 +122,11 @@ kotlin {
             dependencies {
                 implementation(libs.commons.lang3)
                 implementation(libs.prettytime)
-                implementation(libs.jna)
             }
         }
         val appleMain by getting {
             dependencies {
                 implementation(libs.ktor.client.darwin)
-            }
-        }
-        val wasmJsMain by getting {
-            dependencies {
-                implementation(libs.ktor.client.js)
-                implementation(libs.sqlite.web)
-                implementation(libs.kotlinx.browser)
-                implementation(npm("@androidx/sqlite-web-worker", file("sqlite-web-worker")))
             }
         }
     }

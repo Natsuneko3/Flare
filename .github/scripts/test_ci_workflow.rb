@@ -17,9 +17,8 @@ def commands(job)
   job.fetch('steps').map { |step| step['run'] || step.dig('with', 'script') }.compact.join("\n")
 end
 
-linux = %w[build-linux build-fdroid]
-apple = %w[build-ios build-macos]
-builds = linux + apple + %w[build-windows]
+android_jobs = %w[build-android build-fdroid]
+builds = android_jobs + %w[build-ios]
 check(jobs.keys.to_set == (builds + %w[lint upload publish-google-play]).to_set, 'CI jobs changed without preserving the validation graph')
 builds.each do |id|
   check(Array(jobs.fetch(id).fetch('needs')) == ['lint'], "#{id} must start after the fast lint gate")
@@ -29,13 +28,8 @@ builds.each do |id|
 end
 dispatches = {
   'all' => builds,
-  'linux' => linux,
-  'apple' => apple,
-  'android-desktop' => %w[build-linux],
+  'android' => %w[build-android],
   'ios' => %w[build-ios],
-  'macos' => %w[build-macos],
-  'windows' => %w[build-windows],
-  # 'web' => %w[build-web],
   'fdroid' => %w[build-fdroid],
   'google-play' => [],
 }
@@ -75,10 +69,10 @@ check(other_workflows.dig('dependabot', 'jobs', 'dependabot', 'if') == "github.e
 check(jobs.fetch('upload').fetch('needs').to_set == (builds + ['lint']).to_set, 'Publishing must wait for every validation job')
 official_repository = "github.repository == 'flaresocialapp/Flare'"
 check(jobs.fetch('upload').fetch('if') == "#{official_repository} && startsWith(github.ref, 'refs/tags/')", 'Official publishing must remain repository-restricted and tag-only')
-apple.each do |id|
-  check(jobs.fetch(id).fetch('if').start_with?("#{official_repository} && ("), "#{id} requires the official Apple runners and signing")
-end
-linux.each do |id|
+ios_job = jobs.fetch("build-ios")
+check(ios_job.fetch("runs-on") == "xcode-27", "iOS CI requires the Xcode 27 hosted runner")
+check(!ios_job.fetch("if").include?("github.repository"), "The iOS build must run for fork PRs without signing credentials")
+android_jobs.each do |id|
   steps = jobs.fetch(id).fetch('steps')
   release = steps.find { |step| step.fetch('run', '').include?(':app:assembleRelease') }
   debug = steps.find { |step| step.fetch('run', '').include?(':app:assembleDebug') }
@@ -88,10 +82,10 @@ linux.each do |id|
     check(debug.fetch('run').include?(task), "#{id} fork validation must retain #{task}")
   end
 end
-linux_steps = jobs.fetch('build-linux').fetch('steps')
-check(linux_steps.find { |step| step['name'] == 'Apply Signing' }.fetch('if') == official_repository, 'Only the official build may apply CI release credentials')
+android_steps = jobs.fetch('build-android').fetch('steps')
+check(android_steps.find { |step| step['name'] == 'Apply Signing' }.fetch('if') == official_repository, 'Only the official build may apply CI release credentials')
 ['Prepare Android store bundle', 'Upload Android store bundle'].each do |name|
-  check(linux_steps.find { |step| step['name'] == name }.fetch('if') == "#{official_repository} && startsWith(github.ref, 'refs/tags/')", 'Fork validation must not try to upload an official store bundle')
+  check(android_steps.find { |step| step['name'] == name }.fetch('if') == "#{official_repository} && startsWith(github.ref, 'refs/tags/')", 'Fork validation must not try to upload an official store bundle')
 end
 publishers = jobs.select { |_, job| job.fetch('steps').any? { |step| step.fetch('uses', '').start_with?('r0adkll/upload-google-play@') } }
 check(publishers.keys.to_set == %w[upload publish-google-play].to_set, 'Only tag releases and the explicit manual target may publish to Google Play')
@@ -106,10 +100,10 @@ check(workflow.dig('concurrency', 'group').include?("inputs.target == 'google-pl
 check(play.fetch('concurrency') == jobs.fetch('upload').fetch('concurrency') && play.dig('concurrency', 'cancel-in-progress') == false, 'Tag and manual Google Play publishing must serialize edits without cancellation')
 check(play.dig('concurrency', 'queue') == 'max', 'Multiple waiting Google Play uploads must queue instead of replacing a pending tag release')
 play_commands = commands(play)
-%w[allTests :app:check :app:lint :app:bundleRelease].each do |task|
+%w[jvmTest testAndroidHostTest :app:check :app:lint :app:bundleRelease].each do |task|
   check(play_commands.include?(task), "Manual Google Play publishing must retain #{task}")
 end
-android_regressions = jobs.fetch('build-linux').fetch('steps').find { |step| step.fetch('uses', '').start_with?('reactivecircus/android-emulator-runner@') }
+android_regressions = jobs.fetch('build-android').fetch('steps').find { |step| step.fetch('uses', '').start_with?('reactivecircus/android-emulator-runner@') }
 check(play.fetch('steps').include?(android_regressions), 'Manual Google Play publishing must retain Android UI regressions')
 publish = jobs.fetch('upload').fetch('steps').find { |step| step.fetch('uses', '').start_with?('r0adkll/upload-google-play@') }
 check(play.fetch('steps').last == publish && publish.dig('with', 'track') == 'internal', 'Manual Google Play publishing must reuse the internal-track release configuration')
@@ -133,24 +127,18 @@ Dir.mktmpdir('flare-google-play-credentials') do |fixture|
   end
 end
 
-{ 'build-ios' => 'iosSimulatorArm64', 'build-macos' => 'macosArm64' }.each do |id, target|
+{ 'build-ios' => 'iosSimulatorArm64' }.each do |id, target|
   steps = jobs.fetch(id).fetch('steps')
   test = steps.find { |step| step.fetch('run', '').include?("./gradlew #{target}Test ") }
   check(test && test.fetch('run').include?('--no-daemon'), "#{target} tests must run in the app job with an independent JVM")
-  build = steps.index { |step| step.fetch('run', '').match?(/xcodebuild build-for-testing|:apple-shared:compileKotlinMacosArm64/) }
+  build = steps.index { |step| step.fetch('run', '').match?(/xcodebuild build-for-testing/) }
   check(build && steps.index(test) < build, "#{target} tests must populate library outputs before the app build")
   reports = steps.find { |step| step.dig('with', 'name') == "apple-#{target}-test-reports" }
   check(reports && reports['if'] == 'always()', "#{target} reports must remain available after failures")
   check(reports.dig('with', 'path').lines.map(&:strip).to_set == %w[**/build/test-results/** **/build/reports/tests/**].to_set, "#{target} reports must retain test results and HTML reports")
 end
 
-macos = jobs.fetch('build-macos').fetch('steps')
-compile = macos.find { |step| step.fetch('run', '').include?(':apple-shared:compileKotlinMacosArm64') }
-link = macos.find { |step| step.fetch('run', '').include?(':apple-shared:linkReleaseFrameworkMacosArm64') }
-check(compile && link && macos.index(compile) < macos.index(link), 'Compile native libraries before linking in a separate step')
-check([compile, link].all? { |step| step.fetch('run').include?('--no-daemon') }, 'Native library compilation and Release linking must use fresh JVMs')
-
-android = commands(jobs.fetch('build-linux'))
+android = commands(jobs.fetch('build-android'))
 classes = android.match(/-Pandroid\.testInstrumentationRunnerArguments\.class=([^\s]+)/)[1].split(',')
 expected_classes = %w[
   dev.dimension.flare.ui.screen.settings.ProxySettingsContentTest
@@ -166,13 +154,11 @@ check(classes.to_set == expected_classes.to_set, 'The combined Android invocatio
 check(android.scan(':app:connectedDebugAndroidTest').size == 1, 'App Android regressions must use one instrumentation invocation')
 playback = android.lines.find { |line| line.include?(':compose-ui:connectedAndroidDeviceTest') }
 check(playback&.include?('-Pandroid.testInstrumentationRunnerArguments.class=dev.dimension.flare.ui.component.SurfaceBindingManagerTest'), 'Android CI must run the playback foreground regression in its owning module')
-check(android.include?('-x wasmJsBrowserTest'), 'Linux unit tests must keep Wasm execution excluded')
-# Web CI is temporarily disabled.
-# web = commands(jobs.fetch('build-web'))
-# %w[:web-shared:wasmJsTest :shared:wasmJsBrowserTest].each do |task|
-#   check(web.include?(task), "The Web job must retain #{task}")
-# end
-# check(web.include?("--tests '*ProxyEngineCapabilitiesTest*'"), 'The shared browser proxy regression must remain selected')
+%w[jvmTest testAndroidHostTest].each do |task|
+  check(android.include?(task), "Android CI must run #{task}")
+end
+regression_reports = android_steps.find { |step| step.dig("with", "name") == "android-ui-regression-reports" }
+check(regression_reports && regression_reports["if"] == "failure() && steps.android-ui-regressions.outcome == 'failure'", "Android instrumentation reports must survive regression failures")
 
 ios = commands(jobs.fetch('build-ios'))
 expected_selectors = %w[
@@ -223,9 +209,10 @@ check(ios.scan('-scheme CI-iOS').size == 4, 'iOS builds and tests must use the s
 check(ios.scan('-derivedDataPath build/DerivedData').size == 4, 'iOS builds and tests must use the same products directory')
 
 targets = project.fetch('targets')
+check(targets.values.all? { |target| target.fetch('platform') == 'iOS' }, 'Every Xcode target must build for iOS')
 owners = targets.select { |_, target| Array(target['preBuildScripts']).any? { |script| script['name'] == 'Compile Kotlin' } }.keys
 check(owners == ['FlareAppleCore'], 'FlareAppleCore must be the sole Kotlin framework build owner')
-%w[iOS macOS FlareAppleUI iOSTests TimelineControllerTests MediaViewerInteractionTests].each do |name|
+%w[iOS FlareAppleUI iOSTests TimelineControllerTests MediaViewerInteractionTests].each do |name|
   pending = [name]
   visited = Set.new
   until pending.empty?

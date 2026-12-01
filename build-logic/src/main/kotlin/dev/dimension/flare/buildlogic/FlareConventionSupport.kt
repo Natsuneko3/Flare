@@ -12,7 +12,6 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByName
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
@@ -22,10 +21,6 @@ enum class FlarePlatform {
     ANDROID,
     JVM,
     IOS,
-    MACOS,
-    LINUX,
-    WEB,
-    MINGW,
 }
 
 class FlareMultiplatformLibraryPlugin : Plugin<Project> {
@@ -154,7 +149,7 @@ class FlareModuleSpec internal constructor(
         kspDependencies.addAll(dependencyNotations)
     }
 
-    @OptIn(ExperimentalKotlinGradlePluginApi::class, ExperimentalWasmDsl::class)
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
     internal fun apply() {
         require(configuredPlatforms.isNotEmpty()) {
             "flare { } requires at least one platform."
@@ -170,10 +165,7 @@ class FlareModuleSpec internal constructor(
                     group("native") {
                         group("apple") {
                             if (FlarePlatform.IOS in selectedPlatforms) withIos()
-                            if (FlarePlatform.MACOS in selectedPlatforms) withMacos()
                         }
-                        if (FlarePlatform.LINUX in selectedPlatforms) withLinux()
-                        if (FlarePlatform.MINGW in selectedPlatforms) withMingw()
                     }
 
                     if (
@@ -218,20 +210,6 @@ class FlareModuleSpec internal constructor(
         if (FlarePlatform.IOS in selectedPlatforms) {
             if (!kotlin.hasTarget("iosArm64")) kotlin.iosArm64()
             if (!kotlin.hasTarget("iosSimulatorArm64")) kotlin.iosSimulatorArm64()
-        }
-        if (FlarePlatform.MACOS in selectedPlatforms && !kotlin.hasTarget("macosArm64")) {
-            kotlin.macosArm64()
-        }
-        if (FlarePlatform.LINUX in selectedPlatforms && !kotlin.hasTarget("linuxX64")) {
-            kotlin.linuxX64()
-        }
-        if (FlarePlatform.WEB in selectedPlatforms && !kotlin.hasTarget("wasmJs")) {
-            kotlin.wasmJs {
-                browser()
-            }
-        }
-        if (FlarePlatform.MINGW in selectedPlatforms && !kotlin.hasTarget("mingwX64")) {
-            kotlin.mingwX64()
         }
 
         kotlin.compilerOptions {

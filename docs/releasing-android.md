@@ -17,7 +17,7 @@ An ignored root `signing.properties` can later point to a stable copy of that sa
 
 On Windows, use `python` instead of `python3` in the commands below. The release tool selects `gradlew.bat` and SDK `.exe`/`.bat` tools, including SDK paths with spaces and escaped `sdk.dir` values in `local.properties`. `JAVA_HOME` must point to the installed JDK.
 
-Fork CI compiles debug Android variants and retains shared, desktop, lint and device checks without the private release keystore. Official Apple runner jobs, store bundles and Google Play/GitHub publishing jobs are restricted to `flaresocialapp/Flare`; this fork publishes its signed APK and `flare-update.json` through `Mobile Release` or the local release tool below.
+Fork PR checks build the Android debug variants and run iOS simulator builds and tests on the Xcode 27 runner without production signing credentials. The fork publishes signed APK and IPA updates through `Mobile Release`. The local release tool below prepares Android APK updates.
 
 ## Automatic GitHub builds and manual app updates
 

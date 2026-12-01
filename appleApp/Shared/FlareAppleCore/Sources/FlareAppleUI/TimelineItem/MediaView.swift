@@ -100,17 +100,10 @@ public struct MediaVideoView: View {
                 if let animation = data as? UiMediaUgoira, ugoira.image != nil {
                     UgoiraFrameView(media: animation, session: ugoira).allowsHitTesting(false)
                 } else if let avPlayer = player.player {
-                    #if os(macOS)
-                    MacAVPlayerView(player: avPlayer, videoGravity: contentMode == .fit ? .resizeAspect : .resizeAspectFill, showsControls: false,
-                                    canDisplayFrame: player.hasRestoredPosition)
-                        .id(data.url)
-                        .allowsHitTesting(false)
-                    #elseif os(iOS)
                     InlineAVPlayerView(player: avPlayer, videoGravity: contentMode == .fit ? .resizeAspect : .resizeAspectFill,
                                        canDisplayFrame: player.hasRestoredPosition)
                         .id(data.url)
                         .allowsHitTesting(false)
-                    #endif
                 }
             }
             .overlay(alignment: .bottomLeading) { statusOverlay }

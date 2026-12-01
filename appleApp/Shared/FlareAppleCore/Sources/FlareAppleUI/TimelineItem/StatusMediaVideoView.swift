@@ -414,16 +414,10 @@ public struct StatusMediaVideoView: View {
     @ViewBuilder
     private var player: some View {
         if let player = session.player {
-            #if os(iOS)
             InlineAVPlayerView(player: player, videoGravity: .resizeAspect,
                                canDisplayFrame: session.hasRestoredPosition, onReady: session.surfaceReady)
                 .id(data.url)
                 .allowsHitTesting(false)
-            #elseif os(macOS)
-            MacAVPlayerView(player: player, videoGravity: .resizeAspect, showsControls: true,
-                            canDisplayFrame: session.hasRestoredPosition, onReady: session.surfaceReady)
-                .id(data.url)
-            #endif
         }
     }
 
