@@ -3182,27 +3182,30 @@ private struct ReaderPageErrorView: View {
                 .foregroundStyle(.white.opacity(0.85))
                 .multilineTextAlignment(.center)
 
-            Button(action: primaryAction) {
-                if isChallengeActionActive {
-                    Text(verbatim: verifyLabel)
-                } else {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.clockwise")
-                        Text(verbatim: retryLabel)
+            VStack(spacing: 12) {
+                Button(action: primaryAction) {
+                    if isChallengeActionActive {
+                        Text(verbatim: verifyLabel)
+                    } else {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.clockwise")
+                            Text(verbatim: retryLabel)
+                        }
                     }
                 }
-            }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier(isChallengeActionActive ? "manga_page_verify_\(pageId)" : "manga_page_retry_\(pageId)")
+                .flareProminentGlassButton()
+                .accessibilityIdentifier(isChallengeActionActive ? "manga_page_verify_\(pageId)" : "manga_page_retry_\(pageId)")
 
-            if isChallengeActionActive {
-                Button(action: onChallengeCompleted ?? onRetry) {
-                    Text("action_retry", bundle: FlareAppleUILocalization.bundle)
+                if isChallengeActionActive {
+                    Button(action: onChallengeCompleted ?? onRetry) {
+                        Text("action_retry", bundle: FlareAppleUILocalization.bundle)
+                    }
+                    .flareGlassButton()
+                    .tint(.white.opacity(0.85))
+                    .accessibilityIdentifier("manga_page_retry_\(pageId)")
                 }
-                .buttonStyle(.bordered)
-                .tint(.white.opacity(0.85))
-                .accessibilityIdentifier("manga_page_retry_\(pageId)")
             }
+            .flareGlassContainer()
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

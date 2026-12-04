@@ -48,14 +48,12 @@ final class ListErrorUIView: UIView {
         return l
     }()
     private let button: UIButton = {
-        var cfg = UIButton.Configuration.borderedProminent()
-        cfg.cornerStyle = .capsule
+        let cfg = UIButton.Configuration.flareGlass(.prominent)
         let b = UIButton(configuration: cfg)
         return b
     }()
     private let secondaryButton: UIButton = {
-        var cfg = UIButton.Configuration.bordered()
-        cfg.cornerStyle = .capsule
+        let cfg = UIButton.Configuration.flareGlass(.regular)
         let b = UIButton(configuration: cfg)
         b.setTitle(String(localized: "action_retry"), for: .normal)
         b.accessibilityIdentifier = "list_error_challenge_retry"

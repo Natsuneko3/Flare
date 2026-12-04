@@ -1,6 +1,5 @@
 import SwiftUI
 import KotlinSharedUI
-import SwiftUIBackports
 import FlareAppleCore
 
 #if os(macOS)
@@ -346,8 +345,7 @@ public struct StatusView: View {
                                                         Text("mastodon_item_show_more", bundle: FlareAppleUILocalization.bundle)
                                                     }
                                                 }
-                                                .backport
-                                                .glassProminentButtonStyle()
+                                                .flareProminentGlassButton()
                                             }
                                         }
                                     }
@@ -719,8 +717,7 @@ struct StatusMediaContent: View {
                     Image(fontAwesome: .image)
                 }
             }
-            .backport
-            .glassButtonStyle(fallbackStyle: .bordered)
+            .flareGlassButton()
         }
     }
 }

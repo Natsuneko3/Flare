@@ -888,7 +888,7 @@ private struct IOSMangaHeroHeaderView: View {
                             )
                         )
                     }
-                    .buttonStyle(.bordered)
+                    .flareGlassButton()
                     .accessibilityIdentifier("manga_translation_retry")
                 }
             }
@@ -906,7 +906,7 @@ private struct IOSMangaHeroHeaderView: View {
                             }
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .flareProminentGlassButton()
                         .accessibilityIdentifier("manga_primary_read_cta")
                     } else {
                         Spacer(minLength: 0)

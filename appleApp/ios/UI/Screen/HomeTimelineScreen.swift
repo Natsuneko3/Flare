@@ -323,7 +323,7 @@ private struct ChangeLogNotice: View {
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Ok", action: onDismiss)
-                .buttonStyle(.borderedProminent)
+                .flareProminentGlassButton()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

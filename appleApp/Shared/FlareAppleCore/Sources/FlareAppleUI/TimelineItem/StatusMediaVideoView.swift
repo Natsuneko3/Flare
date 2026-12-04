@@ -2,7 +2,6 @@ import SwiftUI
 import KotlinSharedUI
 import AVFoundation
 import Combine
-import SwiftUIBackports
 import FlareAppleCore
 
 #if os(iOS)
@@ -86,8 +85,7 @@ public struct VideoControlView: View {
                         bundle: FlareAppleUILocalization.bundle
                     )
                 )
-                .backport
-                .glassButtonStyle(fallbackStyle: .plain)
+                .flareGlassButton()
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
 
@@ -137,12 +135,12 @@ public struct VideoControlView: View {
                     .accessibilityLabel(Text("media_playback_speed", bundle: FlareAppleUILocalization.bundle))
                     .accessibilityValue(Text(verbatim: selectedSpeed.label))
                     .accessibilityIdentifier("video-playback-speed")
-                    .backport
-                    .glassButtonStyle(fallbackStyle: .plain)
+                    .flareGlassButton()
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
             }
+            .flareGlassContainer()
         }
         .onAppear {
             lastKnownDuration = duration

@@ -608,6 +608,7 @@ struct MangaReaderContentView: View {
             .backport
             .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
         }
+        .flareGlassContainer()
         .buttonStyle(.plain)
         .foregroundStyle(.white)
         .safeAreaPadding([.top, .horizontal])

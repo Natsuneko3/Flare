@@ -334,11 +334,13 @@ struct SessionChallengeSheetContent: View {
                     Button(FlareAppleUILocalization.string("action_retry", fallback: "Retry")) {
                         proxy.reload()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .flareProminentGlassButton()
                     Button(FlareAppleUILocalization.string("session_challenge_close", fallback: "Close")) {
                         controller.cancelAndDismiss()
                     }
+                    .flareGlassButton()
                 }
+                .flareGlassContainer()
             }
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -383,7 +385,7 @@ struct SessionChallengeSheetContent: View {
                     )
                 )
             }
-            .buttonStyle(.borderedProminent)
+            .flareProminentGlassButton()
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -346,7 +346,7 @@ struct AiConfigEditButton: View {
                     Image(fontAwesome: .pen)
                 }
             }
-            .buttonStyle(.bordered)
+            .flareGlassButton()
             .controlSize(.small)
             .help(Text("edit", bundle: FlareAppleUILocalization.bundle))
             .accessibilityLabel(Text(title, bundle: FlareAppleUILocalization.bundle))

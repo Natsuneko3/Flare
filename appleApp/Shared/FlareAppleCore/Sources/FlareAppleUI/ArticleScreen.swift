@@ -627,7 +627,7 @@ private struct ArticleContentGateBlockView: View {
                     } label: {
                         Text("deep_link_account_picker_open_in_browser", bundle: FlareAppleUILocalization.bundle)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .flareProminentGlassButton()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

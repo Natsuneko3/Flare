@@ -397,6 +397,7 @@ struct MediaViewerScreen: View {
                 .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
             }
         }
+        .flareGlassContainer()
         .buttonStyle(.plain)
         .foregroundStyle(.white)
         .safeAreaPadding([.top, .horizontal])

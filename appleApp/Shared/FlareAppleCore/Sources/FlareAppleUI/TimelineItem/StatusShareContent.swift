@@ -64,8 +64,8 @@ public struct StatusShareReplyPicker: View {
                 selectionCount
                 clearButton
                 Spacer()
-                cancelButton
-                doneButton.buttonStyle(.borderedProminent)
+                cancelButton.flareGlassButton()
+                doneButton.flareProminentGlassButton()
             }
         }
         .padding(20)

@@ -523,7 +523,7 @@ private struct GalleryCommentsPreview: View {
                             Text("View more")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .flareProminentGlassButton()
                         .padding(.top, 8)
                     }
                 }
@@ -608,7 +608,7 @@ private struct GalleryRecommendationsGrid: View {
                 Text("action_retry")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .flareGlassButton()
             .padding(.top, 4)
         case .notLoading:
             EmptyView()

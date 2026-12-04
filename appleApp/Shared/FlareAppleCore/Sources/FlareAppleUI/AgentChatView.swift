@@ -232,8 +232,7 @@ private struct AgentChatInputBar: View {
                         .frame(width: 24, height: 24)
                 }
                 .buttonBorderShape(.circle)
-                .backport
-                .glassButtonStyle()
+                .flareGlassButton()
                 .disabled(!canSend)
                 .help(String(localized: "agent_chat_send", bundle: .main))
                 .accessibilityLabel(Text("agent_chat_send", bundle: .main))
@@ -241,6 +240,7 @@ private struct AgentChatInputBar: View {
             }
             .backport
             .glassEffect()
+            .flareGlassContainer()
             .padding(.horizontal)
             .padding(.bottom)
             .onChange(of: draft) { _, value in
@@ -404,6 +404,7 @@ private struct AgentInputRequestOptionsView: View {
                         )
                     }
                 }
+                .flareGlassContainer()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -448,26 +449,40 @@ private struct AgentActionOptionButton: View {
             Text(option.label)
                 .frame(maxWidth: .infinity)
         }
-        .modifier(AgentActionOptionButtonStyle(isPrimary: option.buttonType == .primary))
+        .modifier(AgentActionOptionButtonStyle(variant: option.glassButtonVariant))
         .frame(maxWidth: .infinity)
         .disabled(!enabled)
     }
 }
 
 private struct AgentActionOptionButtonStyle: ViewModifier {
-    let isPrimary: Bool
+    let variant: FlareGlassButtonVariant
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if isPrimary {
-            content.buttonStyle(.borderedProminent)
-        } else {
-            content.buttonStyle(.bordered)
+        switch variant {
+        case .prominent:
+            content.flareProminentGlassButton()
+        case .destructive:
+            content.flareDestructiveGlassButton()
+        case .regular:
+            content.flareGlassButton()
         }
     }
 }
 
 private extension AgentInputRequest.Option {
+    var glassButtonVariant: FlareGlassButtonVariant {
+        switch buttonType {
+        case .primary:
+            return .prominent
+        case .destructive:
+            return .destructive
+        default:
+            return .regular
+        }
+    }
+
     var buttonRole: ButtonRole? {
         switch buttonType {
         case .destructive:

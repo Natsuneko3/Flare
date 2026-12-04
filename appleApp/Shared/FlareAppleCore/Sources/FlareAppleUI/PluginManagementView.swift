@@ -211,7 +211,7 @@ public struct PluginManagementView: View {
             marketplaceButton
             maintenanceMenu.menuStyle(.borderedButton)
         }
-        .buttonStyle(.bordered)
+        .flareGlassButton()
         .controlSize(.small)
         .labelStyle(.titleAndIcon)
         .disabled(presenter.state.busy)
@@ -346,7 +346,7 @@ public struct PluginManagementView: View {
             } description: {
                 Text("plugin_issue_index_corrupt")
             } actions: {
-                rebuildIndexButton.buttonStyle(.borderedProminent)
+                rebuildIndexButton.flareProminentGlassButton()
             }
         } else if let error = state.error {
             ContentUnavailableView {
@@ -384,7 +384,7 @@ public struct PluginManagementView: View {
                         ContentUnavailableView {
                             Label("plugin_marketplace_failed", systemImage: "exclamationmark.triangle")
                         } actions: {
-                            marketplaceRetryButton.buttonStyle(.borderedProminent)
+                            marketplaceRetryButton.flareProminentGlassButton()
                         }
                     } else if catalog.loading || !catalog.loaded {
                         ProgressView("plugin_marketplace_loading")
@@ -1167,7 +1167,7 @@ private func macPluginNotice<Actions: View>(
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             actions()
-                .buttonStyle(.bordered)
+                .flareGlassButton()
                 .controlSize(.small)
                 .fixedSize(horizontal: true, vertical: false)
         }
@@ -1323,10 +1323,10 @@ struct PluginMarketplaceRow: View {
         } actions: {
             if managed {
                 pluginRowButton("plugin_marketplace_manage", action: onManage)
-                    .buttonStyle(.bordered)
+                    .flareGlassButton()
             } else {
                 pluginRowButton("plugin_marketplace_install", action: onInstall)
-                    .buttonStyle(.borderedProminent)
+                    .flareProminentGlassButton()
                     .disabled(!canInstall)
             }
             repositoryMenu
@@ -1418,12 +1418,12 @@ struct PluginInstalledRow: View {
         } actions: {
             if plugin.availableUpdate != nil {
                 pluginRowButton("plugin_update", action: onUpdate)
-                    .buttonStyle(.borderedProminent)
+                    .flareProminentGlassButton()
                     .disabled(busy)
             }
             if plugin.authoring?.canCancelUpdate == true {
                 pluginRowButton("plugin_ai_stop", action: onCancelAuthoringUpdate)
-                    .buttonStyle(.bordered)
+                    .flareGlassButton()
                     .disabled(busy)
             }
             pluginMenu

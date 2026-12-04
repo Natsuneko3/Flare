@@ -343,10 +343,24 @@ public struct StatusActionItemView: View {
 
 private struct StatusActionButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed && isEnabled
         configuration.label
-            .opacity(isEnabled ? (configuration.isPressed ? 0.55 : 1) : 0.4)
+            .background {
+                if isPressed {
+                    Capsule(style: .continuous)
+                        .fill(Color.primary.opacity(reduceTransparency ? 0.14 : 0.08))
+                }
+            }
+            .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.65 : 1) : 0.4)
+            .animation(
+                reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.22, dampingFraction: 0.76),
+                value: isPressed
+            )
     }
 }
 
