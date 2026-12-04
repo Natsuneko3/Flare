@@ -484,8 +484,8 @@ struct MangaReaderContentView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityIdentifier("manga_reader_back")
-            .backport
-            .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+            .accessibilityLabel(Text("Back"))
+            .flareGlassOverlaySurface()
 
             Button {
                 if hasChapterDirectory {
@@ -521,8 +521,7 @@ struct MangaReaderContentView: View {
             }
             .disabled(!hasChapterDirectory)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .backport
-            .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+            .flareGlassOverlaySurface()
             .accessibilityIdentifier("manga_reader_chapters_button")
             .accessibilityLabel(
                 Text(
@@ -559,6 +558,7 @@ struct MangaReaderContentView: View {
                                 .contentShape(Rectangle())
                         }
                         .disabled(item.loading)
+                        .accessibilityLabel(Text(item.showingTranslated ? "Show original" : item.translated != nil ? "Show translation" : "Translate image", bundle: .main))
                     }
                 }
 
@@ -605,8 +605,7 @@ struct MangaReaderContentView: View {
                 }
             }
             .padding(.horizontal, 4)
-            .backport
-            .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+            .flareGlassOverlaySurface()
         }
         .flareGlassContainer()
         .buttonStyle(.plain)

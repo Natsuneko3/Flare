@@ -337,8 +337,7 @@ struct MediaViewerScreen: View {
                 Image(fontAwesome: .xmark)
             }
             .accessibilityLabel("Close")
-            .backport
-            .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+            .flareGlassOverlaySurface()
 
             Spacer()
 
@@ -393,8 +392,7 @@ struct MediaViewerScreen: View {
                     }
                 }
                 .padding(.horizontal, 4)
-                .backport
-                .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+                .flareGlassOverlaySurface()
             }
         }
         .flareGlassContainer()

@@ -307,6 +307,20 @@ private struct FlareGlassContainerModifier: ViewModifier {
     }
 }
 
+private struct FlareGlassOverlaySurfaceModifier: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content.background(Color(white: 0.14), in: Capsule())
+        } else {
+            content
+                .backport
+                .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+        }
+    }
+}
+
 private extension View {
     @ViewBuilder
     func flareCapsuleButtonBorderShape() -> some View {
@@ -337,6 +351,11 @@ public extension View {
     /// Wraps adjacent floating Liquid Glass buttons so iOS 26+ merges their glass surfaces seamlessly.
     func flareGlassContainer(spacing: CGFloat? = nil) -> some View {
         modifier(FlareGlassContainerModifier(spacing: spacing))
+    }
+
+    /// Styles a floating capsule of white media controls without changing their layout.
+    func flareGlassOverlaySurface() -> some View {
+        modifier(FlareGlassOverlaySurfaceModifier())
     }
 }
 
