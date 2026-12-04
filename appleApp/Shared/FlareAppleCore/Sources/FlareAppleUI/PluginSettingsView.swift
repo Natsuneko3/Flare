@@ -17,7 +17,7 @@ struct PluginSettingsView: View {
                 HStack {
                     Text("settings_title").font(.headline)
                     Spacer()
-                    closeButton.buttonStyle(.bordered)
+                    closeButton.flareGlassButton()
                 }
                 .padding()
                 Divider()

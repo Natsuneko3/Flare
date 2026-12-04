@@ -448,7 +448,7 @@ public struct AskAiSearchAccessory: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .flareProminentGlassButton()
             .controlSize(.large)
         }
         .padding(.horizontal)
@@ -470,7 +470,7 @@ public struct AskAiSearchToolbarButton: View {
                 Image(fontAwesome: .robot)
             }
         }
-        .buttonStyle(.borderedProminent)
+        .flareProminentGlassButton()
         .help(String(localized: "ask_ai", bundle: FlareAppleUILocalization.bundle))
         .accessibilityLabel(Text("ask_ai", bundle: FlareAppleUILocalization.bundle))
     }

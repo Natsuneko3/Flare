@@ -1157,7 +1157,7 @@ final class StatusMediaUIView: UIView, TimelineHeightProviding, UICollectionView
             return
         }
         toggleButton.isHidden = false
-        var cfg = UIButton.Configuration.bordered()
+        var cfg = UIButton.Configuration.flareGlass(isBlurred ? .prominent : .regular)
         if isBlurred {
             cfg.title = String(localized: "profile_blocked_gate_show")
             cfg.image = UIImage(fontAwesome: .eye)
@@ -1430,9 +1430,8 @@ private final class AltTextButton: UIButton {
     init(text: String) {
         self.altText = text
         super.init(frame: .zero)
-        var cfg = UIButton.Configuration.bordered()
+        var cfg = UIButton.Configuration.flareGlass(.regular)
         cfg.title = "ALT"
-        cfg.cornerStyle = .medium
         configuration = cfg
         accessibilityLabel = String(
             localized: "media_view_alt_text",
@@ -1538,7 +1537,7 @@ final class StatusMediaContentUIView: UIView, TimelineHeightProviding {
         grid.translatesAutoresizingMaskIntoConstraints = false
         showButton.translatesAutoresizingMaskIntoConstraints = false
 
-        var cfg = UIButton.Configuration.bordered()
+        var cfg = UIButton.Configuration.flareGlass(.regular)
         cfg.title = String(localized: "appearance_show_media")
         cfg.image = UIImage(fontAwesome: .image)
         cfg.imagePlacement = .leading

@@ -1,6 +1,5 @@
 import SwiftUI
 import KotlinSharedUI
-import SwiftUIBackports
 import FlareAppleCore
 
 public struct StatusPollView: View {
@@ -107,8 +106,7 @@ public struct StatusPollView: View {
                 } label: {
                     Text("poll_vote", bundle: FlareAppleUILocalization.bundle)
                 }
-                .backport
-                .glassProminentButtonStyle()
+                .flareProminentGlassButton()
             }
         }
     }

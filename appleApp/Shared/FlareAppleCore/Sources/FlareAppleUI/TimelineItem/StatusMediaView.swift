@@ -1,6 +1,5 @@
 import SwiftUI
 import KotlinSharedUI
-import SwiftUIBackports
 import FlareAppleCore
 
 private let statusMediaMaxVisibleMediaCount = 9
@@ -85,8 +84,7 @@ struct StatusMediaView: View {
                                 .foregroundStyle(.white)
                         }
                     }
-                    .backport
-                    .glassProminentButtonStyle()
+                    .flareProminentGlassButton()
                     .accessibilityLabel(
                         Text("show_sensitive_media", bundle: FlareAppleUILocalization.bundle)
                     )
@@ -100,8 +98,7 @@ struct StatusMediaView: View {
                     } label: {
                         Image(fontAwesome: .eyeSlash)
                     }
-                    .backport
-                    .glassButtonStyle(fallbackStyle: .bordered)
+                    .flareGlassButton()
                     .accessibilityLabel(
                         Text("hide_sensitive_media", bundle: FlareAppleUILocalization.bundle)
                     )
@@ -450,8 +447,7 @@ struct AltTextOverlay: View {
         } label: {
             Text("ALT", bundle: FlareAppleUILocalization.bundle)
         }
-        .backport
-        .glassButtonStyle(fallbackStyle: .bordered)
+        .flareGlassButton()
         .fixedSize()
         .mediaBadgePadding(16)
         .accessibilityLabel(

@@ -461,7 +461,7 @@ private struct BlockedProfileGate: View {
             } label: {
                 Text(String(localized: "profile_blocked_gate_show", defaultValue: "Show"))
             }
-            .buttonStyle(.borderedProminent)
+            .flareProminentGlassButton()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

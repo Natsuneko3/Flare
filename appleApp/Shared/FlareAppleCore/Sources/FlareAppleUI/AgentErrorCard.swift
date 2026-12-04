@@ -29,7 +29,7 @@ struct AgentErrorCard: View {
                 Button(action: onRetry) {
                     Text("agent_error_retry", bundle: .main)
                 }
-                .buttonStyle(.borderedProminent)
+                .flareProminentGlassButton()
             }
             if !failure.message.isEmpty && (historyError || failure.kind != .unknown) {
                 DisclosureGroup(isExpanded: $detailsVisible) {

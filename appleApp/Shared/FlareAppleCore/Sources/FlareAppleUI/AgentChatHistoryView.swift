@@ -158,7 +158,7 @@ public struct AgentChatHistoryDetailPlaceholder: View {
                     Image(fontAwesome: .plus)
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .flareProminentGlassButton()
         }
     }
 }

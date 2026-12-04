@@ -343,7 +343,7 @@ public struct MangaHeroCardView: View {
                             )
                         )
                     }
-                    .buttonStyle(.bordered)
+                    .flareGlassButton()
                     .accessibilityIdentifier("manga_translation_retry")
                 }
             }
@@ -360,7 +360,7 @@ public struct MangaHeroCardView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .flareProminentGlassButton()
                     .accessibilityIdentifier("manga_primary_read_cta")
                 } else {
                     Spacer(minLength: 0)
@@ -1074,7 +1074,7 @@ public struct MangaBoundaryCardView: View {
                         )
                     )
                 }
-                .buttonStyle(.borderedProminent)
+                .flareProminentGlassButton()
                 .accessibilityIdentifier(actionIdentifier)
             }
             .padding(20)
@@ -1123,7 +1123,7 @@ public struct MangaBoundaryCardView: View {
                             )
                         )
                     }
-                    .buttonStyle(.borderedProminent)
+                    .flareProminentGlassButton()
                     .accessibilityIdentifier(actionIdentifier)
                 }
             }

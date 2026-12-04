@@ -135,8 +135,7 @@ struct DMConversationScreen: View {
                         PhotosPicker(selection: $pickedImage, matching: .images, preferredItemEncoding: .current) {
                             Image(systemName: "photo")
                         }
-                        .backport
-                        .glassButtonStyle()
+                        .flareGlassButton()
                         .disabled(attachmentBusy)
                         .accessibilityLabel(Text("dm_add_image"))
                     }
@@ -148,13 +147,11 @@ struct DMConversationScreen: View {
                         Image(systemName: "paperplane.fill")
                             .font(.title2)
                     }
-                    .backport
-                    .glassProminentButtonStyle()
+                    .flareProminentGlassButton()
                     .disabled(attachmentBusy || (presenter.state.selectedImage == nil && inputText.isEmpty))
                     .accessibilityLabel(Text("agent_chat_send"))
                 }
-                .backport
-                .glassEffectContainer()
+                .flareGlassContainer()
             }
             .padding([.horizontal, .bottom])
         }

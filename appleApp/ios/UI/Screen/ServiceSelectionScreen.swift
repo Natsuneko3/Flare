@@ -412,7 +412,7 @@ private struct LoginFlowView: View {
                 } label: {
                     progressButtonLabel(title: action.label.text, isLoading: presenter.state.flowState.loading)
                 }
-                .buttonStyle(.borderedProminent)
+                .modifier(FlareGlassButtonModifier(variant: action.id == "cancel" ? .regular : .prominent))
                 .frame(maxWidth: .infinity)
                 .disabled(!action.enabled || presenter.state.flowState.loading)
                 .transition(ServiceSelectionAnimation.inline)

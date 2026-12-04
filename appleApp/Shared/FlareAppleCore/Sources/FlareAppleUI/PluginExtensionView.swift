@@ -54,7 +54,7 @@ struct PluginExtensionContent: View {
                 HStack {
                     Text("plugin_extension_title").font(.headline)
                     Spacer()
-                    closeButton.buttonStyle(.bordered)
+                    closeButton.flareGlassButton()
                 }.padding()
                 Divider()
                 content
@@ -208,7 +208,7 @@ struct PluginExtensionContent: View {
             } else {
                 Button("plugin_extension_run") { if let id = account.accountId { onRun(id, action.id) } }
                     #if os(macOS)
-                    .buttonStyle(.bordered)
+                    .flareGlassButton()
                     #else
                     .buttonStyle(.borderless)
                     #endif
