@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +87,7 @@ import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.RichText
 import dev.dimension.flare.ui.component.ignoreHorizontalParentPadding
 import dev.dimension.flare.ui.component.placeholder
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.status.AdaptiveCard
 import dev.dimension.flare.ui.component.status.GalleryTimelineItem
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
@@ -861,7 +861,7 @@ private fun LazyStaggeredGridScope.compactCommentsPreviewItems(
                 )
             ) {
                 item(span = StaggeredGridItemSpan.FullLine) {
-                    Button(
+                    PlatformButton(
                         onClick = {
                             navigate(
                                 Route.Gallery.Comments(

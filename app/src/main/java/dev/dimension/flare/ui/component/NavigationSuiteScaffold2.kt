@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BadgedBox
@@ -265,7 +264,10 @@ fun NavigationSuiteScaffold2(
                                     },
                                 ),
                         ) {
-                            railHeader?.invoke(this)
+                            val railScope = this
+                            CompositionLocalProvider(LocalSurfaceHazeState provides hazeState) {
+                                railHeader?.invoke(railScope)
+                            }
                             if (layoutType != NavigationSuiteType.NavigationBar) {
                                 NavigationSuiteItemGroup(
                                     provider = scope,
@@ -415,24 +417,26 @@ fun NavigationSuiteScaffold2(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom,
                     ) {
-                        PodcastFAB(
-                            onVisibilityChanged = {
-                                isPodcastShowing = it
-                            },
-                            modifier =
-                                Modifier
-                                    .let {
-                                        if (layoutType == NavigationSuiteType.NavigationBar) {
-                                            it
-                                        } else {
-                                            it.windowInsetsPadding(
-                                                WindowInsets.systemBars.only(
-                                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                                                ),
-                                            )
-                                        }
-                                    },
-                        )
+                        CompositionLocalProvider(LocalSurfaceHazeState provides hazeState) {
+                            PodcastFAB(
+                                onVisibilityChanged = {
+                                    isPodcastShowing = it
+                                },
+                                modifier =
+                                    Modifier
+                                        .let {
+                                            if (layoutType == NavigationSuiteType.NavigationBar) {
+                                                it
+                                            } else {
+                                                it.windowInsetsPadding(
+                                                    WindowInsets.systemBars.only(
+                                                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                                                    ),
+                                                )
+                                            }
+                                        },
+                            )
+                        }
                     }
 
                     androidx.compose.animation.AnimatedVisibility(
@@ -548,12 +552,9 @@ private fun SharedTransitionScope.BottomFab(
                 BottomBarState.ClassicHidden -> true
             }
         }
-    GlassNavigationSurface(
+    GlassFloatingActionButton(
         hazeState = hazeState,
         onClick = onFabClicked,
-        shape = CircleShape,
-        tint = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier =
             modifier
                 .sharedElement(

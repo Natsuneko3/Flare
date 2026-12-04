@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +75,7 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.LocalSessionChallengeLauncher
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.presenter.login.ReloginTarget
 import dev.dimension.flare.ui.theme.FlareTheme
 import kotlinx.coroutines.CancellationException
@@ -248,7 +248,7 @@ internal fun ProvideAndroidSessionChallengeHost(content: @Composable () -> Unit)
                 title = { Text(text = stringResource(R.string.session_challenge_relogin_title)) },
                 text = { Text(text = stringResource(R.string.session_challenge_relogin_message)) },
                 confirmButton = {
-                    Button(
+                    PlatformButton(
                         onClick = {
                             pendingRelogin = null
                             val navigateToRelogin = reloginHandler.value
@@ -594,7 +594,7 @@ internal fun SessionChallengeWebViewDialog(
                                         text = currentError,
                                         textAlign = TextAlign.Center,
                                     )
-                                    Button(onClick = cancelAndDismiss) {
+                                    PlatformButton(onClick = cancelAndDismiss) {
                                         Text(text = stringResource(R.string.session_challenge_close))
                                     }
                                 }
@@ -625,7 +625,7 @@ internal fun SessionChallengeWebViewDialog(
                                         TextButton(onClick = cancelAndDismiss) {
                                             Text(text = stringResource(R.string.session_challenge_close))
                                         }
-                                        Button(
+                                        PlatformButton(
                                             onClick = { systemNetworkConfirmed = true },
                                             modifier = Modifier.testTag("session_challenge_continue_system_network"),
                                         ) {

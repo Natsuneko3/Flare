@@ -31,11 +31,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -103,6 +101,8 @@ import dev.dimension.flare.ui.component.LocalNetworkImageAllowHardware
 import dev.dimension.flare.ui.component.LocalShareImageLoading
 import dev.dimension.flare.ui.component.ShareImageLoading
 import dev.dimension.flare.ui.component.ViewBox
+import dev.dimension.flare.ui.component.platform.PlatformButton
+import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.presenter.status.StatusShareImageLimits
 import dev.dimension.flare.ui.screen.compose.ShortcutComposeActivity
 import dev.dimension.flare.ui.theme.FlareTheme
@@ -314,7 +314,7 @@ internal fun ShareCardSheet(
                     .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(
+            PlatformButton(
                 enabled = actionsEnabled,
                 onClick = {
                     scope.launch {
@@ -378,7 +378,7 @@ internal fun ShareCardSheet(
             }
 
             if (normalizedShareUrl != null) {
-                FilledTonalButton(
+                PlatformFilledTonalButton(
                     onClick = {
                         shareText(context = context, content = normalizedShareUrl)
                         onBack()
@@ -392,7 +392,7 @@ internal fun ShareCardSheet(
                     Text(text = stringResource(id = R.string.rss_detail_share))
                 }
             }
-            FilledTonalButton(
+            PlatformFilledTonalButton(
                 enabled = actionsEnabled,
                 onClick = {
                     scope.launch {
@@ -448,7 +448,7 @@ internal fun ShareCardSheet(
                 Text(text = stringResource(id = R.string.media_menu_share_image))
             }
 
-            FilledTonalButton(
+            PlatformFilledTonalButton(
                 enabled = actionsEnabled,
                 onClick = {
                     scope.launch {

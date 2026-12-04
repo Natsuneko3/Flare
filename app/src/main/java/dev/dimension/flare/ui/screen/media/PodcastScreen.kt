@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +25,8 @@ import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.AvatarComponent
 import dev.dimension.flare.ui.component.RichText
+import dev.dimension.flare.ui.component.platform.PlatformButton
+import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.model.UiPodcast
 import dev.dimension.flare.ui.model.UiProfile
 import dev.dimension.flare.ui.model.UiState
@@ -115,7 +115,7 @@ internal fun ColumnScope.PodcastContent(
         }
     }
     if (data.ended) {
-        Button(
+        PlatformButton(
             onClick = {
             },
             modifier = Modifier.fillMaxWidth(),
@@ -126,7 +126,7 @@ internal fun ColumnScope.PodcastContent(
     } else {
         isPlaying.onSuccess {
             if (it) {
-                Button(
+                PlatformButton(
                     onClick = {
                         onLeavePodcast()
                     },
@@ -135,7 +135,7 @@ internal fun ColumnScope.PodcastContent(
                     Text(stringResource(R.string.podcast_leave))
                 }
             } else {
-                FilledTonalButton(
+                PlatformFilledTonalButton(
                     onClick = {
                         onJoinPodcast()
                     },

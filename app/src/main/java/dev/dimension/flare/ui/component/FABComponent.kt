@@ -19,11 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,8 +61,7 @@ internal fun ColumnScope.PodcastFAB(
     ) {
         podcast?.let { data ->
             var showInfoSheet by remember { mutableStateOf(false) }
-            ExtendedFloatingActionButton(
-                shape = MaterialTheme.shapes.large,
+            GlassFloatingActionButton(
                 onClick = {
                     showInfoSheet = true
                 },
@@ -90,30 +89,32 @@ internal fun ColumnScope.PodcastFAB(
                 },
             )
             if (showInfoSheet) {
-                ModalBottomSheet(
-                    onDismissRequest = {
-                        showInfoSheet = false
-                    },
-                ) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .padding(
-                                    horizontal = screenHorizontalPadding,
-                                ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                CompositionLocalProvider(LocalSurfaceHazeState provides null) {
+                    ModalBottomSheet(
+                        onDismissRequest = {
+                            showInfoSheet = false
+                        },
                     ) {
-                        PodcastContent(
-                            data = data,
-                            isPlaying = UiState.Success(true),
-                            toUser = {},
-                            onJoinPodcast = {
-                                podcastManager.playPodcast(data)
-                            },
-                            onLeavePodcast = {
-                                podcastManager.stopPodcast()
-                            },
-                        )
+                        Column(
+                            modifier =
+                                Modifier
+                                    .padding(
+                                        horizontal = screenHorizontalPadding,
+                                    ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            PodcastContent(
+                                data = data,
+                                isPlaying = UiState.Success(true),
+                                toUser = {},
+                                onJoinPodcast = {
+                                    podcastManager.playPodcast(data)
+                                },
+                                onLeavePodcast = {
+                                    podcastManager.stopPodcast()
+                                },
+                            )
+                        }
                     }
                 }
             }

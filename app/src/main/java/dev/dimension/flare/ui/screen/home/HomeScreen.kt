@@ -13,9 +13,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,6 +64,7 @@ import dev.dimension.flare.ui.common.OnNewIntent
 import dev.dimension.flare.ui.common.isLoginCallbackDeepLink
 import dev.dimension.flare.ui.component.AvatarComponent
 import dev.dimension.flare.ui.component.FAIcon
+import dev.dimension.flare.ui.component.GlassFloatingActionButton
 import dev.dimension.flare.ui.component.InAppNotificationComponent
 import dev.dimension.flare.ui.component.NavigationSuiteScaffold2
 import dev.dimension.flare.ui.component.RichText
@@ -208,14 +206,11 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                     ) { railState ->
                                         when (railState) {
                                             WideNavigationRailValue.Collapsed -> {
-                                                FloatingActionButton(
+                                                GlassFloatingActionButton(
                                                     onClick = {
                                                         state.navigate(Route.Compose.New)
                                                     },
-                                                    elevation =
-                                                        FloatingActionButtonDefaults.elevation(
-                                                            defaultElevation = 0.dp,
-                                                        ),
+                                                    elevation = 0.dp,
                                                     modifier =
                                                         Modifier
                                                             .sharedElement(
@@ -231,7 +226,7 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                             }
 
                                             WideNavigationRailValue.Expanded -> {
-                                                ExtendedFloatingActionButton(
+                                                GlassFloatingActionButton(
                                                     onClick = {
                                                         state.navigate(Route.Compose.New)
                                                     },
@@ -247,10 +242,7 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                                     text = {
                                                         Text(text = stringResource(id = R.string.compose_title))
                                                     },
-                                                    elevation =
-                                                        FloatingActionButtonDefaults.elevation(
-                                                            defaultElevation = 0.dp,
-                                                        ),
+                                                    elevation = 0.dp,
                                                     modifier =
                                                         Modifier
                                                             .fillMaxWidth()

@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -88,6 +87,7 @@ import dev.dimension.flare.ui.component.TranslationRetryButton
 import dev.dimension.flare.ui.component.VideoPlayer
 import dev.dimension.flare.ui.component.accessibleDescription
 import dev.dimension.flare.ui.component.placeholder
+import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.component.status.AdaptiveCard
 import dev.dimension.flare.ui.component.status.CommonStatusHeaderComponent
 import dev.dimension.flare.ui.component.status.StatusItem
@@ -1015,7 +1015,7 @@ private fun ArticleContentGateBlock(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 block.actionUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                    FilledTonalButton(
+                    PlatformFilledTonalButton(
                         onClick = {
                             onOpenUrl(url)
                         },

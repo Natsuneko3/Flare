@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,13 +31,11 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
@@ -102,6 +99,10 @@ import dev.dimension.flare.ui.component.FlareLargeFlexibleTopAppBar
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
+import dev.dimension.flare.ui.component.platform.PlatformButton
+import dev.dimension.flare.ui.component.platform.PlatformErrorButton
+import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
+import dev.dimension.flare.ui.component.platform.PlatformOutlinedButton
 import dev.dimension.flare.ui.component.resolveText
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
@@ -223,7 +224,7 @@ internal fun AndroidPluginManagementScreen(
                 )
             },
             confirmButton = {
-                TextButton(
+                PlatformErrorButton(
                     enabled = !state.busy,
                     onClick = {
                         val pluginId = requireNotNull(pendingUninstallId)
@@ -231,7 +232,7 @@ internal fun AndroidPluginManagementScreen(
                         scope.launchPresenterAction { presenter.uninstall(pluginId) }
                     },
                 ) {
-                    Text(stringResource(R.string.plugin_uninstall), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.plugin_uninstall))
                 }
             },
             dismissButton = {
@@ -518,7 +519,7 @@ internal fun PluginMarketplaceList(
                         shapes = ListItemDefaults.segmentedShapes2(index, plugins.size),
                         actions = {
                             if (managed) {
-                                FilledTonalButton(
+                                PlatformFilledTonalButton(
                                     onClick = onManage,
                                     modifier = Modifier.weight(1f, fill = false),
                                     contentPadding = ButtonDefaults.ExtraSmallContentPadding,
@@ -526,7 +527,7 @@ internal fun PluginMarketplaceList(
                                     Text(stringResource(R.string.plugin_marketplace_manage))
                                 }
                             } else {
-                                Button(
+                                PlatformButton(
                                     onClick = { onInstall(entry.id) },
                                     modifier = Modifier.weight(1f, fill = false),
                                     enabled = state.canInstallFromMarketplace,
@@ -687,7 +688,7 @@ private fun PluginInstallReviewDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(addDefaultTabs) }, enabled = !busy) {
+            PlatformButton(onClick = { onConfirm(addDefaultTabs) }, enabled = !busy) {
                 Text(stringResource(R.string.plugin_confirm_install))
             }
         },
@@ -860,7 +861,7 @@ internal fun GitHubInstallDialog(
             }
         },
         confirmButton = {
-            Button(
+            PlatformButton(
                 enabled = !install.busy && (largeRepository || review != null || url.isNotBlank()),
                 onClick = {
                     if (largeRepository) {
@@ -1033,7 +1034,7 @@ internal fun PluginItem(
         shapes = ListItemDefaults.segmentedShapes2(shapesIndex, shapesCount),
         actions = {
             if (plugin.availableUpdate != null) {
-                Button(
+                PlatformButton(
                     enabled = !busy,
                     onClick = { onUpdate(plugin.pluginId) },
                     modifier = Modifier.weight(1f, fill = false),
@@ -1043,7 +1044,7 @@ internal fun PluginItem(
                 }
             }
             if (authoring?.canCancelUpdate == true) {
-                OutlinedButton(
+                PlatformOutlinedButton(
                     enabled = !busy,
                     onClick = { onCancelUpdate(plugin.pluginId) },
                     modifier = Modifier.weight(1f, fill = false),

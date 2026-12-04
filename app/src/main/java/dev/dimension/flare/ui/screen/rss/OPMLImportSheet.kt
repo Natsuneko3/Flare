@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +27,7 @@ import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
 import compose.icons.fontawesomeicons.solid.Rss
 import dev.dimension.flare.R
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.map
@@ -87,7 +87,7 @@ internal fun OPMLImportSheet(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Button(
+                    PlatformButton(
                         onClick = {
                             onBack.invoke()
                         },

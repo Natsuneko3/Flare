@@ -1,5 +1,6 @@
 package dev.dimension.flare.ui.component
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
@@ -16,8 +17,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 /**
  * <a href="https://material.io/design/layout/understanding-layout.html" class="external" target="_blank">Material Design layout</a>.
@@ -71,16 +75,24 @@ fun FlareScaffold(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets.add(WindowInsets(bottom = LocalBottomBarHeight.current)),
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val hazeState = rememberHazeState()
     Scaffold(
-        modifier,
-        topBar,
-        bottomBar,
-        snackbarHost,
-        floatingActionButton,
-        floatingActionButtonPosition,
-        containerColor,
-        contentColor,
-        contentWindowInsets,
-        content,
-    )
+        modifier = modifier,
+        topBar = { CompositionLocalProvider(LocalSurfaceHazeState provides hazeState, content = topBar) },
+        bottomBar = { CompositionLocalProvider(LocalSurfaceHazeState provides hazeState, content = bottomBar) },
+        snackbarHost = snackbarHost,
+        floatingActionButton = {
+            CompositionLocalProvider(LocalSurfaceHazeState provides hazeState, content = floatingActionButton)
+        },
+        floatingActionButtonPosition = floatingActionButtonPosition,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        contentWindowInsets = contentWindowInsets,
+    ) { padding ->
+        Box(Modifier.hazeSource(hazeState), propagateMinConstraints = true) {
+            CompositionLocalProvider(LocalSurfaceHazeState provides null) {
+                content(padding)
+            }
+        }
+    }
 }

@@ -46,7 +46,6 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -119,6 +118,8 @@ import compose.icons.fontawesomeicons.solid.Language
 import compose.icons.fontawesomeicons.solid.Lock
 import compose.icons.fontawesomeicons.solid.RotateRight
 import compose.icons.fontawesomeicons.solid.ShareNodes
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import dev.dimension.flare.R
 import dev.dimension.flare.common.AndroidDownloadManager
 import dev.dimension.flare.common.AndroidMediaSaveLocationRepository
@@ -131,6 +132,8 @@ import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.DateTimeText
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
+import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.Glassify
 import dev.dimension.flare.ui.component.manga.MangaReaderCanvas
 import dev.dimension.flare.ui.component.resolveText
 import dev.dimension.flare.ui.model.MangaReadingDirection
@@ -427,6 +430,7 @@ internal fun MangaReaderContent(
     val visibleTargets = resolveVisibleReadyPageTargets(state)
     val chapterUrl = state.chapterUrl?.takeIf { it.isNotBlank() }
 
+    val overlayHazeState = rememberHazeState()
     BoxWithConstraints(
         modifier =
             Modifier
@@ -462,7 +466,8 @@ internal fun MangaReaderContent(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .testTag("manga_reader_canvas"),
+                    .testTag("manga_reader_canvas")
+                    .hazeSource(overlayHazeState),
         )
 
         // Top HUD Overlay
@@ -515,7 +520,8 @@ internal fun MangaReaderContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilledTonalIconButton(
+                GlassIconButton(
+                    hazeState = overlayHazeState,
                     onClick = onBack,
                     modifier = Modifier.testTag("manga_reader_back"),
                 ) {
@@ -525,7 +531,9 @@ internal fun MangaReaderContent(
                     )
                 }
 
-                Surface(
+                Glassify(
+                    hazeState = overlayHazeState,
+                    onClick = if (canOpenChapters) ({ showChapterSheet = true }) else null,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -533,14 +541,7 @@ internal fun MangaReaderContent(
                         Modifier
                             .weight(1f)
                             .heightIn(min = 40.dp)
-                            .clip(CircleShape)
-                            .then(
-                                if (canOpenChapters) {
-                                    Modifier.clickable { showChapterSheet = true }
-                                } else {
-                                    Modifier
-                                },
-                            ).testTag("manga_reader_chapters_button"),
+                            .testTag("manga_reader_chapters_button"),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -587,7 +588,8 @@ internal fun MangaReaderContent(
                 currentReady?.let { ready ->
                     val item = state.imageTranslation.item(ready.original)
                     if (state.imageTranslation.canToggle(ready.original)) {
-                        FilledTonalIconButton(
+                        GlassIconButton(
+                            hazeState = overlayHazeState,
                             onClick = { state.imageTranslation.toggle(ready.original) },
                             enabled = !item.loading,
                         ) {
@@ -606,7 +608,8 @@ internal fun MangaReaderContent(
                     }
                 }
 
-                FilledTonalIconButton(
+                GlassIconButton(
+                    hazeState = overlayHazeState,
                     onClick = { showSettingsSheet = true },
                     modifier = Modifier.testTag("manga_reader_settings_button"),
                 ) {
@@ -617,7 +620,8 @@ internal fun MangaReaderContent(
                 }
 
                 Box {
-                    FilledTonalIconButton(
+                    GlassIconButton(
+                        hazeState = overlayHazeState,
                         onClick = { showMoreMenu = true },
                         enabled = hasOverflowActions,
                         modifier = Modifier.testTag("manga_reader_more_button"),

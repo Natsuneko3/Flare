@@ -49,7 +49,6 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -137,6 +136,8 @@ import compose.icons.fontawesomeicons.solid.Pause
 import compose.icons.fontawesomeicons.solid.Play
 import compose.icons.fontawesomeicons.solid.ShareNodes
 import compose.icons.fontawesomeicons.solid.Xmark
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import dev.dimension.flare.R
 import dev.dimension.flare.common.AndroidDownloadManager
 import dev.dimension.flare.common.MediaFileNamePolicy
@@ -148,6 +149,7 @@ import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.MediaViewerPlayback
@@ -383,6 +385,7 @@ internal fun MediaViewerScreen(
         val motionScheme = MaterialTheme.motionScheme
         val mediaItems = medias.takeSuccess().orEmpty()
         MediaViewerSelection(mediaItems.map { it.url }, pagerState.currentPage)
+        val overlayHazeState = rememberHazeState()
         val swiperState =
             rememberSwiperState(
                 onDismiss = onDismiss,
@@ -408,6 +411,7 @@ internal fun MediaViewerScreen(
                             state = swiperState,
                         ) {
                             HorizontalPager(
+                                modifier = Modifier.hazeSource(overlayHazeState),
                                 state = pagerState,
                                 userScrollEnabled = !state.lockPager,
                                 // Keep the loading placeholder attached to the image originally tapped.
@@ -594,7 +598,8 @@ internal fun MediaViewerScreen(
                                         .padding(horizontal = 4.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                FilledTonalIconButton(
+                                GlassIconButton(
+                                    hazeState = overlayHazeState,
                                     onClick = {
                                         onDismiss.invoke()
                                     },
@@ -607,7 +612,8 @@ internal fun MediaViewerScreen(
                                 Spacer(modifier = Modifier.weight(1f))
                                 medias.onSuccess { medias ->
                                     val current = medias.getOrNull(state.currentPage) ?: return@onSuccess
-                                    FilledTonalIconButton(
+                                    GlassIconButton(
+                                        hazeState = overlayHazeState,
                                         onClick = {
                                             state.setLandscapeViewing(!state.isLandscapeViewing)
                                         },
@@ -624,7 +630,8 @@ internal fun MediaViewerScreen(
                                     }
                                     val translationItem = translation.item(current)
                                     if (translation.canToggle(current)) {
-                                        FilledTonalIconButton(
+                                        GlassIconButton(
+                                            hazeState = overlayHazeState,
                                             onClick = {
                                                 translation.toggle(current)
                                             },
@@ -646,7 +653,8 @@ internal fun MediaViewerScreen(
                                         }
                                     }
                                     if (!current.description.isNullOrEmpty()) {
-                                        FilledTonalIconButton(
+                                        GlassIconButton(
+                                            hazeState = overlayHazeState,
                                             onClick = {
                                                 toAltText.invoke(current)
                                             },
@@ -657,7 +665,8 @@ internal fun MediaViewerScreen(
                                             )
                                         }
                                     }
-                                    FilledTonalIconButton(
+                                    GlassIconButton(
+                                        hazeState = overlayHazeState,
                                         onClick = {
                                             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                                                 if (!permissionState.status.isGranted) {
@@ -676,7 +685,8 @@ internal fun MediaViewerScreen(
                                         )
                                     }
                                     AnimatedVisibility(current is UiMedia.Image) {
-                                        FilledTonalIconButton(
+                                        GlassIconButton(
+                                            hazeState = overlayHazeState,
                                             onClick = {
                                                 shareMedia(current)
                                             },

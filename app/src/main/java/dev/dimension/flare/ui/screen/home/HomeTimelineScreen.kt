@@ -38,8 +38,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -102,7 +100,7 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
-import dev.dimension.flare.ui.component.Glassify
+import dev.dimension.flare.ui.component.GlassButton
 import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
@@ -111,6 +109,7 @@ import dev.dimension.flare.ui.component.RefreshContainer
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.adaptive.LocalAdaptiveSplitEnabled
 import dev.dimension.flare.ui.component.platform.LocalWindowSizeClass
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.WindowSizeClass
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.component.platform.isCompatScreen
@@ -721,7 +720,7 @@ internal fun TimelineItemContent(
                                                 style = MaterialTheme.typography.bodySmall,
                                             )
                                             Text(changelog)
-                                            Button(
+                                            PlatformButton(
                                                 onClick = {
                                                     changeLogState.dismissChangeLog()
                                                 },
@@ -753,7 +752,7 @@ internal fun TimelineItemContent(
                             .padding(paddingWithStatusBar)
                             .align(Alignment.TopCenter),
                 ) {
-                    Glassify(
+                    GlassButton(
                         onClick = {
                             state.onNewTootsShown()
                             if (state.reading != null) {
@@ -764,13 +763,8 @@ internal fun TimelineItemContent(
                                 }
                             }
                         },
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Row(
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

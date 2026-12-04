@@ -23,6 +23,10 @@ kotlin {
     }
     android {
         experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true
+        withHostTestBuilder {
+            // Keep the existing common tests on their current runners.
+            sourceSetTreeName = "androidHostTest"
+        }
         withDeviceTest {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
             execution = "HOST"
@@ -83,6 +87,8 @@ kotlin {
                 implementation(libs.material3)
                 implementation(libs.bundles.media3)
                 implementation(libs.media3.datasource.okhttp)
+                implementation(libs.haze)
+                implementation(libs.haze.glass)
                 implementation(libs.ktor.client.okhttp)
                 implementation(project.dependencies.platform(libs.koin.bom))
                 implementation(libs.bundles.koin)
@@ -94,6 +100,11 @@ kotlin {
                 implementation(libs.androidx.test.ext.junit)
                 implementation(libs.ui.test.junit4)
                 implementation(libs.ui.test.manifest)
+            }
+        }
+        val androidHostTest by getting {
+            dependencies {
+                implementation(kotlin("test-junit"))
             }
         }
         val jvmMain by getting {
@@ -120,6 +131,12 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+}
+
+// Keep the debug compile check available with the single-variant Android KMP plugin.
+tasks.register("compileDebugKotlinAndroid") {
+    group = "verification"
+    dependsOn("compileAndroidMain")
 }
 
 compose.resources {

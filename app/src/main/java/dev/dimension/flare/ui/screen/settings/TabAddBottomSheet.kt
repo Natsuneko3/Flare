@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -80,6 +79,7 @@ import dev.dimension.flare.ui.component.RichText
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.TabRowIndicator
 import dev.dimension.flare.ui.component.listCard
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.model.asText
 import dev.dimension.flare.ui.model.takeSuccess
@@ -250,7 +250,7 @@ internal fun TabAddBottomSheet(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Button(
+                                    PlatformButton(
                                         onClick = toAddRssSource,
                                     ) {
                                         FAIcon(

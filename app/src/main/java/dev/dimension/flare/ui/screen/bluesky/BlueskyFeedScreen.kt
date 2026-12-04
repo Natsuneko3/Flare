@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.RefreshContainer
 import dev.dimension.flare.ui.component.placeholder
+import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.ListComponent
 import dev.dimension.flare.ui.component.status.StatusActionButton
@@ -166,7 +166,7 @@ internal fun BlueskyFeedScreen(
                                 ) {
                                     state.subscribed
                                         .onSuccess { subscribed ->
-                                            FilledTonalButton(
+                                            PlatformFilledTonalButton(
                                                 onClick = {
                                                     if (subscribed) {
                                                         state.unsubscribe(item)
@@ -184,7 +184,7 @@ internal fun BlueskyFeedScreen(
                                                 )
                                             }
                                         }.onLoading {
-                                            FilledTonalButton(
+                                            PlatformFilledTonalButton(
                                                 onClick = { },
                                                 modifier = Modifier.placeholder(true),
                                             ) {

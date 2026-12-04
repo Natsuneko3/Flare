@@ -32,6 +32,7 @@ import com.materialkolor.rememberDynamicColorScheme
 import dev.dimension.flare.common.isMiuiOrHyperOs
 import dev.dimension.flare.data.model.Theme
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
+import dev.dimension.flare.ui.component.ProvideGlassAccessibility
 import dev.dimension.flare.ui.component.platform.LocalWindowSizeClass
 import dev.dimension.flare.ui.component.platform.calculateWindowSizeClass
 
@@ -180,14 +181,14 @@ fun FlareTheme(
                     LocalIsLightTheme provides !darkTheme,
                     LocalWindowSizeClass provides windowSize,
                 ) {
-                    content.invoke()
+                    ProvideGlassAccessibility(content)
                 }
             } else {
                 CompositionLocalProvider(
                     LocalIsLightTheme provides !darkTheme,
                     LocalWindowSizeClass provides windowSize,
                 ) {
-                    content.invoke()
+                    ProvideGlassAccessibility(content)
                 }
             }
         },

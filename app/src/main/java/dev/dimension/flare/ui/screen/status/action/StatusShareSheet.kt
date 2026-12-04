@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -30,6 +29,7 @@ import dev.dimension.flare.R
 import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.FAIcon
+import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.component.status.StatusShareContent
 import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.takeSuccess
@@ -75,7 +75,7 @@ internal fun StatusShareSheet(
         loadError = loadError,
         extraActionButtons = {
             if (fxShareUrl != null) {
-                FilledTonalButton(
+                PlatformFilledTonalButton(
                     onClick = {
                         shareText(context = context, content = fxShareUrl)
                         onBack()
@@ -86,7 +86,7 @@ internal fun StatusShareSheet(
             }
 
             if (fixvxShareUrl != null) {
-                FilledTonalButton(
+                PlatformFilledTonalButton(
                     onClick = {
                         shareText(context = context, content = fixvxShareUrl)
                         onBack()

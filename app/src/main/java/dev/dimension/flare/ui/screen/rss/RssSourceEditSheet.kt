@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItemDefaults
@@ -57,6 +56,7 @@ import dev.dimension.flare.data.database.app.model.SubscriptionType
 import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.NetworkImage
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.model.UiRssSource
 import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.flatMap
@@ -358,7 +358,7 @@ internal fun RssSourceEditSheet(
             }
             when (inputState) {
                 is EditRssSourcePresenter.State.RssInputState.RssFeed -> {
-                    Button(
+                    PlatformButton(
                         onClick = {
                             val data =
                                 inputState.save(
@@ -398,7 +398,7 @@ internal fun RssSourceEditSheet(
                             }
                         }
                     }
-                    Button(
+                    PlatformButton(
                         enabled =
                             inputState.checkState.isSuccess &&
                                 inputState.checkState.takeSuccess() is CheckRssSourcePresenter.State.RssState.RssFeed,
@@ -421,7 +421,7 @@ internal fun RssSourceEditSheet(
                 }
 
                 is EditRssSourcePresenter.State.RssInputState.RssSources -> {
-                    Button(
+                    PlatformButton(
                         enabled = state.selectedSource.isNotEmpty(),
                         onClick = {
                             inputState.save(
@@ -445,7 +445,7 @@ internal fun RssSourceEditSheet(
                             SubscriptionType.MASTODON_PUBLIC to stringResource(id = R.string.mastodon_federated_timeline),
                             SubscriptionType.MASTODON_LOCAL to stringResource(id = R.string.mastodon_local_timeline),
                         )
-                    Button(
+                    PlatformButton(
                         enabled = state.selectedMastodonTypes.isNotEmpty(),
                         onClick = {
                             val savedSources =

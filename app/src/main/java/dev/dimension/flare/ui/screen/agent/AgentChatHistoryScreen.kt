@@ -15,7 +15,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -48,6 +47,7 @@ import dev.dimension.flare.ui.component.DateTimeText
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareLargeFlexibleTopAppBar
 import dev.dimension.flare.ui.component.FlareScaffold
+import dev.dimension.flare.ui.component.GlassFloatingActionButton
 import dev.dimension.flare.ui.presenter.invoke
 import dev.dimension.flare.ui.render.toUi
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
@@ -80,7 +80,7 @@ internal fun AgentChatHistoryScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onNewConversationClick) {
+            GlassFloatingActionButton(onClick = onNewConversationClick) {
                 FAIcon(
                     imageVector = FontAwesomeIcons.Solid.Plus,
                     contentDescription = stringResource(id = R.string.agent_chat_title),

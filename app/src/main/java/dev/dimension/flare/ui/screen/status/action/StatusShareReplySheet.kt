@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.dimension.flare.R
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.status.StatusShareReplyList
 import dev.dimension.flare.ui.presenter.status.StatusSharePresenter
 
@@ -54,7 +54,7 @@ internal fun StatusShareReplySheet(state: StatusSharePresenter.State) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 TextButton(onClick = state::cancelSelection) { Text(stringResource(R.string.share_replies_cancel)) }
-                Button(onClick = state::confirmSelection) { Text(stringResource(R.string.share_replies_done)) }
+                PlatformButton(onClick = state::confirmSelection) { Text(stringResource(R.string.share_replies_done)) }
             }
         }
     }
