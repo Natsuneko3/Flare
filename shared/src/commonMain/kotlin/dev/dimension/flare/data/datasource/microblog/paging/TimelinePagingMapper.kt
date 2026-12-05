@@ -1,9 +1,11 @@
 package dev.dimension.flare.data.datasource.microblog.paging
 
 import dev.dimension.flare.common.SnowflakeIdGenerator
+import dev.dimension.flare.common.encodeProtobufToString
 import dev.dimension.flare.data.database.cache.dao.DbTimelineItemIdentity
 import dev.dimension.flare.data.database.cache.model.DbPagingTimeline
 import dev.dimension.flare.data.database.cache.model.DbPagingTimelineWithStatus
+import dev.dimension.flare.data.database.cache.model.DbReplyPreview
 import dev.dimension.flare.data.database.cache.model.DbStatus
 import dev.dimension.flare.data.database.cache.model.DbStatusReference
 import dev.dimension.flare.data.database.cache.model.DbStatusReferenceWithStatus
@@ -17,6 +19,7 @@ import dev.dimension.flare.data.database.cache.model.applyTranslation
 import dev.dimension.flare.model.DbAccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.model.ReferenceType
+import dev.dimension.flare.ui.model.ClickEvent
 import dev.dimension.flare.ui.model.UiProfile
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.asTimelinePostItem
@@ -106,6 +109,7 @@ internal object TimelinePagingMapper {
     ): DbPagingTimelineWithStatus {
         val timelineItem = data.asTimelinePostItem()
         val presentation = timelineItem?.presentation
+        val replyPreview = presentation?.replyPreview?.let { DbReplyPreview(it.target, it.totalCount) }
         val status = toDbStatus(root, presentation, context)
         val rootStatus = status.status.data
         val timelineId = identity(data, pagingKey).timelineId
@@ -129,6 +133,7 @@ internal object TimelinePagingMapper {
                     isGap = data is UiTimelineV2.Gap,
                     message = presentation?.message,
                     notificationKey = presentation?.notificationKey,
+                    replyPreview = replyPreview,
                     _id = timelineId,
                     semanticReferenceSignature =
                         semanticReferenceSignature(
@@ -136,7 +141,7 @@ internal object TimelinePagingMapper {
                                 presentationReferences.flatMap { it.status?.references.orEmpty() }.map { it.reference },
                         ),
                     presentationReferenceSignature =
-                        presentationReferenceSignature(presentationReferences.map { it.reference }),
+                        presentationReferenceSignature(presentationReferences.map { it.reference }, replyPreview),
                 ),
             status = status,
             presentationReferences = presentationReferences,
@@ -156,7 +161,10 @@ internal object TimelinePagingMapper {
                 }
         }
 
-    private fun presentationReferenceSignature(references: List<DbTimelineItemPresentationReference>): String =
+    private fun presentationReferenceSignature(
+        references: List<DbTimelineItemPresentationReference>,
+        replyPreview: DbReplyPreview?,
+    ): String =
         buildString {
             references
                 .sortedWith(
@@ -170,6 +178,7 @@ internal object TimelinePagingMapper {
                     append(reference.referenceOrder)
                     append(';')
                 }
+            if (replyPreview != null) appendSignatureValue(replyPreview.encodeProtobufToString())
         }
 
     private fun StringBuilder.appendSignatureValue(value: String) {
@@ -393,6 +402,12 @@ internal object TimelinePagingMapper {
                     .firstOrNull { it.first == DbTimelineItemPresentationType.Repost }
                     ?.second
                     ?.displayPost ?: semantic.repost,
+            replyPreview =
+                item.timeline.replyPreview?.toUi(
+                    references
+                        .filter { it.first == DbTimelineItemPresentationType.ReplyPreviewItem }
+                        .mapNotNull { it.second?.post },
+                ),
         )
     }
 
@@ -443,6 +458,7 @@ internal object TimelinePagingMapper {
 
         val inlineParents = ArrayList<UiTimelineV2.TimelinePostItem>()
         val quotes = ArrayList<UiTimelineV2.Post>()
+        val replies = ArrayList<UiTimelineV2.Post>()
         var repost: UiTimelineV2.Post? = null
         val references = item.presentationReferences.inReferenceOrder { it.reference.referenceOrder }
         references.forEach { referenceWithStatus ->
@@ -467,6 +483,10 @@ internal object TimelinePagingMapper {
                 DbTimelineItemPresentationType.Repost -> {
                     if (repost == null) repost = status
                 }
+
+                DbTimelineItemPresentationType.ReplyPreviewItem -> {
+                    replies += status
+                }
             }
         }
         val semantic = semanticPresentation(item.references, ::resolve)
@@ -476,8 +496,14 @@ internal object TimelinePagingMapper {
             inlineParents = inlineParents.toImmutableList(),
             quotes = quotes.toImmutableList().ifEmpty { semantic.quotes },
             repost = repost ?: semantic.repost,
+            replyPreview = item.timeline.replyPreview?.toUi(replies),
         )
     }
+
+    private fun DbReplyPreview.toUi(items: List<UiTimelineV2.Post>): UiTimelineV2.ReplyPreview? =
+        UiTimelineV2
+            .ReplyPreview(items.toImmutableList(), target, totalCount)
+            .takeIf { items.isNotEmpty() || target is ClickEvent.Deeplink }
 
     private fun <T> List<T>.inReferenceOrder(order: (T) -> Int): List<T> {
         for (index in 1 until size) {
@@ -510,12 +536,18 @@ internal object TimelinePagingMapper {
                 val canonicalParents = presentation.inlineParents.mapProfilesIfChanged(canonicalProfiles)
                 val canonicalQuotes = presentation.quotes.mapProfilesIfChanged(canonicalProfiles)
                 val canonicalRepost = presentation.repost?.canonicalizeProfiles(canonicalProfiles) as? UiTimelineV2.Post
+                val canonicalPreview =
+                    presentation.replyPreview?.let { preview ->
+                        val items = preview.items.mapProfilesIfChanged(canonicalProfiles)
+                        if (items === preview.items) preview else preview.copy(items = items)
+                    }
                 if (
                     canonicalPost === post &&
                     canonicalMessage === presentation.message &&
                     canonicalParents === presentation.inlineParents &&
                     canonicalQuotes === presentation.quotes &&
-                    canonicalRepost === presentation.repost
+                    canonicalRepost === presentation.repost &&
+                    canonicalPreview === presentation.replyPreview
                 ) {
                     this
                 } else {
@@ -527,6 +559,7 @@ internal object TimelinePagingMapper {
                                 inlineParents = canonicalParents,
                                 quotes = canonicalQuotes,
                                 repost = canonicalRepost,
+                                replyPreview = canonicalPreview,
                             ),
                     )
                 }
@@ -607,6 +640,7 @@ internal object TimelinePagingMapper {
                 presentation.message?.collectProfiles(collect)
                 presentation.inlineParents.forEach { it.collectProfiles(collect) }
                 presentation.quotes.forEach { it.collectProfiles(collect) }
+                presentation.replyPreview?.items?.forEach { it.collectProfiles(collect) }
                 presentation.repost?.collectProfiles(collect)
             }
 
@@ -741,6 +775,18 @@ internal object TimelinePagingMapper {
                         timelineId,
                         UiTimelineV2.TimelinePostItem(post),
                         DbTimelineItemPresentationType.Repost,
+                        order++,
+                        context,
+                    ),
+                )
+            }
+            presentation.replyPreview?.items?.forEach { reply ->
+                add(
+                    presentationReferenceWithStatus(
+                        pagingKey,
+                        timelineId,
+                        UiTimelineV2.TimelinePostItem(reply),
+                        DbTimelineItemPresentationType.ReplyPreviewItem,
                         order++,
                         context,
                     ),
