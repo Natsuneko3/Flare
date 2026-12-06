@@ -382,7 +382,14 @@ final class FlareGlassButtonTests: XCTestCase {
         XCTAssertEqual(customReducedProminent.baseBackgroundColor, .systemTeal)
     }
 
-    func testUIButtonPressInteractionSkipsNativeIOS26IsIdempotentAndExpandsOnFallback() {
+    func testUIButtonPressInteractionSkipsNativeIOS26IsIdempotentAndExpandsOnFallback() throws {
+        // UIKit calls the handler after its configuration update. Drive the handler
+        // directly in this test so each assertion observes one synchronous update.
+        func invokeConfigurationHandler(_ button: UIButton) throws {
+            let handler = try XCTUnwrap(button.configurationUpdateHandler)
+            handler(button)
+        }
+
         // 1. Fallback (< iOS 26) expands to 1.04x on highlight and resets on release.
         let fallbackButton = UIButton(
             configuration: .flareGlass(
@@ -404,15 +411,15 @@ final class FlareGlassButtonTests: XCTestCase {
             )
         }
 
-        baseHandlerInvocations = 0
         fallbackButton.isHighlighted = true
-        fallbackButton.updateConfiguration()
+        baseHandlerInvocations = 0
+        try invokeConfigurationHandler(fallbackButton)
         XCTAssertEqual(baseHandlerInvocations, 1, "Base handler must run once without closure chaining")
         XCTAssertEqual(fallbackButton.transform.a, 1.04, accuracy: 0.001)
         XCTAssertEqual(fallbackButton.transform.d, 1.04, accuracy: 0.001)
 
         fallbackButton.isHighlighted = false
-        fallbackButton.updateConfiguration()
+        try invokeConfigurationHandler(fallbackButton)
         XCTAssertEqual(fallbackButton.transform, .identity)
 
         // 2. Native iOS 26+ skips custom transform scaling because UIGlassEffect.isInteractive handles bounce.
@@ -430,7 +437,7 @@ final class FlareGlassButtonTests: XCTestCase {
             supportsNativeLiquidGlass: { true }
         )
         nativeButton.isHighlighted = true
-        nativeButton.updateConfiguration()
+        try invokeConfigurationHandler(nativeButton)
         XCTAssertEqual(nativeButton.transform, .identity)
 
         // 3. Reduce Motion & Reduce Transparency keep identity transform even on fallback.
@@ -447,7 +454,7 @@ final class FlareGlassButtonTests: XCTestCase {
             supportsNativeLiquidGlass: { false }
         )
         reducedMotionButton.isHighlighted = true
-        reducedMotionButton.updateConfiguration()
+        try invokeConfigurationHandler(reducedMotionButton)
         XCTAssertEqual(reducedMotionButton.transform, .identity)
 
         let reducedTransparencyButton = UIButton(
@@ -463,7 +470,7 @@ final class FlareGlassButtonTests: XCTestCase {
             supportsNativeLiquidGlass: { false }
         )
         reducedTransparencyButton.isHighlighted = true
-        reducedTransparencyButton.updateConfiguration()
+        try invokeConfigurationHandler(reducedTransparencyButton)
         XCTAssertEqual(reducedTransparencyButton.transform, .identity)
     }
 
