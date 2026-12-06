@@ -449,7 +449,6 @@ private struct AgentActionOptionButton: View {
                 .frame(maxWidth: .infinity)
         }
         .modifier(AgentActionOptionButtonStyle(variant: option.glassButtonVariant))
-        .frame(maxWidth: .infinity)
         .disabled(!enabled)
     }
 }

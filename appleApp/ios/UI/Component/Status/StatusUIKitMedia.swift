@@ -1161,13 +1161,20 @@ final class StatusMediaUIView: UIView, TimelineHeightProviding, UICollectionView
             return
         }
         toggleButton.isHidden = false
-        var cfg = UIButton.Configuration.flareGlass(isBlurred ? .prominent : .regular)
+        var cfg = UIButton.Configuration.flareGlass(
+            isBlurred ? .prominent : .regular,
+            tintColor: toggleButton.tintColor
+        )
         if isBlurred {
             cfg.title = String(localized: "profile_blocked_gate_show")
             let eyeImage = UIImage(fontAwesome: .eye)
             cfg.image = UIAccessibility.isReduceTransparencyEnabled
                 ? eyeImage
-                : .flareGlassBadgedIcon(eyeImage, variant: .prominent)
+                : .flareGlassBadgedIcon(
+                    eyeImage,
+                    variant: .prominent,
+                    tintColor: toggleButton.tintColor
+                )
             cfg.imagePlacement = .leading
             cfg.baseForegroundColor = .white
             toggleButton.configuration = cfg

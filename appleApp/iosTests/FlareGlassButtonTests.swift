@@ -203,6 +203,36 @@ final class FlareGlassButtonTests: XCTestCase {
             let containerSize = measuredSize(of: containerView, in: CGSize(width: 600, height: 120))
             XCTAssertGreaterThan(containerSize.width, 0)
             XCTAssertGreaterThan(containerSize.height, 0)
+
+            // Full-width labels inside Button must stretch the glass capsule across the proposed width.
+            let fullWidthProposal = CGSize(width: 320, height: 80)
+            let fullWidthRegular = measuredSize(
+                of: Button(action: {}) {
+                    Text("Cancel").frame(maxWidth: .infinity)
+                }
+                .flareGlassButton()
+                .environment(\.colorScheme, scheme),
+                in: fullWidthProposal
+            )
+            let fullWidthProminent = measuredSize(
+                of: Button(action: {}) {
+                    Text("Sign In").frame(maxWidth: .infinity)
+                }
+                .flareProminentGlassButton()
+                .environment(\.colorScheme, scheme),
+                in: fullWidthProposal
+            )
+            let fullWidthLabelIcon = measuredSize(
+                of: Button(action: {}) {
+                    Label("Start Reading", systemImage: "book.fill").frame(maxWidth: .infinity)
+                }
+                .flareProminentGlassButton(badge: .labelIcon)
+                .environment(\.colorScheme, scheme),
+                in: fullWidthProposal
+            )
+            XCTAssertEqual(fullWidthRegular.width, 320, accuracy: 2.0)
+            XCTAssertEqual(fullWidthProminent.width, 320, accuracy: 2.0)
+            XCTAssertEqual(fullWidthLabelIcon.width, 320, accuracy: 2.0)
         }
     }
 
@@ -319,42 +349,118 @@ final class FlareGlassButtonTests: XCTestCase {
         let badgedIcon = UIImage.flareGlassBadgedIcon(
             UIImage(systemName: "eye"),
             variant: .prominent,
+            tintColor: .systemGreen,
             diameter: 22
         )
         XCTAssertNotNil(badgedIcon)
         XCTAssertEqual(badgedIcon?.size.width ?? 0, 22, accuracy: 0.1)
         XCTAssertEqual(badgedIcon?.size.height ?? 0, 22, accuracy: 0.1)
+
+        // Verify custom tintColor actually colors the rendered badge dot rather than hardcoding .systemBlue.
+        let greenDot = try XCTUnwrap(
+            UIImage.flareGlassBadgeDot(
+                variant: .prominent,
+                tintColor: UIColor(red: 0.10, green: 0.82, blue: 0.25, alpha: 1.0),
+                diameter: 12
+            )
+        )
+        let magentaDot = try XCTUnwrap(
+            UIImage.flareGlassBadgeDot(
+                variant: .prominent,
+                tintColor: UIColor(red: 0.88, green: 0.16, blue: 0.74, alpha: 1.0),
+                diameter: 12
+            )
+        )
+        XCTAssertNotEqual(greenDot.pngData(), magentaDot.pngData())
+
+        let customReducedProminent = UIButton.Configuration.flareGlass(
+            .prominent,
+            tintColor: .systemTeal,
+            reduceTransparency: true,
+            supportsNativeLiquidGlass: true
+        )
+        XCTAssertEqual(customReducedProminent.baseBackgroundColor, .systemTeal)
     }
 
-    func testUIButtonPressInteractionAppliesSpringMicroExpansionAndRespectsAccessibility() {
-        let interactiveButton = UIButton(configuration: .flareGlass(.prominent))
-        interactiveButton.applyFlareGlassPressInteraction(
-            reduceTransparency: { false },
-            reduceMotion: { false }
+    func testUIButtonPressInteractionSkipsNativeIOS26IsIdempotentAndExpandsOnFallback() {
+        // 1. Fallback (< iOS 26) expands to 1.04x on highlight and resets on release.
+        let fallbackButton = UIButton(
+            configuration: .flareGlass(
+                .prominent,
+                reduceTransparency: false,
+                supportsNativeLiquidGlass: false
+            )
         )
+        var baseHandlerInvocations = 0
+        fallbackButton.configurationUpdateHandler = { _ in
+            baseHandlerInvocations += 1
+        }
+        // Re-applying multiple times (simulating cell reuse) must be idempotent and never chain closures.
+        for _ in 0..<20 {
+            fallbackButton.applyFlareGlassPressInteraction(
+                reduceTransparency: { false },
+                reduceMotion: { false },
+                supportsNativeLiquidGlass: { false }
+            )
+        }
 
-        interactiveButton.isHighlighted = true
-        interactiveButton.updateConfiguration()
-        XCTAssertEqual(interactiveButton.transform.a, 1.04, accuracy: 0.001)
-        XCTAssertEqual(interactiveButton.transform.d, 1.04, accuracy: 0.001)
+        baseHandlerInvocations = 0
+        fallbackButton.isHighlighted = true
+        fallbackButton.updateConfiguration()
+        XCTAssertEqual(baseHandlerInvocations, 1, "Base handler must run once without closure chaining")
+        XCTAssertEqual(fallbackButton.transform.a, 1.04, accuracy: 0.001)
+        XCTAssertEqual(fallbackButton.transform.d, 1.04, accuracy: 0.001)
 
-        interactiveButton.isHighlighted = false
-        interactiveButton.updateConfiguration()
-        XCTAssertEqual(interactiveButton.transform, .identity)
+        fallbackButton.isHighlighted = false
+        fallbackButton.updateConfiguration()
+        XCTAssertEqual(fallbackButton.transform, .identity)
 
-        let reducedMotionButton = UIButton(configuration: .flareGlass(.regular))
+        // 2. Native iOS 26+ skips custom transform scaling because UIGlassEffect.isInteractive handles bounce.
+        let nativeButton = UIButton(
+            configuration: .flareGlass(
+                .prominent,
+                reduceTransparency: false,
+                supportsNativeLiquidGlass: true
+            )
+        )
+        nativeButton.transform = CGAffineTransform(scaleX: 1.04, y: 1.04)
+        nativeButton.applyFlareGlassPressInteraction(
+            reduceTransparency: { false },
+            reduceMotion: { false },
+            supportsNativeLiquidGlass: { true }
+        )
+        nativeButton.isHighlighted = true
+        nativeButton.updateConfiguration()
+        XCTAssertEqual(nativeButton.transform, .identity)
+
+        // 3. Reduce Motion & Reduce Transparency keep identity transform even on fallback.
+        let reducedMotionButton = UIButton(
+            configuration: .flareGlass(
+                .regular,
+                reduceTransparency: false,
+                supportsNativeLiquidGlass: false
+            )
+        )
         reducedMotionButton.applyFlareGlassPressInteraction(
             reduceTransparency: { false },
-            reduceMotion: { true }
+            reduceMotion: { true },
+            supportsNativeLiquidGlass: { false }
         )
         reducedMotionButton.isHighlighted = true
         reducedMotionButton.updateConfiguration()
         XCTAssertEqual(reducedMotionButton.transform, .identity)
 
-        let reducedTransparencyButton = UIButton(configuration: .flareGlass(.prominent, reduceTransparency: true))
+        let reducedTransparencyButton = UIButton(
+            configuration: .flareGlass(
+                .prominent,
+                reduceTransparency: true,
+                supportsNativeLiquidGlass: false
+            )
+        )
         reducedTransparencyButton.applyFlareGlassPressInteraction(
             reduceTransparency: { true },
-            reduceMotion: { false }
+            reduceMotion: { false },
+            supportsNativeLiquidGlass: { false }
         )
         reducedTransparencyButton.isHighlighted = true
         reducedTransparencyButton.updateConfiguration()

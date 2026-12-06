@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftUIBackports
 #if os(iOS)
+import ObjectiveC
 import UIKit
 #endif
 
@@ -103,14 +104,6 @@ public enum FlareGlassButtonPolicy {
 }
 
 // MARK: - Shared Clear Liquid Glass Badge & Label Primitives
-
-private struct FlareGlassDetectedLabelPreferenceKey: PreferenceKey {
-    static let defaultValue = false
-
-    static func reduce(value: inout Bool, nextValue: () -> Bool) {
-        value = value || nextValue()
-    }
-}
 
 private enum FlareGlassMetrics {
     static func contentInsets(for controlSize: ControlSize, badge: FlareGlassBadgeStyle?) -> EdgeInsets {
@@ -328,7 +321,6 @@ private struct FlareGlassBadgeLabelStyle: LabelStyle {
                     y: 1
                 )
         }
-        .preference(key: FlareGlassDetectedLabelPreferenceKey.self, value: true)
     }
 }
 
@@ -340,8 +332,6 @@ private struct FlareGlassButtonInnerContent<LabelContent: View>: View {
     let isPressed: Bool
     @ViewBuilder let label: () -> LabelContent
 
-    @State private var detectedLabelBadge = false
-
     var body: some View {
         switch variant {
         case .regular:
@@ -349,7 +339,7 @@ private struct FlareGlassButtonInnerContent<LabelContent: View>: View {
                 .fontWeight(.medium)
                 .foregroundStyle(FlareGlassMetrics.labelForegroundColor(for: .regular, colorScheme: colorScheme))
                 .shadow(
-                    color: Color.black.opacity(0.24),
+                    color: FlareGlassMetrics.labelShadowColor(for: colorScheme),
                     radius: 2.5,
                     x: 0,
                     y: 1
@@ -376,22 +366,12 @@ private struct FlareGlassButtonInnerContent<LabelContent: View>: View {
                     )
             case .dot:
                 HStack(spacing: FlareGlassMetrics.badgeSpacing(for: controlSize)) {
-                    if !detectedLabelBadge {
-                        FlareGlassOrbBadge(
-                            variant: variant,
-                            diameter: FlareGlassMetrics.dotDiameter(for: controlSize),
-                            isPressed: isPressed
-                        )
-                    }
+                    FlareGlassOrbBadge(
+                        variant: variant,
+                        diameter: FlareGlassMetrics.dotDiameter(for: controlSize),
+                        isPressed: isPressed
+                    )
                     label()
-                        .labelStyle(
-                            FlareGlassBadgeLabelStyle(
-                                variant: variant,
-                                controlSize: controlSize,
-                                colorScheme: colorScheme,
-                                isPressed: isPressed
-                            )
-                        )
                         .fontWeight(.semibold)
                         .foregroundStyle(FlareGlassMetrics.labelForegroundColor(for: variant, colorScheme: colorScheme))
                         .shadow(
@@ -400,11 +380,6 @@ private struct FlareGlassButtonInnerContent<LabelContent: View>: View {
                             x: 0,
                             y: 1
                         )
-                }
-                .onPreferenceChange(FlareGlassDetectedLabelPreferenceKey.self) { hasLabel in
-                    if detectedLabelBadge != hasLabel {
-                        detectedLabelBadge = hasLabel
-                    }
                 }
             }
         }
@@ -822,20 +797,60 @@ public extension View {
 // MARK: - UIKit Clear Liquid Glass Configuration & Press Physics
 
 #if os(iOS)
+private nonisolated(unsafe) var flareGlassPressInteractionBoxKey: UInt8 = 0
+
+@MainActor
+private final class FlareGlassPressInteractionBox {
+    var reduceTransparency: @MainActor () -> Bool
+    var reduceMotion: @MainActor () -> Bool
+    var supportsNativeLiquidGlass: @MainActor () -> Bool
+    let baseHandler: UIButton.ConfigurationUpdateHandler?
+
+    init(
+        reduceTransparency: @escaping @MainActor () -> Bool,
+        reduceMotion: @escaping @MainActor () -> Bool,
+        supportsNativeLiquidGlass: @escaping @MainActor () -> Bool,
+        baseHandler: UIButton.ConfigurationUpdateHandler?
+    ) {
+        self.reduceTransparency = reduceTransparency
+        self.reduceMotion = reduceMotion
+        self.supportsNativeLiquidGlass = supportsNativeLiquidGlass
+        self.baseHandler = baseHandler
+    }
+}
+
 public extension UIImage {
+    @MainActor
+    private static func resolvedBadgeFillColor(
+        for variant: FlareGlassButtonVariant,
+        tintColor: UIColor?
+    ) -> UIColor {
+        if variant == .destructive {
+            return .systemRed
+        }
+        if let tintColor {
+            return tintColor
+        }
+        if let namedAccent = UIColor(named: "AccentColor") {
+            return namedAccent
+        }
+        let swiftUIAccent = UIColor(Color.accentColor)
+        return swiftUIAccent.cgColor.alpha > 0 ? swiftUIAccent : .systemBlue
+    }
+
     @MainActor
     static func flareGlassBadgeDot(
         variant: FlareGlassButtonVariant,
+        tintColor: UIColor? = nil,
         diameter: CGFloat = 10
     ) -> UIImage? {
         guard variant != .regular else { return nil }
-        let baseColor: UIColor = variant == .destructive ? .systemRed : .tintColor
+        let resolvedBase = resolvedBadgeFillColor(for: variant, tintColor: tintColor)
         let size = CGSize(width: diameter, height: diameter)
         let renderer = UIGraphicsImageRenderer(size: size)
         return renderer.image { context in
             let rect = CGRect(origin: .zero, size: size)
             let cgContext = context.cgContext
-            let resolvedBase = baseColor == .tintColor ? UIColor.systemBlue : baseColor
             resolvedBase.setFill()
             cgContext.fillEllipse(in: rect)
 
@@ -849,11 +864,14 @@ public extension UIImage {
     static func flareGlassBadgedIcon(
         _ icon: UIImage?,
         variant: FlareGlassButtonVariant,
+        tintColor: UIColor? = nil,
         diameter: CGFloat = 22
     ) -> UIImage? {
-        guard let icon else { return flareGlassBadgeDot(variant: variant) }
+        guard let icon else {
+            return flareGlassBadgeDot(variant: variant, tintColor: tintColor)
+        }
         guard variant != .regular else { return icon }
-        let fillColor: UIColor = variant == .destructive ? .systemRed : .systemBlue
+        let fillColor = resolvedBadgeFillColor(for: variant, tintColor: tintColor)
         let size = CGSize(width: diameter, height: diameter)
         let renderer = UIGraphicsImageRenderer(size: size)
         return renderer.image { context in
@@ -888,6 +906,7 @@ public extension UIButton.Configuration {
     @MainActor
     static func flareGlass(
         _ variant: FlareGlassButtonVariant = .regular,
+        tintColor: UIColor? = nil,
         reduceTransparency: Bool = UIAccessibility.isReduceTransparencyEnabled,
         supportsNativeLiquidGlass: Bool = FlareGlassButtonPolicy.defaultSupportsNativeLiquidGlass
     ) -> UIButton.Configuration {
@@ -902,6 +921,9 @@ public extension UIButton.Configuration {
             switch variant {
             case .prominent:
                 configuration = .borderedProminent()
+                if let tintColor {
+                    configuration.baseBackgroundColor = tintColor
+                }
             case .regular:
                 configuration = .bordered()
             case .destructive:
@@ -929,27 +951,28 @@ public extension UIButton.Configuration {
                     configuration.baseForegroundColor = .label
                 case .prominent:
                     configuration.baseForegroundColor = .label
-                    configuration.image = .flareGlassBadgeDot(variant: .prominent)
+                    configuration.image = .flareGlassBadgeDot(variant: .prominent, tintColor: tintColor)
                     configuration.imagePlacement = .leading
                     configuration.imagePadding = 7
                 case .destructive:
                     configuration.baseForegroundColor = .systemRed
-                    configuration.image = .flareGlassBadgeDot(variant: .destructive)
+                    configuration.image = .flareGlassBadgeDot(variant: .destructive, tintColor: tintColor)
                     configuration.imagePlacement = .leading
                     configuration.imagePadding = 7
                 }
                 return configuration
             }
-            return Self.flareFallbackClearGlassConfiguration(for: variant)
+            return Self.flareFallbackClearGlassConfiguration(for: variant, tintColor: tintColor)
 
         case .fallbackLiquidGlass:
-            return Self.flareFallbackClearGlassConfiguration(for: variant)
+            return Self.flareFallbackClearGlassConfiguration(for: variant, tintColor: tintColor)
         }
     }
 
     @MainActor
     private static func flareFallbackClearGlassConfiguration(
-        for variant: FlareGlassButtonVariant
+        for variant: FlareGlassButtonVariant,
+        tintColor: UIColor?
     ) -> UIButton.Configuration {
         var configuration = UIButton.Configuration.plain()
         configuration.cornerStyle = .capsule
@@ -972,12 +995,12 @@ public extension UIButton.Configuration {
             configuration.baseForegroundColor = .label
         case .prominent:
             configuration.baseForegroundColor = .label
-            configuration.image = .flareGlassBadgeDot(variant: .prominent)
+            configuration.image = .flareGlassBadgeDot(variant: .prominent, tintColor: tintColor)
             configuration.imagePlacement = .leading
             configuration.imagePadding = 7
         case .destructive:
             configuration.baseForegroundColor = .systemRed
-            configuration.image = .flareGlassBadgeDot(variant: .destructive)
+            configuration.image = .flareGlassBadgeDot(variant: .destructive, tintColor: tintColor)
             configuration.imagePlacement = .leading
             configuration.imagePadding = 7
         }
@@ -986,36 +1009,58 @@ public extension UIButton.Configuration {
 }
 
 public extension UIButton {
-    /// Installs the Clear Liquid Glass V2 `1.04x` spring micro-expansion on highlight while respecting accessibility settings.
+    /// Installs the `< iOS 26` fallback `1.04x` spring micro-expansion idempotently while skipping on iOS 26+ native interactive glass.
     @MainActor
     func applyFlareGlassPressInteraction(
         reduceTransparency: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceTransparencyEnabled },
-        reduceMotion: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceMotionEnabled }
+        reduceMotion: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceMotionEnabled },
+        supportsNativeLiquidGlass: @escaping @MainActor () -> Bool = { FlareGlassButtonPolicy.defaultSupportsNativeLiquidGlass }
     ) {
-        let previousHandler = configurationUpdateHandler
+        if let existingBox = objc_getAssociatedObject(self, &flareGlassPressInteractionBoxKey) as? FlareGlassPressInteractionBox {
+            existingBox.reduceTransparency = reduceTransparency
+            existingBox.reduceMotion = reduceMotion
+            existingBox.supportsNativeLiquidGlass = supportsNativeLiquidGlass
+            return
+        }
+
+        let box = FlareGlassPressInteractionBox(
+            reduceTransparency: reduceTransparency,
+            reduceMotion: reduceMotion,
+            supportsNativeLiquidGlass: supportsNativeLiquidGlass,
+            baseHandler: configurationUpdateHandler
+        )
+        objc_setAssociatedObject(
+            self,
+            &flareGlassPressInteractionBoxKey,
+            box,
+            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+        )
+
         configurationUpdateHandler = { button in
-            previousHandler?(button)
-            let shouldExpand = button.isHighlighted
-                && button.isEnabled
-                && !reduceTransparency()
-                && !reduceMotion()
+            box.baseHandler?(button)
+
+            // iOS 26+ UIGlassEffect.isInteractive already provides native liquid bounce; avoid double-scaling.
+            if box.supportsNativeLiquidGlass() || box.reduceTransparency() || box.reduceMotion() {
+                if button.transform != .identity {
+                    button.transform = .identity
+                }
+                return
+            }
+
+            let shouldExpand = button.isHighlighted && button.isEnabled
             let scale = FlareGlassButtonPolicy.uikitPressScale
             let targetTransform = shouldExpand
                 ? CGAffineTransform(scaleX: scale, y: scale)
                 : .identity
             guard button.transform != targetTransform else { return }
-            if reduceMotion() {
+            UIView.animate(
+                withDuration: 0.26,
+                delay: 0,
+                usingSpringWithDamping: 0.58,
+                initialSpringVelocity: 0,
+                options: [.beginFromCurrentState, .allowUserInteraction]
+            ) {
                 button.transform = targetTransform
-            } else {
-                UIView.animate(
-                    withDuration: 0.26,
-                    delay: 0,
-                    usingSpringWithDamping: 0.58,
-                    initialSpringVelocity: 0,
-                    options: [.beginFromCurrentState, .allowUserInteraction]
-                ) {
-                    button.transform = targetTransform
-                }
             }
         }
     }
