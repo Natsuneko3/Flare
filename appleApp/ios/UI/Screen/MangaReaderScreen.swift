@@ -435,10 +435,14 @@ struct MangaReaderContentView: View {
                     Text(verbatim: formatMangaReaderPageBadge(state: state))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.28), radius: 2.5, x: 0, y: 1)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .backport
-                        .glassEffect(.regular, in: .capsule, fallbackBackground: .regularMaterial)
+                        .flareClearGlassSurface(
+                            in: Capsule(style: .continuous),
+                            interactive: false,
+                            reduceTransparencyFill: Color(white: 0.14)
+                        )
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                         .padding(.trailing, 16)
                         .padding(.bottom, 12)
@@ -732,11 +736,10 @@ struct MangaReaderContentView: View {
         bottomHudBarContent
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .backport
-            .glassEffect(
-                .tinted(.init(.systemGroupedBackground).opacity(0.5)),
-                in: .capsule,
-                fallbackBackground: .regularMaterial
+            .flareClearGlassSurface(
+                in: Capsule(style: .continuous),
+                interactive: true,
+                reduceTransparencyFill: Color(white: 0.14)
             )
             .frame(maxWidth: 640)
             .padding(.horizontal, 16)

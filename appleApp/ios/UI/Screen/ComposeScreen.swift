@@ -144,8 +144,11 @@ struct ComposeScreen: View {
                 composeActionBar
                     .flareTextBackground(nil)
                     .padding()
-                    .backport
-                    .glassEffect(.regular, in: .capsule, fallbackBackground: .regularMaterial)
+                    .flareClearGlassSurface(
+                        in: Capsule(style: .continuous),
+                        interactive: true,
+                        reduceTransparencyFill: Color.flareSecondarySystemBackground
+                    )
                     .padding()
             }
             

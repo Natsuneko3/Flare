@@ -3187,13 +3187,14 @@ private struct ReaderPageErrorView: View {
                     if isChallengeActionActive {
                         Text(verbatim: verifyLabel)
                     } else {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.clockwise")
+                        Label {
                             Text(verbatim: retryLabel)
+                        } icon: {
+                            Image(systemName: "arrow.clockwise")
                         }
                     }
                 }
-                .flareProminentGlassButton()
+                .flareProminentGlassButton(badge: isChallengeActionActive ? .dot : .labelIcon)
                 .accessibilityIdentifier(isChallengeActionActive ? "manga_page_verify_\(pageId)" : "manga_page_retry_\(pageId)")
 
                 if isChallengeActionActive {

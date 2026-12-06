@@ -74,44 +74,46 @@ struct StatusMediaView: View {
             alignment: showsBlur ? .center : .topLeading
         ) {
             if sensitive {
-                if isBlur {
-                    Button {
-                        withAnimation {
-                            isBlur = false
+                Group {
+                    if isBlur {
+                        Button {
+                            withAnimation {
+                                isBlur = false
+                            }
+                        } label: {
+                            Label {
+                                Text(
+                                    "profile_blocked_gate_show",
+                                    bundle: FlareAppleUILocalization.bundle,
+                                    comment: "Button to show sensitive media"
+                                )
+                            } icon: {
+                                Image(fontAwesome: .eye)
+                            }
                         }
-                    } label: {
-                        Label {
-                            Text(
-                                "profile_blocked_gate_show",
-                                bundle: FlareAppleUILocalization.bundle,
-                                comment: "Button to show sensitive media"
-                            )
-                        } icon: {
-                            Image(fontAwesome: .eye)
-                                .foregroundStyle(.white)
+                        .flareProminentGlassButton(badge: .labelIcon)
+                        .accessibilityLabel(
+                            Text("show_sensitive_media", bundle: FlareAppleUILocalization.bundle)
+                        )
+                        .fixedSize()
+                        .mediaBadgePadding(16)
+                    } else {
+                        Button {
+                            withAnimation {
+                                isBlur = true
+                            }
+                        } label: {
+                            Image(fontAwesome: .eyeSlash)
                         }
+                        .flareGlassButton()
+                        .accessibilityLabel(
+                            Text("hide_sensitive_media", bundle: FlareAppleUILocalization.bundle)
+                        )
+                        .fixedSize()
+                        .mediaBadgePadding(16)
                     }
-                    .flareProminentGlassButton()
-                    .accessibilityLabel(
-                        Text("show_sensitive_media", bundle: FlareAppleUILocalization.bundle)
-                    )
-                    .fixedSize()
-                    .mediaBadgePadding(16)
-                } else {
-                    Button {
-                        withAnimation {
-                            isBlur = true
-                        }
-                    } label: {
-                        Image(fontAwesome: .eyeSlash)
-                    }
-                    .flareGlassButton()
-                    .accessibilityLabel(
-                        Text("hide_sensitive_media", bundle: FlareAppleUILocalization.bundle)
-                    )
-                    .fixedSize()
-                    .mediaBadgePadding(16)
                 }
+                .environment(\.colorScheme, .dark)
             } else {
                 EmptyView()
             }

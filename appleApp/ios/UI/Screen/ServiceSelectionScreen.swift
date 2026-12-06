@@ -401,22 +401,25 @@ private struct LoginFlowView: View {
                     .transition(ServiceSelectionAnimation.panel)
             }
 
-            ForEach(presenter.state.flowState.actions, id: \.id) { action in
-                Button {
-                    presenter.state.perform(actionId: action.id)
-                    if action.id == "cancel" {
-                        withAnimation(ServiceSelectionAnimation.standard) {
-                            qrContent = nil
+            VStack(spacing: 10) {
+                ForEach(presenter.state.flowState.actions, id: \.id) { action in
+                    Button {
+                        presenter.state.perform(actionId: action.id)
+                        if action.id == "cancel" {
+                            withAnimation(ServiceSelectionAnimation.standard) {
+                                qrContent = nil
+                            }
                         }
+                    } label: {
+                        progressButtonLabel(title: action.label.text, isLoading: presenter.state.flowState.loading)
                     }
-                } label: {
-                    progressButtonLabel(title: action.label.text, isLoading: presenter.state.flowState.loading)
+                    .modifier(FlareGlassButtonModifier(variant: action.id == "cancel" ? .regular : .prominent))
+                    .frame(maxWidth: .infinity)
+                    .disabled(!action.enabled || presenter.state.flowState.loading)
+                    .transition(ServiceSelectionAnimation.inline)
                 }
-                .modifier(FlareGlassButtonModifier(variant: action.id == "cancel" ? .regular : .prominent))
-                .frame(maxWidth: .infinity)
-                .disabled(!action.enabled || presenter.state.flowState.loading)
-                .transition(ServiceSelectionAnimation.inline)
             }
+            .flareGlassContainer(spacing: 10)
 
             LoginErrorText(message: presenter.state.flowState.error)
                 .transition(ServiceSelectionAnimation.inline)

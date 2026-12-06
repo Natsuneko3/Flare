@@ -448,7 +448,7 @@ public struct AskAiSearchAccessory: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .flareProminentGlassButton()
+            .flareProminentGlassButton(badge: .labelIcon)
             .controlSize(.large)
         }
         .padding(.horizontal)
@@ -463,15 +463,27 @@ public struct AskAiSearchToolbarButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
-            Label {
-                Text("ask_ai", bundle: FlareAppleUILocalization.bundle)
-            } icon: {
-                Image(fontAwesome: .robot)
+        if #available(iOS 26.0, macOS 26.0, *) {
+            Button(action: action) {
+                Label {
+                    Text("ask_ai", bundle: FlareAppleUILocalization.bundle)
+                } icon: {
+                    Image(fontAwesome: .robot)
+                }
             }
+            .help(String(localized: "ask_ai", bundle: FlareAppleUILocalization.bundle))
+            .accessibilityLabel(Text("ask_ai", bundle: FlareAppleUILocalization.bundle))
+        } else {
+            Button(action: action) {
+                Label {
+                    Text("ask_ai", bundle: FlareAppleUILocalization.bundle)
+                } icon: {
+                    Image(fontAwesome: .robot)
+                }
+            }
+            .flareProminentGlassButton(badge: .labelIcon)
+            .help(String(localized: "ask_ai", bundle: FlareAppleUILocalization.bundle))
+            .accessibilityLabel(Text("ask_ai", bundle: FlareAppleUILocalization.bundle))
         }
-        .flareProminentGlassButton()
-        .help(String(localized: "ask_ai", bundle: FlareAppleUILocalization.bundle))
-        .accessibilityLabel(Text("ask_ai", bundle: FlareAppleUILocalization.bundle))
     }
 }

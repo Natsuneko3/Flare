@@ -463,8 +463,11 @@ private struct DeckTimelineColumnRoot: View {
                     TabIcon(tabItem: tabItem)
                 }
                 .padding()
-                .backport
-                .glassEffect()
+                .flareClearGlassSurface(
+                    in: Capsule(style: .continuous),
+                    interactive: false,
+                    reduceTransparencyFill: Color.flareSecondarySystemBackground
+                )
             }
             .environment(\.timelineAppearance, baseTimelineAppearance)
             .id("\(tabItem.id):\(tabItem.contentSourceKey)")

@@ -141,13 +141,16 @@ struct DMConversationScreen: View {
                     }
                     TextField("dm_conversation_input_placeholder", text: $inputText)
                         .padding()
-                        .backport
-                        .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+                        .flareClearGlassSurface(
+                            in: Capsule(style: .continuous),
+                            interactive: true,
+                            reduceTransparencyFill: Color.flareSecondarySystemBackground
+                        )
                     Button(action: send) {
                         Image(systemName: "paperplane.fill")
-                            .font(.title2)
+                            .font(.body.weight(.semibold))
                     }
-                    .flareProminentGlassButton()
+                    .flareProminentGlassButton(badge: .iconOnly)
                     .disabled(attachmentBusy || (presenter.state.selectedImage == nil && inputText.isEmpty))
                     .accessibilityLabel(Text("agent_chat_send"))
                 }

@@ -50,6 +50,7 @@ final class ListErrorUIView: UIView {
     private let button: UIButton = {
         let cfg = UIButton.Configuration.flareGlass(.prominent)
         let b = UIButton(configuration: cfg)
+        b.applyFlareGlassPressInteraction()
         return b
     }()
     private let secondaryButton: UIButton = {
@@ -57,6 +58,7 @@ final class ListErrorUIView: UIView {
         let b = UIButton(configuration: cfg)
         b.setTitle(String(localized: "action_retry"), for: .normal)
         b.accessibilityIdentifier = "list_error_challenge_retry"
+        b.applyFlareGlassPressInteraction()
         b.isHidden = true
         return b
     }()

@@ -899,14 +899,15 @@ private struct IOSMangaHeroHeaderView: View {
                         Button {
                             onOpenReader(target.chapterId, Int(target.initialPage))
                         } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "book.fill")
+                            Label {
                                 Text(verbatim: MangaDetailFormatting.primaryReadButtonTitle(for: target))
                                     .lineLimit(1)
+                            } icon: {
+                                Image(systemName: "book.fill")
                             }
                             .frame(maxWidth: .infinity)
                         }
-                        .flareProminentGlassButton()
+                        .flareProminentGlassButton(badge: .labelIcon)
                         .accessibilityIdentifier("manga_primary_read_cta")
                     } else {
                         Spacer(minLength: 0)

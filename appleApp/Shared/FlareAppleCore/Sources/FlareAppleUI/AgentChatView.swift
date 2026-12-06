@@ -218,34 +218,33 @@ private struct AgentChatInputBar: View {
     let onSend: () -> Void
 
     var body: some View {
-        TextField(inputPlaceholder, text: $draft, axis: .vertical)
-            .flareTextBackground(nil)
-            .lineLimit(1...5)
-            .textFieldStyle(.plain)
-            .padding()
-            .onSubmit {
-                onSend()
-            }
-            .safeAreaInset(edge: .trailing, spacing: 8) {
-                Button(action: onSend) {
-                    Image(systemName: "paperplane.fill")
-                        .frame(width: 24, height: 24)
+        HStack(alignment: .bottom, spacing: 8) {
+            TextField(inputPlaceholder, text: $draft, axis: .vertical)
+                .flareTextBackground(nil)
+                .lineLimit(1...5)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .onSubmit {
+                    onSend()
                 }
-                .buttonBorderShape(.circle)
-                .flareGlassButton()
-                .disabled(!canSend)
-                .help(String(localized: "agent_chat_send", bundle: .main))
-                .accessibilityLabel(Text("agent_chat_send", bundle: .main))
-                .padding(.trailing, 8)
+                .flareClearGlassSurface(in: Capsule(style: .continuous), interactive: true)
+
+            Button(action: onSend) {
+                Image(systemName: "paperplane.fill")
+                    .font(.body.weight(.semibold))
             }
-            .backport
-            .glassEffect()
-            .flareGlassContainer()
-            .padding(.horizontal)
-            .padding(.bottom)
-            .onChange(of: draft) { _, value in
-                onInputChange(value)
-            }
+            .flareProminentGlassButton(badge: .iconOnly)
+            .disabled(!canSend)
+            .help(String(localized: "agent_chat_send", bundle: .main))
+            .accessibilityLabel(Text("agent_chat_send", bundle: .main))
+        }
+        .flareGlassContainer(spacing: 8)
+        .padding(.horizontal)
+        .padding(.bottom)
+        .onChange(of: draft) { _, value in
+            onInputChange(value)
+        }
     }
 }
 

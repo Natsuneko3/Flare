@@ -62,8 +62,11 @@ public struct EmojiPopup: View {
             )
             #if os(iOS)
             .padding()
-            .backport
-            .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+            .flareClearGlassSurface(
+                in: Capsule(style: .continuous),
+                interactive: true,
+                reduceTransparencyFill: Color.flareSecondarySystemBackground
+            )
             #endif
             .padding()
         }

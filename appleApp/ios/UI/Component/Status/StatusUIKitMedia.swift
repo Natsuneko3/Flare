@@ -1164,7 +1164,10 @@ final class StatusMediaUIView: UIView, TimelineHeightProviding, UICollectionView
         var cfg = UIButton.Configuration.flareGlass(isBlurred ? .prominent : .regular)
         if isBlurred {
             cfg.title = String(localized: "profile_blocked_gate_show")
-            cfg.image = UIImage(fontAwesome: .eye)
+            let eyeImage = UIImage(fontAwesome: .eye)
+            cfg.image = UIAccessibility.isReduceTransparencyEnabled
+                ? eyeImage
+                : .flareGlassBadgedIcon(eyeImage, variant: .prominent)
             cfg.imagePlacement = .leading
             cfg.baseForegroundColor = .white
             toggleButton.configuration = cfg
@@ -1175,6 +1178,7 @@ final class StatusMediaUIView: UIView, TimelineHeightProviding, UICollectionView
         } else {
             cfg.title = nil
             cfg.image = UIImage(fontAwesome: .eyeSlash)
+            cfg.baseForegroundColor = .white
             toggleButton.configuration = cfg
             toggleButton.accessibilityLabel = String(
                 localized: "hide_sensitive_media",
@@ -1547,6 +1551,7 @@ final class StatusMediaContentUIView: UIView, TimelineHeightProviding {
         cfg.imagePlacement = .leading
         cfg.imagePadding = 4
         showButton.configuration = cfg
+        showButton.applyFlareGlassPressInteraction()
         showButton.addTarget(self, action: #selector(onShowTapped), for: .touchUpInside)
 
         addSubview(grid)

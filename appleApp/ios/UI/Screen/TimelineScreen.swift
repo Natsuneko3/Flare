@@ -56,13 +56,17 @@ struct TimelineScreen: View {
                         presenter.state.reading?.showLatest()
                     } label: {
                         Label("home_timeline_view_latest", systemImage: "chevron.up.2")
-                            .font(.subheadline)
+                            .font(.subheadline.weight(.medium))
+                            .shadow(color: .black.opacity(0.20), radius: 2.5, x: 0, y: 1)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
                     }
                     .buttonStyle(.plain)
-                    .backport
-                    .glassEffect(.regularInteractive, in: .capsule, fallbackBackground: .regularMaterial)
+                    .flareClearGlassSurface(
+                        in: Capsule(style: .continuous),
+                        interactive: true,
+                        reduceTransparencyFill: Color.flareSecondarySystemBackground
+                    )
                     .accessibilityIdentifier("home-new-content")
                     .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 }
