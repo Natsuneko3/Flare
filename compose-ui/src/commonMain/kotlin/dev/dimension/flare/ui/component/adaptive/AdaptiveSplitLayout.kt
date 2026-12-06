@@ -72,19 +72,13 @@ public fun partitionSplitPadding(
     val top = contentPadding.calculateTopPadding()
     val bottom = contentPadding.calculateBottomPadding()
     return when (mode) {
-        SplitPaneMode.Compact -> {
-            contentPadding to contentPadding
-        }
-
-        is SplitPaneMode.HorizontalSplit -> {
+        SplitPaneMode.Compact -> contentPadding to contentPadding
+        is SplitPaneMode.HorizontalSplit ->
             PaddingValues(start = start, top = top, end = 0.dp, bottom = bottom) to
                 PaddingValues(start = 0.dp, top = top, end = end, bottom = bottom)
-        }
-
-        is SplitPaneMode.VerticalSplit -> {
+        is SplitPaneMode.VerticalSplit ->
             PaddingValues(start = start, top = top, end = end, bottom = 0.dp) to
                 PaddingValues(start = start, top = 0.dp, end = end, bottom = bottom)
-        }
     }
 }
 
@@ -93,9 +87,7 @@ public fun AdaptiveSplitLayout(
     primaryWidthStrategy: PrimaryWidthStrategy,
     modifier: Modifier = Modifier,
     state: SplitPaneState = rememberSplitPaneState(),
-    isBigScreen: Boolean =
-        dev.dimension.flare.ui.component.platform
-            .isBigScreen(),
+    isBigScreen: Boolean = dev.dimension.flare.ui.component.platform.isBigScreen(),
     hinge: FoldHinge? = rememberActiveFoldHinge(),
     unfoldedGap: Dp = 0.dp,
     contentPadding: PaddingValues = PaddingValues(0.dp),

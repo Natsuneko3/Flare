@@ -441,12 +441,10 @@ private data class CarouselItemWidthElement(
 
 private class CarouselItemWidthNode(
     private var item: CarouselItemWidthElement,
-) : Modifier.Node(),
-    LayoutModifierNode {
+) : Modifier.Node(), LayoutModifierNode {
     fun update(item: CarouselItemWidthElement) {
         if (isAttached && this.item.sizing !== item.sizing) {
-            this.item.sizing.attachedItems
-                .remove(this)
+            this.item.sizing.attachedItems.remove(this)
             item.sizing.attachedItems.add(this)
         }
         this.item = item
@@ -466,13 +464,8 @@ private class CarouselItemWidthNode(
     ): MeasureResult {
         val (sizing, layoutSpec, aspectRatio) = item
         val dimensions = sizing.dimensions(isLookingAhead)
-        val itemWidthDp =
-            layoutSpec.itemWidth(
-                dimensions.contentWidth,
-                dimensions.preferredHeight,
-                aspectRatio,
-            )
-        val width = constraints.constrainWidth(itemWidthDp.dp.roundToPx())
+        val width =
+            constraints.constrainWidth(layoutSpec.itemWidth(dimensions.contentWidth, dimensions.preferredHeight, aspectRatio).dp.roundToPx())
         val child = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
         return layout(child.width, child.height) { child.placeRelative(0, 0) }
     }

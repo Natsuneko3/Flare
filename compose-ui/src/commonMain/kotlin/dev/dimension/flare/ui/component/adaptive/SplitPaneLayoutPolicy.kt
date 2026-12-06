@@ -19,7 +19,8 @@ public sealed interface PrimaryWidthStrategy {
     public data class Fixed(
         val width: Dp,
     ) : PrimaryWidthStrategy {
-        override fun calculate(containerWidth: Dp): Dp = width.coerceAtMost(containerWidth).coerceAtLeast(0.dp)
+        override fun calculate(containerWidth: Dp): Dp =
+            width.coerceAtMost(containerWidth).coerceAtLeast(0.dp)
     }
 
     @Immutable
@@ -152,6 +153,8 @@ public fun calculateSplitPaneMode(
     return SplitPaneMode.Compact
 }
 
-private fun Rect.isFiniteCoords(): Boolean = left.isFinite() && top.isFinite() && right.isFinite() && bottom.isFinite()
+private fun Rect.isFiniteCoords(): Boolean =
+    left.isFinite() && top.isFinite() && right.isFinite() && bottom.isFinite()
 
-private fun Rect.isFiniteAndPositive(): Boolean = isFiniteCoords() && width > 0f && height > 0f
+private fun Rect.isFiniteAndPositive(): Boolean =
+    isFiniteCoords() && width > 0f && height > 0f
