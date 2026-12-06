@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -58,6 +59,7 @@ import dev.dimension.flare.ui.component.platform.PlatformDropdownMenu
 import dev.dimension.flare.ui.component.platform.PlatformDropdownMenuScope
 import dev.dimension.flare.ui.component.platform.PlatformText
 import dev.dimension.flare.ui.component.platform.PlatformTextStyle
+import dev.dimension.flare.ui.component.platform.platformReducesMotion
 import dev.dimension.flare.ui.component.platform.rippleIndication
 import dev.dimension.flare.ui.model.UiNumber
 import dev.dimension.flare.ui.theme.PlatformContentColor
@@ -82,9 +84,15 @@ public fun StatusActionButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressed = enabled && isPressed
+    val motionReduced = platformReducesMotion()
     val pressProgress by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.56f, stiffness = 460f),
+        animationSpec =
+            if (motionReduced) {
+                snap()
+            } else {
+                spring(dampingRatio = 0.56f, stiffness = 460f)
+            },
         label = "StatusAction liquid press",
     )
     val appearanceSettings = LocalTimelineAppearance.current
@@ -169,7 +177,7 @@ public fun StatusActionButton(
             modifier
                 .then(accessibilityModifier)
                 .graphicsLayer {
-                    val scale = 1f + 0.045f * pressProgress
+                    val scale = if (motionReduced) 1f else 1f + 0.045f * pressProgress
                     scaleX = scale
                     scaleY = scale
                 }.drawBehind {

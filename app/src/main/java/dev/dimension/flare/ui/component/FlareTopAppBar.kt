@@ -12,6 +12,8 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 
@@ -31,10 +33,18 @@ fun FlareTopAppBar(
             actionIconContentColor = MaterialTheme.colorScheme.primary,
         ),
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrimColor: Color = MaterialTheme.colorScheme.background,
+    scrimFraction: Float? = null,
 ) {
     androidx.compose.material3.TopAppBar(
         title = title,
-        modifier = modifier,
+        modifier =
+            modifier.transparentTopBarLegibilityScrim(
+                colors = colors,
+                scrimColor = scrimColor,
+                scrollBehavior = scrollBehavior,
+                scrimFraction = scrimFraction,
+            ),
         navigationIcon = navigationIcon,
         actions = actions,
         expandedHeight = expandedHeight,
@@ -69,10 +79,18 @@ fun FlareLargeFlexibleTopAppBar(
             actionIconContentColor = MaterialTheme.colorScheme.primary,
         ),
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrimColor: Color = MaterialTheme.colorScheme.background,
+    scrimFraction: Float? = null,
 ) {
     androidx.compose.material3.LargeFlexibleTopAppBar(
         title = title,
-        modifier = modifier,
+        modifier =
+            modifier.transparentTopBarLegibilityScrim(
+                colors = colors,
+                scrimColor = scrimColor,
+                scrollBehavior = scrollBehavior,
+                scrimFraction = scrimFraction,
+            ),
         subtitle = subtitle,
         navigationIcon = navigationIcon,
         actions = actions,
@@ -83,4 +101,31 @@ fun FlareLargeFlexibleTopAppBar(
         colors = colors,
         scrollBehavior = scrollBehavior,
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private fun Modifier.transparentTopBarLegibilityScrim(
+    colors: TopAppBarColors,
+    scrimColor: Color,
+    scrollBehavior: TopAppBarScrollBehavior?,
+    scrimFraction: Float?,
+): Modifier {
+    if (colors.containerColor != Color.Transparent || colors.scrolledContainerColor != Color.Transparent) {
+        return this
+    }
+    return drawBehind {
+        val rawFraction =
+            scrimFraction
+                ?: scrollBehavior?.let { maxOf(it.state.overlappedFraction, it.state.collapsedFraction) }
+                ?: 1f
+        val strength = rawFraction.coerceIn(0.25f, 1f)
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0f to scrimColor.copy(alpha = 0.72f * strength),
+                    0.62f to scrimColor.copy(alpha = 0.32f * strength),
+                    1f to Color.Transparent,
+                ),
+        )
+    }
 }

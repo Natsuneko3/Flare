@@ -37,8 +37,7 @@ public class Media3VideoCacheManager(
         )
     }
 
-    public fun mediaSourceFactory(media: UiMedia): DefaultMediaSourceFactory =
-        DefaultMediaSourceFactory(dataSourceFactory(media = media))
+    public fun mediaSourceFactory(media: UiMedia): DefaultMediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory(media = media))
 
     public fun dataSourceFactory(
         media: UiMedia,
@@ -76,22 +75,24 @@ public class Media3VideoCacheManager(
             writeToCache = true,
         )
 
-    public fun isFullyCached(
-        media: UiMedia,
-    ): Boolean {
+    public fun isFullyCached(media: UiMedia): Boolean {
         val key = mediaKey(media, media.urlForDownload)
         val contentLength = ContentMetadata.getContentLength(cache.getContentMetadata(key))
         return contentLength > 0 && contentLength != C.LENGTH_UNSET.toLong() && cache.isCached(key, 0, contentLength)
     }
 
     private fun upstreamDataSourceFactory(media: UiMedia): DataSource.Factory =
-        DefaultDataSource.Factory(applicationContext,
-            OkHttpDataSource.Factory(proxyCallFactory(media))
+        DefaultDataSource.Factory(
+            applicationContext,
+            OkHttpDataSource
+                .Factory(proxyCallFactory(media))
                 .setDefaultRequestProperties(media.customHeaders.orEmpty()),
         )
 
-    private fun mediaKey(media: UiMedia, uri: String): String =
-        media.cacheKeyFor(uri)
+    private fun mediaKey(
+        media: UiMedia,
+        uri: String,
+    ): String = media.cacheKeyFor(uri)
 
     private companion object {
         private const val CACHE_DIR_NAME = "media3-video"

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
@@ -333,103 +332,74 @@ internal fun MangaDetailContent(
                         }
                     }
                 }
-                Box {
-                    if (titleAlpha > 0f) {
-                        Column(
+                FlareTopAppBar(
+                    title = {
+                        Text(
+                            text = loadedDetail?.title.orEmpty(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier =
-                                Modifier
-                                    .graphicsLayer {
-                                        alpha = titleAlpha
-                                    }.background(
-                                        Brush.verticalGradient(
-                                            0f to MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
-                                            0.68f to MaterialTheme.colorScheme.background.copy(alpha = 0.36f),
-                                            1f to Color.Transparent,
-                                        ),
-                                    ),
+                                Modifier.graphicsLayer {
+                                    alpha = titleAlpha
+                                },
+                        )
+                    },
+                    navigationIcon = {
+                        BackButton(onBack = onBack)
+                    },
+                    actions = {
+                        GlassButtonGroup(
+                            modifier = Modifier.padding(end = 8.dp),
                         ) {
-                            Spacer(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .windowInsetsTopHeight(WindowInsets.statusBars),
-                            )
-                            Spacer(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(64.dp),
-                            )
-                        }
-                    }
-                    FlareTopAppBar(
-                        title = {
-                            Text(
-                                text = loadedDetail?.title.orEmpty(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier =
-                                    Modifier.graphicsLayer {
-                                        alpha = titleAlpha
-                                    },
-                            )
-                        },
-                        navigationIcon = {
-                            BackButton(onBack = onBack)
-                        },
-                        actions = {
-                            GlassButtonGroup(
-                                modifier = Modifier.padding(end = 8.dp),
-                            ) {
-                                state.translation?.let { translation ->
-                                    TranslationButton(
-                                        showTranslation = translation.showTranslation,
-                                        onClick = translation::toggleTranslation,
-                                    )
-                                }
-                                GlassIconButton(
-                                    enabled = shareUrl != null,
-                                    onClick = {
-                                        shareUrl?.let { url ->
-                                            uriHandler.openUri(DeeplinkRoute.OpenLinkDirectly(url).toUri())
-                                        }
-                                    },
-                                ) {
-                                    FAIcon(
-                                        imageVector = FontAwesomeIcons.Brands.Chrome,
-                                        contentDescription = stringResource(R.string.manga_open_in_browser),
-                                    )
-                                }
-                                GlassIconButton(
-                                    enabled = loadedDetail != null && shareUrl != null,
-                                    onClick = {
-                                        if (loadedDetail != null && shareUrl != null) {
-                                            navigate(
-                                                Route.Status.ShareSheet(
-                                                    statusKey = loadedDetail.mangaKey,
-                                                    accountType = loadedDetail.accountType,
-                                                    shareUrl = shareUrl,
-                                                ),
-                                            )
-                                        }
-                                    },
-                                ) {
-                                    FAIcon(
-                                        imageVector = FontAwesomeIcons.Solid.ShareNodes,
-                                        contentDescription = stringResource(R.string.gallery_detail_share_content_description),
-                                    )
-                                }
+                            state.translation?.let { translation ->
+                                TranslationButton(
+                                    showTranslation = translation.showTranslation,
+                                    onClick = translation::toggleTranslation,
+                                )
                             }
-                        },
-                        colors =
-                            TopAppBarDefaults.topAppBarColors(
-                                containerColor = Color.Transparent,
-                                scrolledContainerColor = Color.Transparent,
-                                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
-                        scrollBehavior = scrollBehavior,
-                    )
-                }
+                            GlassIconButton(
+                                enabled = shareUrl != null,
+                                onClick = {
+                                    shareUrl?.let { url ->
+                                        uriHandler.openUri(DeeplinkRoute.OpenLinkDirectly(url).toUri())
+                                    }
+                                },
+                            ) {
+                                FAIcon(
+                                    imageVector = FontAwesomeIcons.Brands.Chrome,
+                                    contentDescription = stringResource(R.string.manga_open_in_browser),
+                                )
+                            }
+                            GlassIconButton(
+                                enabled = loadedDetail != null && shareUrl != null,
+                                onClick = {
+                                    if (loadedDetail != null && shareUrl != null) {
+                                        navigate(
+                                            Route.Status.ShareSheet(
+                                                statusKey = loadedDetail.mangaKey,
+                                                accountType = loadedDetail.accountType,
+                                                shareUrl = shareUrl,
+                                            ),
+                                        )
+                                    }
+                                },
+                            ) {
+                                FAIcon(
+                                    imageVector = FontAwesomeIcons.Solid.ShareNodes,
+                                    contentDescription = stringResource(R.string.gallery_detail_share_content_description),
+                                )
+                            }
+                        }
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent,
+                            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    scrollBehavior = scrollBehavior,
+                    scrimFraction = maxOf(titleAlpha, scrollBehavior.state.overlappedFraction),
+                )
             },
             contentWindowInsets =
                 if (isWideScreen) {

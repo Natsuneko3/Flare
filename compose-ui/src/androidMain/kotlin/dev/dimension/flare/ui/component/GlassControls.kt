@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -49,10 +50,11 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
@@ -144,60 +146,50 @@ public fun GlassButtonGroup(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     content: @Composable RowScope.() -> Unit,
 ) {
-    var hasVisibleChildren by remember { mutableStateOf(true) }
-    val groupContent: @Composable () -> Unit = {
-        CompositionLocalProvider(
-            LocalInsideGlassButtonGroup provides true,
-            LocalContentColor provides contentColor,
-        ) {
-            Layout(
-                content = {
+    SubcomposeLayout(modifier = modifier) { constraints ->
+        val itemsPlaceables =
+            subcompose("group_items") {
+                CompositionLocalProvider(
+                    LocalInsideGlassButtonGroup provides true,
+                    LocalContentColor provides contentColor,
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         content = content,
                     )
-                },
-            ) { measurables, constraints ->
-                val rowPlaceable = measurables.firstOrNull()?.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                val rawWidth = rowPlaceable?.width ?: 0
-                val rawHeight = rowPlaceable?.height ?: 0
-                val nonEmpty = rawWidth > 0 && rawHeight > 0
-                if (hasVisibleChildren != nonEmpty) {
-                    hasVisibleChildren = nonEmpty
                 }
-                if (!nonEmpty || rowPlaceable == null) {
-                    layout(0, 0) {}
-                } else {
-                    val horizontalPad = 4.dp.roundToPx()
-                    val totalWidth = (rawWidth + horizontalPad * 2).coerceIn(constraints.minWidth, constraints.maxWidth)
-                    val totalHeight = rawHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
-                    layout(totalWidth, totalHeight) {
-                        rowPlaceable.placeRelative(
-                            x = (totalWidth - rawWidth) / 2,
-                            y = (totalHeight - rawHeight) / 2,
-                        )
-                    }
-                }
+            }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+
+        val rawWidth = itemsPlaceables.maxOfOrNull { it.width } ?: 0
+        val rawHeight = itemsPlaceables.maxOfOrNull { it.height } ?: 0
+        if (rawWidth <= 0 || rawHeight <= 0) {
+            layout(0, 0) {}
+        } else {
+            val horizontalPad = 4.dp.roundToPx()
+            val totalWidth = (rawWidth + horizontalPad * 2).coerceIn(constraints.minWidth, constraints.maxWidth)
+            val totalHeight = rawHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
+            val surfaceConstraints = Constraints.fixed(totalWidth, totalHeight)
+            val backgroundPlaceables =
+                subcompose("group_backdrop") {
+                    GlassControlSurface(
+                        onClick = null,
+                        modifier = Modifier.fillMaxSize(),
+                        enabled = true,
+                        shape = GlassPill,
+                        color = Color.White.copy(alpha = CLEAR_GLASS_DEFAULT_TINT_ALPHA),
+                        contentColor = contentColor,
+                        hazeState = hazeState,
+                        elevation = elevation,
+                    ) {}
+                }.map { it.measure(surfaceConstraints) }
+
+            layout(totalWidth, totalHeight) {
+                backgroundPlaceables.forEach { it.placeRelative(0, 0) }
+                val itemX = (totalWidth - rawWidth) / 2
+                val itemY = (totalHeight - rawHeight) / 2
+                itemsPlaceables.forEach { it.placeRelative(itemX, itemY) }
             }
-        }
-    }
-    if (hasVisibleChildren) {
-        GlassControlSurface(
-            onClick = null,
-            modifier = modifier,
-            enabled = true,
-            shape = GlassPill,
-            color = Color.White.copy(alpha = CLEAR_GLASS_DEFAULT_TINT_ALPHA),
-            contentColor = contentColor,
-            hazeState = hazeState,
-            elevation = elevation,
-            content = groupContent,
-        )
-    } else {
-        // Keep measuring children so the capsule reappears as soon as an action becomes visible.
-        Box(modifier = modifier) {
-            groupContent()
         }
     }
 }
@@ -297,12 +289,13 @@ public fun GlassLeadingIconBadge(
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 30.dp,
+    enabled: Boolean = true,
     containerColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
-    val resolvedContainer =
+    val baseContainer =
         if (containerColor != Color.Unspecified) {
             containerColor
         } else if (dark) {
@@ -310,7 +303,7 @@ public fun GlassLeadingIconBadge(
         } else {
             scheme.primary
         }
-    val resolvedContent =
+    val baseContent =
         if (contentColor != Color.Unspecified) {
             contentColor
         } else if (dark) {
@@ -318,16 +311,24 @@ public fun GlassLeadingIconBadge(
         } else {
             Color.White
         }
+    val resolvedContainer = if (enabled) baseContainer else baseContainer.copy(alpha = 0.38f)
+    val resolvedContent = if (enabled) baseContent else baseContent.copy(alpha = 0.38f)
     Box(
         modifier =
             modifier
                 .size(size)
-                .shadow(
-                    elevation = 2.dp,
-                    shape = CircleShape,
-                    clip = false,
-                    ambientColor = resolvedContainer.copy(alpha = 0.28f),
-                    spotColor = resolvedContainer.copy(alpha = 0.34f),
+                .then(
+                    if (enabled) {
+                        Modifier.shadow(
+                            elevation = 2.dp,
+                            shape = CircleShape,
+                            clip = false,
+                            ambientColor = resolvedContainer.copy(alpha = 0.28f),
+                            spotColor = resolvedContainer.copy(alpha = 0.34f),
+                        )
+                    } else {
+                        Modifier
+                    },
                 ).background(color = resolvedContainer, shape = CircleShape),
         contentAlignment = Alignment.Center,
     ) {

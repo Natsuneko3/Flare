@@ -127,6 +127,7 @@ public fun PlatformButton(
     ) {
         GlassLeadingIconBadge(
             size = 28.dp,
+            enabled = enabled,
             icon = icon,
         )
         Box(Modifier.padding(start = 10.dp)) {

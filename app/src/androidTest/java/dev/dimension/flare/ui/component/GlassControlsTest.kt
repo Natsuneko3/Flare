@@ -66,12 +66,19 @@ class GlassControlsTest {
                     PlatformFilledTonalButton(onClick = { clicks += "Tonal" }) { Text("Tonal") }
                     PlatformOutlinedButton(onClick = { clicks += "Outlined" }) { Text("Outlined") }
                     PlatformErrorButton(onClick = { clicks += "Error" }) { Text("Error") }
+                    GlassButtonGroup(modifier = Modifier.testTag("empty-group")) {}
                     GlassButtonGroup {
                         GlassIconButton(onClick = { clicks += "GroupAction" }) { Text("G") }
                     }
                     PlatformButton(onClick = { error("Disabled button clicked") }, enabled = false) {
                         Text("Disabled")
                     }
+                    PlatformButton(
+                        onClick = { error("Disabled icon button clicked") },
+                        icon = { Text("*") },
+                        text = { Text("DisabledBadgeIcon") },
+                        enabled = false,
+                    )
                 }
             }
         }
@@ -79,6 +86,10 @@ class GlassControlsTest {
         val expected = listOf("Primary", "BadgeIcon", "Tonal", "Outlined", "Error", "GroupAction")
         actions.forEach { composeRule.onNodeWithText(it).assertIsEnabled().performClick() }
         composeRule.onNodeWithText("Disabled").assertIsNotEnabled()
+        composeRule.onNodeWithText("DisabledBadgeIcon").assertIsNotEnabled()
+        val emptyBounds = composeRule.onNodeWithTag("empty-group").fetchSemanticsNode().boundsInRoot
+        assertEquals(0f, emptyBounds.width, 0.01f)
+        assertEquals(0f, emptyBounds.height, 0.01f)
         composeRule.runOnIdle { assertEquals(expected, clicks) }
     }
 

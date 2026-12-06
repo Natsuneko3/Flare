@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -54,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -351,82 +349,58 @@ internal fun ProfileScreen(
                     )
                 }
             }
-            Box {
-                if (!isSplit && titleAlpha > 0f) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .graphicsLayer {
+            FlareTopAppBar(
+                title = {
+                    state.state.userState.onSuccess {
+                        RichText(
+                            text = it.name,
+                            modifier =
+                                Modifier.graphicsLayer {
                                     alpha = titleAlpha
-                                }.background(
-                                    Brush.verticalGradient(
-                                        0f to MaterialTheme.colorScheme.background.copy(alpha = 0.76f),
-                                        0.68f to MaterialTheme.colorScheme.background.copy(alpha = 0.34f),
-                                        1f to Color.Transparent,
-                                    ),
-                                ),
-                    ) {
-                        Spacer(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .windowInsetsTopHeight(WindowInsets.statusBars),
-                        )
-                        Spacer(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(64.dp),
+                                },
+                            maxLines = 1,
                         )
                     }
-                }
-                FlareTopAppBar(
-                    title = {
-                        state.state.userState.onSuccess {
-                            RichText(
-                                text = it.name,
-                                modifier =
-                                    Modifier.graphicsLayer {
-                                        alpha = titleAlpha
-                                    },
-                                maxLines = 1,
+                },
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                scrollBehavior = scrollBehavior,
+                scrimFraction =
+                    if (isSplit) {
+                        null
+                    } else {
+                        maxOf(titleAlpha, scrollBehavior.state.overlappedFraction)
+                    },
+                navigationIcon = {
+                    if (showBackButton) {
+                        BackButton(onBack = onBack)
+                    }
+                },
+                actions = {
+                    if (!isSplit) {
+                        GlassButtonGroup(
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) {
+                            ProfileInsightAction(
+                                profileState = state.state,
+                                onClick = onProfileInsightClick,
+                            )
+                            ProfileShareAction(
+                                profileState = state.state,
+                                onClick = onProfileShareClick,
+                            )
+                            ProfileMenu(
+                                profileState = state.state,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
                             )
                         }
-                    },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            scrolledContainerColor = Color.Transparent,
-                            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = {
-                        if (showBackButton) {
-                            BackButton(onBack = onBack)
-                        }
-                    },
-                    actions = {
-                        if (!isSplit) {
-                            GlassButtonGroup(
-                                modifier = Modifier.padding(end = 8.dp),
-                            ) {
-                                ProfileInsightAction(
-                                    profileState = state.state,
-                                    onClick = onProfileInsightClick,
-                                )
-                                ProfileShareAction(
-                                    profileState = state.state,
-                                    onClick = onProfileShareClick,
-                                )
-                                ProfileMenu(
-                                    profileState = state.state,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                                )
-                            }
-                        }
-                    },
-                )
-            }
+                    }
+                },
+            )
         },
     ) { scaffoldPadding ->
         val onRefreshProfile: () -> Unit = {
