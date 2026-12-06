@@ -141,6 +141,7 @@ end
 android = commands(jobs.fetch('build-android'))
 classes = android.match(/-Pandroid\.testInstrumentationRunnerArguments\.class=([^\s]+)/)[1].split(',')
 expected_classes = %w[
+  dev.dimension.flare.ui.component.GlassControlsTest
   dev.dimension.flare.ui.screen.settings.ProxySettingsContentTest
   dev.dimension.flare.ui.screen.settings.PluginManagementMenuTest
   dev.dimension.flare.ui.screen.settings.PluginExtensionScreenTest
@@ -196,6 +197,7 @@ expected_selectors = %w[
   iOSTests/MediaTransferCancellationTests
   iOSTests/ProfileTabSelectionTests
   iOSTests/StateViewTests
+  iOSTests/FlareGlassButtonTests
   iOSTests/TimelineCollectionViewTests/testRefreshCollapseAppliesAPendingPrependBookmarkBeforeAnimating
   MediaViewerInteractionTests/TimelineMediaScrollTests
   MediaViewerInteractionTests/MediaViewerInteractionTests/testVideoSummaryControlsStayBelowGrabberWithZeroHeightProposal
