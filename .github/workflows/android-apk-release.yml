@@ -79,6 +79,8 @@ jobs:
         run: python3 -B scripts/github_android_release.py install-signing
       - name: Build and verify the APK update
         id: build
+        env:
+          GRADLE_OPTS: '"-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8"'
         run: python3 -B scripts/github_android_release.py build
       - uses: actions/upload-artifact@v7
         with:
