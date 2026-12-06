@@ -195,14 +195,15 @@ class GlassControlsTest {
     @Test
     fun scaffoldSharesItsSourceOnlyWithFloatingSlots() {
         val states = mutableMapOf<String, HazeState?>()
+        val recordSource: (String, HazeState?) -> Unit = { slot, state -> states[slot] = state }
         composeRule.setContent {
             FlareScaffold(
-                topBar = { RecordSource("top", states) },
-                bottomBar = { RecordSource("bottom", states) },
-                floatingActionButton = { RecordSource("fab", states) },
-                snackbarHost = { RecordSource("snackbar", states) },
+                topBar = { RecordSource("top", recordSource) },
+                bottomBar = { RecordSource("bottom", recordSource) },
+                floatingActionButton = { RecordSource("fab", recordSource) },
+                snackbarHost = { RecordSource("snackbar", recordSource) },
             ) {
-                RecordSource("content", states)
+                RecordSource("content", recordSource)
             }
         }
         composeRule.runOnIdle {
@@ -219,9 +220,9 @@ class GlassControlsTest {
 @Composable
 private fun RecordSource(
     slot: String,
-    states: MutableMap<String, HazeState?>,
+    onSource: (String, HazeState?) -> Unit,
 ) {
     val state = LocalSurfaceHazeState.current
-    SideEffect { states[slot] = state }
+    SideEffect { onSource(slot, state) }
     Box(Modifier.size(32.dp))
 }
