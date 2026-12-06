@@ -41,11 +41,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
@@ -111,10 +108,15 @@ import dev.dimension.flare.ui.component.EmojiPicker
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.GlassBackdropSection
+import dev.dimension.flare.ui.component.GlassButton
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
+import dev.dimension.flare.ui.component.platform.PlatformIconButton
+import dev.dimension.flare.ui.component.platform.PlatformTextButton
 import dev.dimension.flare.ui.component.status.CommonStatusComponent
 import dev.dimension.flare.ui.component.status.LocalStatusBackgroundColor
 import dev.dimension.flare.ui.component.status.StatusComponentDefaults
@@ -257,7 +259,7 @@ internal fun ComposeScreen(
                 }
             },
             navigationIcon = {
-                IconButton(
+                GlassIconButton(
                     onClick = {
                         if (state.hasTextContent) {
                             showCloseConfirmDialog = true
@@ -265,6 +267,7 @@ internal fun ComposeScreen(
                             onBack()
                         }
                     },
+                    modifier = Modifier.padding(start = 8.dp),
                 ) {
                     FAIcon(
                         imageVector = FontAwesomeIcons.Solid.Xmark,
@@ -274,19 +277,20 @@ internal fun ComposeScreen(
             },
             actions = {
                 if (onOpenDraftBox != null && state.state.showDraft) {
-                    TextButton(
+                    PlatformTextButton(
                         onClick = onOpenDraftBox,
                     ) {
                         Text(text = stringResource(id = R.string.draft_box_title))
                     }
                 }
-                IconButton(
+                GlassIconButton(
                     onClick = {
                         state.send {
                             onBack.invoke()
                         }
                     },
                     enabled = state.canSend,
+                    modifier = Modifier.padding(end = 8.dp),
                 ) {
                     FAIcon(
                         imageVector = FontAwesomeIcons.Solid.PaperPlane,
@@ -516,19 +520,24 @@ internal fun ComposeScreen(
                                                     R.string.compose_image_no_alt
                                                 },
                                         )
-                                Box {
-                                    NetworkImage(
-                                        model = media.url.toUiImage(),
-                                        contentDescription = mediaDescription,
-                                        modifier =
-                                            Modifier
-                                                .size(128.dp)
-                                                .clip(RoundedCornerShape(8.dp)),
-                                    )
+                                GlassBackdropSection(
+                                    modifier =
+                                        Modifier
+                                            .size(128.dp)
+                                            .clip(RoundedCornerShape(8.dp)),
+                                    backdrop = {
+                                        NetworkImage(
+                                            model = media.url.toUiImage(),
+                                            contentDescription = mediaDescription,
+                                            modifier = Modifier.matchParentSize(),
+                                        )
+                                    },
+                                ) {
                                     Row(
                                         modifier =
                                             Modifier
-                                                .matchParentSize(),
+                                                .matchParentSize()
+                                                .padding(4.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.Top,
                                     ) {
@@ -537,7 +546,7 @@ internal fun ComposeScreen(
                                                 var showEditDialog by remember {
                                                     mutableStateOf(false)
                                                 }
-                                                TextButton(
+                                                GlassButton(
                                                     onClick = {
                                                         showEditDialog = true
                                                     },
@@ -545,11 +554,6 @@ internal fun ComposeScreen(
                                                         Modifier.semantics {
                                                             contentDescription = editAltTextLabel
                                                         },
-                                                    colors =
-                                                        ButtonDefaults.textButtonColors(
-                                                            containerColor = Color.Black.copy(alpha = 0.8f),
-                                                            contentColor = Color.White,
-                                                        ),
                                                 ) {
                                                     Text("ALT")
                                                 }
@@ -604,15 +608,10 @@ internal fun ComposeScreen(
                                                 }
                                             }
                                         }
-                                        IconButton(
+                                        GlassIconButton(
                                             onClick = {
                                                 mediaState.removeMedia(media.uri)
                                             },
-                                            colors =
-                                                IconButtonDefaults.iconButtonColors(
-                                                    containerColor = Color.Black.copy(alpha = 0.8f),
-                                                    contentColor = Color.White,
-                                                ),
                                         ) {
                                             FAIcon(
                                                 imageVector = FontAwesomeIcons.Solid.Xmark,
@@ -690,7 +689,7 @@ internal fun ComposeScreen(
                                     )
                                 }
                             }
-                            FilledTonalIconButton(
+                            GlassIconButton(
                                 onClick = {
                                     pollState.addPollOption()
                                 },
@@ -808,7 +807,7 @@ internal fun ComposeScreen(
             Row {
                 state.mediaState.onSuccess {
                     if (it.enabled) {
-                        IconButton(
+                        PlatformIconButton(
                             onClick = {
                                 photoPickerLauncher.launch(
                                     arrayOf(
@@ -827,7 +826,7 @@ internal fun ComposeScreen(
                     }
                 }
                 state.pollState.takeIf { it.isSupported || it.enabled }?.let {
-                    IconButton(
+                    PlatformIconButton(
                         onClick = {
                             it.togglePoll()
                         },
@@ -851,7 +850,7 @@ internal fun ComposeScreen(
                     val visibilityName = stringResource(id = visibilityState.visibility.localName)
                     val changeVisibilityLabel =
                         stringResource(R.string.compose_change_visibility, visibilityName)
-                    IconButton(
+                    PlatformIconButton(
                         onClick = {
                             visibilityState.showVisibilityMenu()
                         },
@@ -911,7 +910,7 @@ internal fun ComposeScreen(
                     )
                 }
                 state.contentWarningState.onSuccess {
-                    IconButton(
+                    PlatformIconButton(
                         onClick = {
                             it.toggle()
                         },
@@ -932,7 +931,7 @@ internal fun ComposeScreen(
                 }
                 state.state.emojiState.onSuccess { emojis ->
                     AnimatedVisibility(emojis.size > 0) {
-                        IconButton(
+                        PlatformIconButton(
                             onClick = {
                                 state.setShowEmojiMenu(!state.showEmojiMenu)
                             },
@@ -1159,7 +1158,7 @@ private fun PollOption(
             Text(text = stringResource(id = R.string.compose_poll_option_hint, index + 1))
         },
         trailingIcon = {
-            IconButton(
+            PlatformIconButton(
                 onClick = onRemove,
                 enabled = index > 1,
             ) {

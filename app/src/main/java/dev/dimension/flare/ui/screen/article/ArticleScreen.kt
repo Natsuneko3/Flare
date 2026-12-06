@@ -30,7 +30,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -45,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -80,6 +81,8 @@ import dev.dimension.flare.ui.component.FavIcon
 import dev.dimension.flare.ui.component.FlareDividerDefaults
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.RichText
 import dev.dimension.flare.ui.component.TranslationButton
@@ -221,84 +224,91 @@ internal fun ArticleScreen(
         } else {
             MaterialTheme.colorScheme.background
         }
-    val appBarColor =
-        if (hasCover) {
-            color.copy(alpha = appBarAlpha)
-        } else {
-            color
-        }
     FlareScaffold(
         containerColor = color,
         topBar = {
-            FlareTopAppBar(
-                title = {
-                    if (titleAppBarAlpha > 0f && articleTitle != null) {
-                        Text(
-                            text = articleTitle,
-                            modifier =
-                                Modifier.graphicsLayer {
-                                    alpha = titleAppBarAlpha
-                                },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    BackButton(onBack = onBack)
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = appBarColor,
-                        scrolledContainerColor = appBarColor,
-                        navigationIconContentColor = MaterialTheme.colorScheme.primary,
-                        actionIconContentColor = MaterialTheme.colorScheme.primary,
-                    ),
-                actions = {
-                    Row(
+            Box {
+                if (appBarAlpha > 0f && (!hasCover || titleAppBarAlpha > 0f)) {
+                    Box(
                         modifier =
-                            Modifier.background(
-                                color,
-                                MaterialTheme.shapes.medium,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(
-                            enabled = sourceUrl != null,
-                            onClick = {
-                                sourceUrl?.let(openExternalUrl)
-                            },
-                        ) {
-                            FAIcon(
-                                FontAwesomeIcons.Brands.Chrome,
-                                contentDescription = stringResource(R.string.rss_detail_open_in_browser),
+                            Modifier
+                                .matchParentSize()
+                                .graphicsLayer {
+                                    alpha = if (hasCover) appBarAlpha else titleAppBarAlpha
+                                }.background(
+                                    Brush.verticalGradient(
+                                        0f to color.copy(alpha = 0.78f),
+                                        0.68f to color.copy(alpha = 0.34f),
+                                        1f to Color.Transparent,
+                                    ),
+                                ),
+                    )
+                }
+                FlareTopAppBar(
+                    title = {
+                        if (titleAppBarAlpha > 0f && articleTitle != null) {
+                            Text(
+                                text = articleTitle,
+                                modifier =
+                                    Modifier.graphicsLayer {
+                                        alpha = titleAppBarAlpha
+                                    },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        IconButton(
-                            enabled = sourceUrl != null,
-                            onClick = {
-                                sourceUrl?.let {
-                                    navigate(
-                                        Route.Status.ShareSheet(
-                                            statusKey = articleKey,
-                                            accountType = accountType,
-                                            shareUrl = it,
-                                        ),
-                                    )
-                                }
-                            },
+                    },
+                    navigationIcon = {
+                        BackButton(onBack = onBack)
+                    },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    actions = {
+                        GlassButtonGroup(
+                            modifier = Modifier.padding(end = 8.dp),
                         ) {
-                            FAIcon(
-                                FontAwesomeIcons.Solid.ShareNodes,
-                                contentDescription = stringResource(R.string.rss_detail_share),
-                            )
+                            GlassIconButton(
+                                enabled = sourceUrl != null,
+                                onClick = {
+                                    sourceUrl?.let(openExternalUrl)
+                                },
+                            ) {
+                                FAIcon(
+                                    FontAwesomeIcons.Brands.Chrome,
+                                    contentDescription = stringResource(R.string.rss_detail_open_in_browser),
+                                )
+                            }
+                            GlassIconButton(
+                                enabled = sourceUrl != null,
+                                onClick = {
+                                    sourceUrl?.let {
+                                        navigate(
+                                            Route.Status.ShareSheet(
+                                                statusKey = articleKey,
+                                                accountType = accountType,
+                                                shareUrl = it,
+                                            ),
+                                        )
+                                    }
+                                },
+                            ) {
+                                FAIcon(
+                                    FontAwesomeIcons.Solid.ShareNodes,
+                                    contentDescription = stringResource(R.string.rss_detail_share),
+                                )
+                            }
+                            state.translation?.let { translation ->
+                                TranslationButton(translation.showTranslation, translation::toggleTranslation)
+                            }
                         }
-                        state.translation?.let { translation ->
-                            TranslationButton(translation.showTranslation, translation::toggleTranslation)
-                        }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
     ) { contentPadding ->
         when (val articleState = state.article) {

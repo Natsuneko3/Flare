@@ -59,6 +59,7 @@ import dev.dimension.flare.compose.ui.profile_mark_cat
 import dev.dimension.flare.compose.ui.profile_mark_locked
 import dev.dimension.flare.compose.ui.profile_mark_verified
 import dev.dimension.flare.model.MicroBlogKey
+import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformErrorButton
 import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.component.platform.PlatformOutlinedButton
@@ -262,7 +263,7 @@ private fun ProfileHeaderSuccess(
                                         }
 
                                         FollowButtonState.RequestFollow -> {
-                                            PlatformFilledTonalButton(
+                                            PlatformButton(
                                                 onClick = {
                                                     onFollowClick.invoke(user.key)
                                                 },
@@ -272,7 +273,7 @@ private fun ProfileHeaderSuccess(
                                         }
 
                                         FollowButtonState.Follow -> {
-                                            PlatformFilledTonalButton(
+                                            PlatformButton(
                                                 onClick = {
                                                     onFollowClick.invoke(user.key)
                                                 },

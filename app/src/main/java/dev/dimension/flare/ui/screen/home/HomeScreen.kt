@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRailState
@@ -65,6 +64,7 @@ import dev.dimension.flare.ui.common.isLoginCallbackDeepLink
 import dev.dimension.flare.ui.component.AvatarComponent
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.GlassFloatingActionButton
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.InAppNotificationComponent
 import dev.dimension.flare.ui.component.NavigationSuiteScaffold2
 import dev.dimension.flare.ui.component.RichText
@@ -180,7 +180,7 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                         ),
                     railHeader = {
                         if (layoutType == NavigationSuiteType.NavigationRail) {
-                            IconButton(
+                            GlassIconButton(
                                 onClick = {
                                     state.openDrawer()
                                 },

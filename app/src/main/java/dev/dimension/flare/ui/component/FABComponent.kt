@@ -65,6 +65,7 @@ internal fun ColumnScope.PodcastFAB(
                 onClick = {
                     showInfoSheet = true
                 },
+                badgeIcon = false,
                 icon = {
                     Box {
                         AvatarComponent(

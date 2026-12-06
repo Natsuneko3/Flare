@@ -45,6 +45,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
 
 class GlassControlsTest {
     @get:Rule
@@ -57,39 +58,84 @@ class GlassControlsTest {
             MaterialTheme {
                 Column {
                     PlatformButton(onClick = { clicks += "Primary" }) { Text("Primary") }
+                    PlatformButton(
+                        onClick = { clicks += "BadgeIcon" },
+                        icon = { Text("+") },
+                        text = { Text("BadgeIcon") },
+                    )
                     PlatformFilledTonalButton(onClick = { clicks += "Tonal" }) { Text("Tonal") }
                     PlatformOutlinedButton(onClick = { clicks += "Outlined" }) { Text("Outlined") }
                     PlatformErrorButton(onClick = { clicks += "Error" }) { Text("Error") }
+                    GlassButtonGroup {
+                        GlassIconButton(onClick = { clicks += "GroupAction" }) { Text("G") }
+                    }
                     PlatformButton(onClick = { error("Disabled button clicked") }, enabled = false) {
                         Text("Disabled")
                     }
                 }
             }
         }
-        val actions = listOf("Primary", "Tonal", "Outlined", "Error")
+        val actions = listOf("Primary", "BadgeIcon", "Tonal", "Outlined", "Error", "G")
+        val expected = listOf("Primary", "BadgeIcon", "Tonal", "Outlined", "Error", "GroupAction")
         actions.forEach { composeRule.onNodeWithText(it).assertIsEnabled().performClick() }
         composeRule.onNodeWithText("Disabled").assertIsNotEnabled()
-        composeRule.runOnIdle { assertEquals(actions, clicks) }
+        composeRule.runOnIdle { assertEquals(expected, clicks) }
     }
 
     @Test
-    fun glassifyWithoutSourceDrawsTintAndKeepsForegroundSharp() {
+    fun glassifyWithoutSourceUsesCrystalClearFallbackAndKeepsForegroundSharp() {
         composeRule.setContent {
-            Glassify(
-                hazeState = null,
-                modifier = Modifier.size(80.dp).testTag("glass"),
-                shape = CircleShape,
-                color = Color.Blue,
-                contentColor = Color.White,
+            Box(
+                modifier =
+                    Modifier
+                        .size(80.dp)
+                        .background(Color.Red)
+                        .testTag("glass"),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(8.dp).background(Color.White))
+                Glassify(
+                    hazeState = null,
+                    modifier = Modifier.matchParentSize(),
+                    shape = CircleShape,
+                    color = Color.Blue.copy(alpha = 0.04f),
+                    contentColor = Color.White,
+                ) {
+                    Box(Modifier.size(8.dp).background(Color.White))
+                }
             }
         }
         val pixels = composeRule.onNodeWithTag("glass").captureToImage().toPixelMap()
         val center = pixels[pixels.width / 2, pixels.height / 2]
         val face = pixels[pixels.width / 4, pixels.height / 2]
         assertEquals(Color.White, center)
-        assertTrue(face.blue > face.red + 0.2f)
+        assertTrue("Crystal fallback must stay ultra-clear rather than opaque: $face", face.red > 0.75f)
+    }
+
+    @Test
+    fun provideGlassAccessibilityKeepsGlassTranslucentByDefault() {
+        composeRule.setContent {
+            MaterialTheme {
+                ProvideGlassAccessibility {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(80.dp)
+                                .background(Color.Red)
+                                .testTag("a11y-glass"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Glassify(
+                            hazeState = null,
+                            modifier = Modifier.matchParentSize(),
+                            shape = CircleShape,
+                        ) {}
+                    }
+                }
+            }
+        }
+        val pixels = composeRule.onNodeWithTag("a11y-glass").captureToImage().toPixelMap()
+        val face = pixels[pixels.width / 2, pixels.height / 2]
+        assertTrue("Default glass accessibility must remain translucent: $face", face.red > 0.75f)
     }
 
     @SdkSuppress(minSdkVersion = 33)
@@ -112,7 +158,7 @@ class GlassControlsTest {
                         Glassify(
                             hazeState = hazeState,
                             modifier = Modifier.matchParentSize(),
-                            color = Color.White,
+                            color = Color.White.copy(alpha = 0.04f),
                             contentColor = Color.Black,
                         ) {}
                     }
@@ -123,11 +169,16 @@ class GlassControlsTest {
             val pixels = composeRule.onNodeWithTag("optical-glass").captureToImage().toPixelMap()
             val left = pixels[pixels.width / 4, pixels.height / 2]
             val right = pixels[pixels.width * 3 / 4, pixels.height / 2]
-            left.red > right.red + 0.025f && right.blue > left.blue + 0.025f
+            left.red > right.red + 0.25f && right.blue > left.blue + 0.25f
         }
         composeRule.runOnIdle { reduceTransparency.value = true }
         val pixels = composeRule.onNodeWithTag("optical-glass").captureToImage().toPixelMap()
-        assertEquals(pixels[pixels.width / 4, pixels.height / 2], pixels[pixels.width * 3 / 4, pixels.height / 2])
+        val left = pixels[pixels.width / 4, pixels.height / 2]
+        val right = pixels[pixels.width * 3 / 4, pixels.height / 2]
+        assertTrue(
+            "Reduced transparency fallback (~0.90f) must suppress backdrop bleed: left=$left, right=$right",
+            abs(left.red - right.red) <= 0.12f && abs(left.blue - right.blue) <= 0.12f,
+        )
     }
 
     @Test

@@ -71,59 +71,43 @@ internal fun CommonProfileHeader(
         remember(statusBarTopInset, includeStatusBarInset) {
             ProfileHeaderConstants.BANNER_HEIGHT.dp + if (includeStatusBarInset) statusBarTopInset else 0.dp
         }
-    Box(
+    GlassBackdropSection(
         modifier =
             modifier
-//                .sharedBounds(
-//                    rememberSharedContentState(key = "header-$userKey"),
-//                    animatedVisibilityScope = this@AnimatedVisibilityScope,
-//                    renderInOverlayDuringTransition = false,
-//                    enter = EnterTransition.None,
-//                    exit = ExitTransition.None,
-//                    resizeMode =
-//                        SharedTransitionScope.ResizeMode.ScaleToBounds(
-//                            contentScale = ContentScale.FillWidth,
-//                            alignment = Alignment.TopStart,
-//                        ),
-//                    placeHolderSize = SharedTransitionScope.PlaceHolderSize.animatedSize,
-//                )
-//                .background(MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp))
                 .padding(bottom = if (cardBelowBanner) 0.dp else 8.dp),
-    ) {
-        banner?.let {
-            NetworkImage(
-                model = it,
-                contentDescription = stringResource(Res.string.profile_banner, profileName),
+        backdrop = {
+            banner?.let {
+                NetworkImage(
+                    model = it,
+                    contentDescription = stringResource(Res.string.profile_banner, profileName),
+                    modifier =
+                        Modifier
+                            .clipToBounds()
+                            .fillMaxWidth()
+                            .height(actualBannerHeight)
+                            .let {
+                                if (onBannerClick != null) {
+                                    it.clickable {
+                                        onBannerClick.invoke()
+                                    }
+                                } else {
+                                    it
+                                }
+                            },
+                )
+            } ?: Box(
                 modifier =
                     Modifier
-//                        .sharedElement(
-//                            rememberSharedContentState(key = "profile-banner-$userKey"),
-//                            animatedVisibilityScope = this@AnimatedVisibilityScope,
-//                        )
-                        .clipToBounds()
                         .fillMaxWidth()
                         .height(actualBannerHeight)
-                        .let {
-                            if (onBannerClick != null) {
-                                it.clickable {
-                                    onBannerClick.invoke()
-                                }
-                            } else {
-                                it
-                            }
-                        },
+                        .background(PlatformTheme.colorScheme.card),
             )
-        } ?: Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(actualBannerHeight)
-                    .background(PlatformTheme.colorScheme.card),
-        )
-        if (cardBelowBanner) {
-            ProfileHeaderBodyCard(bannerHeight = actualBannerHeight)
-        }
-        // avatar
+            if (cardBelowBanner) {
+                ProfileHeaderBodyCard(bannerHeight = actualBannerHeight)
+            }
+        },
+    ) {
+        // avatar & foreground actions sit outside the backdrop hazeSource so controls refract cleanly
         Column(
             modifier =
                 Modifier

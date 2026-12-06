@@ -42,6 +42,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -50,7 +51,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
@@ -149,8 +149,12 @@ import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
+import dev.dimension.flare.ui.component.GlassButtonGroup
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.Glassify
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
+import dev.dimension.flare.ui.component.LocalInsideGlassButtonGroup
+import dev.dimension.flare.ui.component.LocalSurfaceHazeState
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.MediaViewerPlayback
 import dev.dimension.flare.ui.component.MediaViewerSelection
@@ -160,6 +164,8 @@ import dev.dimension.flare.ui.component.VideoPlayer
 import dev.dimension.flare.ui.component.accessibleDescription
 import dev.dimension.flare.ui.component.onMediaDownloadProgress
 import dev.dimension.flare.ui.component.placeholder
+import dev.dimension.flare.ui.component.platform.PlatformIconButton
+import dev.dimension.flare.ui.component.platform.PlatformTextButton
 import dev.dimension.flare.ui.component.rememberMediaImageRequest
 import dev.dimension.flare.ui.component.status.CommonStatusComponent
 import dev.dimension.flare.ui.component.status.ListEmptyView
@@ -612,89 +618,93 @@ internal fun MediaViewerScreen(
                                 Spacer(modifier = Modifier.weight(1f))
                                 medias.onSuccess { medias ->
                                     val current = medias.getOrNull(state.currentPage) ?: return@onSuccess
-                                    GlassIconButton(
+                                    GlassButtonGroup(
                                         hazeState = overlayHazeState,
-                                        onClick = {
-                                            state.setLandscapeViewing(!state.isLandscapeViewing)
-                                        },
                                     ) {
-                                        FAIcon(
-                                            if (state.isLandscapeViewing) {
-                                                FontAwesomeIcons.Solid.Compress
-                                            } else {
-                                                FontAwesomeIcons.Solid.Expand
-                                            },
-                                            contentDescription =
-                                                if (state.isLandscapeViewing) "Exit landscape view" else "Landscape view",
-                                        )
-                                    }
-                                    val translationItem = translation.item(current)
-                                    if (translation.canToggle(current)) {
                                         GlassIconButton(
                                             hazeState = overlayHazeState,
                                             onClick = {
-                                                translation.toggle(current)
+                                                state.setLandscapeViewing(!state.isLandscapeViewing)
                                             },
-                                            enabled = !translationItem.loading,
                                         ) {
                                             FAIcon(
-                                                FontAwesomeIcons.Solid.Language,
+                                                if (state.isLandscapeViewing) {
+                                                    FontAwesomeIcons.Solid.Compress
+                                                } else {
+                                                    FontAwesomeIcons.Solid.Expand
+                                                },
                                                 contentDescription =
-                                                    imageTranslationText(
-                                                        if (translationItem.showingTranslated) {
-                                                            "Show original"
-                                                        } else if (translationItem.translated != null) {
-                                                            "Show translation"
-                                                        } else {
-                                                            "Translate image"
-                                                        },
-                                                    ),
+                                                    if (state.isLandscapeViewing) "Exit landscape view" else "Landscape view",
                                             )
                                         }
-                                    }
-                                    if (!current.description.isNullOrEmpty()) {
+                                        val translationItem = translation.item(current)
+                                        if (translation.canToggle(current)) {
+                                            GlassIconButton(
+                                                hazeState = overlayHazeState,
+                                                onClick = {
+                                                    translation.toggle(current)
+                                                },
+                                                enabled = !translationItem.loading,
+                                            ) {
+                                                FAIcon(
+                                                    FontAwesomeIcons.Solid.Language,
+                                                    contentDescription =
+                                                        imageTranslationText(
+                                                            if (translationItem.showingTranslated) {
+                                                                "Show original"
+                                                            } else if (translationItem.translated != null) {
+                                                                "Show translation"
+                                                            } else {
+                                                                "Translate image"
+                                                            },
+                                                        ),
+                                                )
+                                            }
+                                        }
+                                        if (!current.description.isNullOrEmpty()) {
+                                            GlassIconButton(
+                                                hazeState = overlayHazeState,
+                                                onClick = {
+                                                    toAltText.invoke(current)
+                                                },
+                                            ) {
+                                                FAIcon(
+                                                    FontAwesomeIcons.Solid.CircleInfo,
+                                                    contentDescription = stringResource(id = R.string.media_alt_text),
+                                                )
+                                            }
+                                        }
                                         GlassIconButton(
                                             hazeState = overlayHazeState,
                                             onClick = {
-                                                toAltText.invoke(current)
-                                            },
-                                        ) {
-                                            FAIcon(
-                                                FontAwesomeIcons.Solid.CircleInfo,
-                                                contentDescription = stringResource(id = R.string.media_alt_text),
-                                            )
-                                        }
-                                    }
-                                    GlassIconButton(
-                                        hazeState = overlayHazeState,
-                                        onClick = {
-                                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                                                if (!permissionState.status.isGranted) {
-                                                    permissionState.launchPermissionRequest()
+                                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                                                    if (!permissionState.status.isGranted) {
+                                                        permissionState.launchPermissionRequest()
+                                                    } else {
+                                                        saveMedia(current)
+                                                    }
                                                 } else {
                                                     saveMedia(current)
                                                 }
-                                            } else {
-                                                saveMedia(current)
-                                            }
-                                        },
-                                    ) {
-                                        FAIcon(
-                                            FontAwesomeIcons.Solid.Download,
-                                            contentDescription = stringResource(id = R.string.media_menu_save),
-                                        )
-                                    }
-                                    AnimatedVisibility(current is UiMedia.Image) {
-                                        GlassIconButton(
-                                            hazeState = overlayHazeState,
-                                            onClick = {
-                                                shareMedia(current)
                                             },
                                         ) {
                                             FAIcon(
-                                                FontAwesomeIcons.Solid.ShareNodes,
-                                                contentDescription = stringResource(id = R.string.media_menu_share_image),
+                                                FontAwesomeIcons.Solid.Download,
+                                                contentDescription = stringResource(id = R.string.media_menu_save),
                                             )
+                                        }
+                                        AnimatedVisibility(current is UiMedia.Image) {
+                                            GlassIconButton(
+                                                hazeState = overlayHazeState,
+                                                onClick = {
+                                                    shareMedia(current)
+                                                },
+                                            ) {
+                                                FAIcon(
+                                                    FontAwesomeIcons.Solid.ShareNodes,
+                                                    contentDescription = stringResource(id = R.string.media_menu_share_image),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -740,81 +750,87 @@ internal fun MediaViewerScreen(
                                     motionScheme.defaultSpatialSpec(),
                                 ) { it } + fadeOut(motionScheme.defaultEffectsSpec()),
                         ) {
-                            Surface(
-                                shape = MaterialTheme.shapes.extraLarge,
-                                color = BottomSheetDefaults.ContainerColor,
+                            Glassify(
+                                hazeState = overlayHazeState,
+                                shape = RoundedCornerShape(28.dp),
+                                shadowElevation = 5.dp,
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                CompositionLocalProvider(
+                                    LocalSurfaceHazeState provides overlayHazeState,
+                                    LocalInsideGlassButtonGroup provides true,
                                 ) {
-                                    if (!state.isLandscapeViewing && pagerState.pageCount > 1) {
-                                        if (status == null && pagerState.pageCount > 10) {
-                                            MediaPageSlider(
-                                                pageCount = pagerState.pageCount,
-                                                currentPage = pagerState.currentPage,
-                                                onPageSelected = { page ->
-                                                    scope.launch {
-                                                        if (pagerState.currentPage != page) {
-                                                            pagerState.scrollToPage(page)
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        if (!state.isLandscapeViewing && pagerState.pageCount > 1) {
+                                            if (status == null && pagerState.pageCount > 10) {
+                                                MediaPageSlider(
+                                                    pageCount = pagerState.pageCount,
+                                                    currentPage = pagerState.currentPage,
+                                                    onPageSelected = { page ->
+                                                        scope.launch {
+                                                            if (pagerState.currentPage != page) {
+                                                                pagerState.scrollToPage(page)
+                                                            }
                                                         }
+                                                    },
+                                                    modifier = Modifier.widthIn(max = 480.dp),
+                                                )
+                                            } else {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.Center,
+                                                ) {
+                                                    repeat(pagerState.pageCount) { iteration ->
+                                                        val color =
+                                                            if (pagerState.currentPage == iteration) {
+                                                                MaterialTheme.colorScheme.primary
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onBackground.copy(
+                                                                    alpha = 0.5f,
+                                                                )
+                                                            }
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .padding(2.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(color)
+                                                                    .size(8.dp),
+                                                        )
                                                     }
-                                                },
-                                                modifier = Modifier.widthIn(max = 480.dp),
-                                            )
-                                        } else {
-                                            Row(
-                                                horizontalArrangement = Arrangement.Center,
-                                            ) {
-                                                repeat(pagerState.pageCount) { iteration ->
-                                                    val color =
-                                                        if (pagerState.currentPage == iteration) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onBackground.copy(
-                                                                alpha = 0.5f,
-                                                            )
-                                                        }
-                                                    Box(
-                                                        modifier =
-                                                            Modifier
-                                                                .padding(2.dp)
-                                                                .clip(CircleShape)
-                                                                .background(color)
-                                                                .size(8.dp),
-                                                    )
                                                 }
                                             }
                                         }
-                                    }
-                                    medias.onSuccess { medias ->
-                                        val current =
-                                            remember(
-                                                medias,
-                                                state.currentPage,
-                                            ) {
-                                                medias.getOrNull(state.currentPage)
-                                            }
-                                        val selectedSpeed = (current as? UiMedia.Video)?.let(playbackSettings::speedFor)
-                                        if (current is UiMedia.Video && selectedSpeed != null) {
-                                            surfaceBindingManager.playerFor(current)?.let { player ->
-                                                key(current.url) {
-                                                    PlayerControl(
-                                                        player,
-                                                        selectedSpeed = selectedSpeed,
-                                                        onSpeedSelected =
-                                                            if (current.kind ==
-                                                                UiMedia.Video.Kind.Video
-                                                            ) {
-                                                                playbackSettings::selectSpeed
-                                                            } else {
-                                                                null
-                                                            },
-                                                        isFastPlayback = isFastPlayback,
-                                                        modifier =
-                                                            Modifier
-                                                                .widthIn(max = 480.dp),
-                                                    )
+                                        medias.onSuccess { medias ->
+                                            val current =
+                                                remember(
+                                                    medias,
+                                                    state.currentPage,
+                                                ) {
+                                                    medias.getOrNull(state.currentPage)
+                                                }
+                                            val selectedSpeed = (current as? UiMedia.Video)?.let(playbackSettings::speedFor)
+                                            if (current is UiMedia.Video && selectedSpeed != null) {
+                                                surfaceBindingManager.playerFor(current)?.let { player ->
+                                                    key(current.url) {
+                                                        PlayerControl(
+                                                            player,
+                                                            selectedSpeed = selectedSpeed,
+                                                            onSpeedSelected =
+                                                                if (current.kind ==
+                                                                    UiMedia.Video.Kind.Video
+                                                                ) {
+                                                                    playbackSettings::selectSpeed
+                                                                } else {
+                                                                    null
+                                                                },
+                                                            isFastPlayback = isFastPlayback,
+                                                            modifier =
+                                                                Modifier
+                                                                    .widthIn(max = 480.dp),
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -1184,7 +1200,7 @@ private fun PlayerControl(
                         }
                     }
                 }
-                IconButton(
+                PlatformIconButton(
                     onClick = {
                         playPauseButtonState.onClick()
                     },
@@ -1246,7 +1262,7 @@ private fun PlaybackSpeedMenu(
     var expanded by remember { mutableStateOf(false) }
     val label = stringResource(R.string.media_playback_speed)
     Box {
-        TextButton(
+        PlatformTextButton(
             onClick = { expanded = true },
             modifier =
                 Modifier.semantics {

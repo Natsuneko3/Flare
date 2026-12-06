@@ -47,7 +47,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -132,9 +131,13 @@ import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.DateTimeText
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
+import dev.dimension.flare.ui.component.GlassButtonGroup
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.Glassify
+import dev.dimension.flare.ui.component.LocalInsideGlassButtonGroup
+import dev.dimension.flare.ui.component.LocalSurfaceHazeState
 import dev.dimension.flare.ui.component.manga.MangaReaderCanvas
+import dev.dimension.flare.ui.component.platform.PlatformIconButton
 import dev.dimension.flare.ui.component.resolveText
 import dev.dimension.flare.ui.model.MangaReadingDirection
 import dev.dimension.flare.ui.model.UiMangaChapter
@@ -535,8 +538,7 @@ internal fun MangaReaderContent(
                     hazeState = overlayHazeState,
                     onClick = if (canOpenChapters) ({ showChapterSheet = true }) else null,
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     modifier =
                         Modifier
                             .weight(1f)
@@ -568,7 +570,7 @@ internal fun MangaReaderContent(
                                 Text(
                                     text = state.mangaTitle,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -579,163 +581,167 @@ internal fun MangaReaderContent(
                                 imageVector = FontAwesomeIcons.Solid.ChevronDown,
                                 contentDescription = stringResource(R.string.manga_reader_chapters),
                                 modifier = Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                             )
                         }
                     }
                 }
 
-                currentReady?.let { ready ->
-                    val item = state.imageTranslation.item(ready.original)
-                    if (state.imageTranslation.canToggle(ready.original)) {
-                        GlassIconButton(
-                            hazeState = overlayHazeState,
-                            onClick = { state.imageTranslation.toggle(ready.original) },
-                            enabled = !item.loading,
-                        ) {
-                            FAIcon(
-                                imageVector = FontAwesomeIcons.Solid.Language,
-                                contentDescription =
-                                    imageTranslationText(
-                                        when {
-                                            item.showingTranslated -> "Show original"
-                                            item.translated != null -> "Show translation"
-                                            else -> "Translate image"
-                                        },
-                                    ),
-                            )
-                        }
-                    }
-                }
-
-                GlassIconButton(
+                GlassButtonGroup(
                     hazeState = overlayHazeState,
-                    onClick = { showSettingsSheet = true },
-                    modifier = Modifier.testTag("manga_reader_settings_button"),
                 ) {
-                    FAIcon(
-                        imageVector = FontAwesomeIcons.Solid.Gear,
-                        contentDescription = stringResource(R.string.manga_reader_settings),
-                    )
-                }
+                    currentReady?.let { ready ->
+                        val item = state.imageTranslation.item(ready.original)
+                        if (state.imageTranslation.canToggle(ready.original)) {
+                            GlassIconButton(
+                                hazeState = overlayHazeState,
+                                onClick = { state.imageTranslation.toggle(ready.original) },
+                                enabled = !item.loading,
+                            ) {
+                                FAIcon(
+                                    imageVector = FontAwesomeIcons.Solid.Language,
+                                    contentDescription =
+                                        imageTranslationText(
+                                            when {
+                                                item.showingTranslated -> "Show original"
+                                                item.translated != null -> "Show translation"
+                                                else -> "Translate image"
+                                            },
+                                        ),
+                                )
+                            }
+                        }
+                    }
 
-                Box {
                     GlassIconButton(
                         hazeState = overlayHazeState,
-                        onClick = { showMoreMenu = true },
-                        enabled = hasOverflowActions,
-                        modifier = Modifier.testTag("manga_reader_more_button"),
+                        onClick = { showSettingsSheet = true },
+                        modifier = Modifier.testTag("manga_reader_settings_button"),
                     ) {
                         FAIcon(
-                            imageVector = FontAwesomeIcons.Solid.EllipsisVertical,
-                            contentDescription = stringResource(R.string.more),
+                            imageVector = FontAwesomeIcons.Solid.Gear,
+                            contentDescription = stringResource(R.string.manga_reader_settings),
                         )
                     }
 
-                    FlareDropdownMenu(
-                        expanded = showMoreMenu && hasOverflowActions,
-                        onDismissRequest = { showMoreMenu = false },
-                    ) {
-                        val isMultiPageSpread = visibleTargets.size > 1
-                        saveTargets.forEach { target ->
-                            val label =
-                                if (isMultiPageSpread) {
-                                    "${stringResource(R.string.media_menu_save)} (${
-                                        stringResource(R.string.manga_reader_page_number, target.pageIndex + 1)
-                                    })"
-                                } else {
-                                    stringResource(R.string.media_menu_save)
-                                }
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                leadingIcon = {
-                                    FAIcon(
-                                        imageVector = FontAwesomeIcons.Solid.Download,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    onSavePage?.invoke(target.ready.original, target.ready.displayed, target.pageIndex)
-                                },
+                    Box {
+                        GlassIconButton(
+                            hazeState = overlayHazeState,
+                            onClick = { showMoreMenu = true },
+                            enabled = hasOverflowActions,
+                            modifier = Modifier.testTag("manga_reader_more_button"),
+                        ) {
+                            FAIcon(
+                                imageVector = FontAwesomeIcons.Solid.EllipsisVertical,
+                                contentDescription = stringResource(R.string.more),
                             )
                         }
 
-                        shareTargets.forEach { target ->
-                            val label =
-                                if (isMultiPageSpread) {
-                                    "${stringResource(R.string.media_menu_share_image)} (${
-                                        stringResource(R.string.manga_reader_page_number, target.pageIndex + 1)
-                                    })"
-                                } else {
-                                    stringResource(R.string.media_menu_share_image)
-                                }
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                leadingIcon = {
-                                    FAIcon(
-                                        imageVector = FontAwesomeIcons.Solid.ShareNodes,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    onSharePage?.invoke(target.ready.original, target.ready.displayed, target.pageIndex)
-                                },
-                                modifier =
-                                    if (target.pageIndex == primarySharePageIndex) {
-                                        Modifier.testTag("manga_reader_share_page")
+                        FlareDropdownMenu(
+                            expanded = showMoreMenu && hasOverflowActions,
+                            onDismissRequest = { showMoreMenu = false },
+                        ) {
+                            val isMultiPageSpread = visibleTargets.size > 1
+                            saveTargets.forEach { target ->
+                                val label =
+                                    if (isMultiPageSpread) {
+                                        "${stringResource(R.string.media_menu_save)} (${
+                                            stringResource(R.string.manga_reader_page_number, target.pageIndex + 1)
+                                        })"
                                     } else {
-                                        Modifier
+                                        stringResource(R.string.media_menu_save)
+                                    }
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    leadingIcon = {
+                                        FAIcon(
+                                            imageVector = FontAwesomeIcons.Solid.Download,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
                                     },
-                            )
-                        }
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onSavePage?.invoke(target.ready.original, target.ready.displayed, target.pageIndex)
+                                    },
+                                )
+                            }
 
-                        regenerateTargets.forEach { target ->
-                            val item = state.imageTranslation.item(target.ready.original)
-                            val baseLabel = imageTranslationText("Translate again")
-                            val label =
-                                if (isMultiPageSpread) {
-                                    "$baseLabel (${
-                                        stringResource(R.string.manga_reader_page_number, target.pageIndex + 1)
-                                    })"
-                                } else {
-                                    baseLabel
-                                }
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                enabled = !item.loading,
-                                leadingIcon = {
-                                    FAIcon(
-                                        imageVector = FontAwesomeIcons.Solid.RotateRight,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    state.imageTranslation.regenerate(target.ready.original)
-                                },
-                            )
-                        }
+                            shareTargets.forEach { target ->
+                                val label =
+                                    if (isMultiPageSpread) {
+                                        "${stringResource(R.string.media_menu_share_image)} (${
+                                            stringResource(R.string.manga_reader_page_number, target.pageIndex + 1)
+                                        })"
+                                    } else {
+                                        stringResource(R.string.media_menu_share_image)
+                                    }
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    leadingIcon = {
+                                        FAIcon(
+                                            imageVector = FontAwesomeIcons.Solid.ShareNodes,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        onSharePage?.invoke(target.ready.original, target.ready.displayed, target.pageIndex)
+                                    },
+                                    modifier =
+                                        if (target.pageIndex == primarySharePageIndex) {
+                                            Modifier.testTag("manga_reader_share_page")
+                                        } else {
+                                            Modifier
+                                        },
+                                )
+                            }
 
-                        chapterUrl?.let { url ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.manga_open_in_browser)) },
-                                leadingIcon = {
-                                    FAIcon(
-                                        imageVector = FontAwesomeIcons.Brands.Chrome,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    uriHandler.openUri(DeeplinkRoute.OpenLinkDirectly(url).toUri())
-                                },
-                            )
+                            regenerateTargets.forEach { target ->
+                                val item = state.imageTranslation.item(target.ready.original)
+                                val baseLabel = imageTranslationText("Translate again")
+                                val label =
+                                    if (isMultiPageSpread) {
+                                        "$baseLabel (${
+                                            stringResource(R.string.manga_reader_page_number, target.pageIndex + 1)
+                                        })"
+                                    } else {
+                                        baseLabel
+                                    }
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    enabled = !item.loading,
+                                    leadingIcon = {
+                                        FAIcon(
+                                            imageVector = FontAwesomeIcons.Solid.RotateRight,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        state.imageTranslation.regenerate(target.ready.original)
+                                    },
+                                )
+                            }
+
+                            chapterUrl?.let { url ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.manga_open_in_browser)) },
+                                    leadingIcon = {
+                                        FAIcon(
+                                            imageVector = FontAwesomeIcons.Brands.Chrome,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        uriHandler.openUri(DeeplinkRoute.OpenLinkDirectly(url).toUri())
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -772,11 +778,9 @@ internal fun MangaReaderContent(
                     exit = fadeOut(),
                 ) {
                     val bubblePage = (scrubPreviewPage ?: state.currentPageIndex).coerceIn(0, (state.pages.size - 1).coerceAtLeast(0))
-                    Surface(
+                    Glassify(
+                        hazeState = overlayHazeState,
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        tonalElevation = 6.dp,
                         shadowElevation = 6.dp,
                         modifier = Modifier.testTag("manga_reader_page_slider_bubble"),
                     ) {
@@ -789,9 +793,10 @@ internal fun MangaReaderContent(
                     }
                 }
 
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = BottomSheetDefaults.ContainerColor,
+                Glassify(
+                    hazeState = overlayHazeState,
+                    shape = RoundedCornerShape(28.dp),
+                    shadowElevation = 5.dp,
                 ) {
                     val isRtl = state.direction == MangaReadingDirection.Rtl
                     val prevUnlocked = state.previousBoundary as? ChapterBoundary.Unlocked
@@ -803,46 +808,51 @@ internal fun MangaReaderContent(
                     val rightChapterLabel =
                         stringResource(if (isRtl) R.string.manga_reader_previous_chapter else R.string.manga_reader_next_chapter)
 
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    CompositionLocalProvider(
+                        LocalSurfaceHazeState provides overlayHazeState,
+                        LocalInsideGlassButtonGroup provides true,
                     ) {
-                        IconButton(
-                            onClick = { leftChapterTarget?.let(state::openAdjacentChapter) },
-                            enabled = leftChapterTarget != null,
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            FAIcon(
-                                imageVector = FontAwesomeIcons.Solid.BackwardStep,
-                                contentDescription = leftChapterLabel,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
+                            PlatformIconButton(
+                                onClick = { leftChapterTarget?.let(state::openAdjacentChapter) },
+                                enabled = leftChapterTarget != null,
+                            ) {
+                                FAIcon(
+                                    imageVector = FontAwesomeIcons.Solid.BackwardStep,
+                                    contentDescription = leftChapterLabel,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
 
-                        key(state.activeChapterId) {
-                            AndroidMangaPageSlider(
-                                activeChapterId = state.activeChapterId,
-                                pageCount = state.pages.size,
-                                currentPageIndex = state.currentPageIndex,
-                                isRtl = isRtl,
-                                onPageSelected = state::goToPage,
-                                modifier = Modifier.weight(1f),
-                                onScrubPageChanged = { scrubPreviewPage = it },
-                            )
-                        }
+                            key(state.activeChapterId) {
+                                AndroidMangaPageSlider(
+                                    activeChapterId = state.activeChapterId,
+                                    pageCount = state.pages.size,
+                                    currentPageIndex = state.currentPageIndex,
+                                    isRtl = isRtl,
+                                    onPageSelected = state::goToPage,
+                                    modifier = Modifier.weight(1f),
+                                    onScrubPageChanged = { scrubPreviewPage = it },
+                                )
+                            }
 
-                        IconButton(
-                            onClick = { rightChapterTarget?.let(state::openAdjacentChapter) },
-                            enabled = rightChapterTarget != null,
-                        ) {
-                            FAIcon(
-                                imageVector = FontAwesomeIcons.Solid.ForwardStep,
-                                contentDescription = rightChapterLabel,
-                                modifier = Modifier.size(16.dp),
-                            )
+                            PlatformIconButton(
+                                onClick = { rightChapterTarget?.let(state::openAdjacentChapter) },
+                                enabled = rightChapterTarget != null,
+                            ) {
+                                FAIcon(
+                                    imageVector = FontAwesomeIcons.Solid.ForwardStep,
+                                    contentDescription = rightChapterLabel,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                         }
                     }
                 }

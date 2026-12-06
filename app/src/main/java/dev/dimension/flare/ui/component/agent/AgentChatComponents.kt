@@ -38,14 +38,11 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
@@ -87,6 +84,9 @@ import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.LocalBottomBarHeight
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.ProxyMarkdown
+import dev.dimension.flare.ui.component.platform.PlatformButton
+import dev.dimension.flare.ui.component.platform.PlatformIconButton
+import dev.dimension.flare.ui.component.platform.PlatformOutlinedButton
 import dev.dimension.flare.ui.component.status.CommonStatusComponent
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.component.status.LocalStatusBackgroundColor
@@ -664,7 +664,7 @@ internal fun AgentChatInput(
             sendIfEnabled()
         },
         trailingIcon = {
-            IconButton(
+            PlatformIconButton(
                 onClick = { sendIfEnabled() },
                 enabled = canSend,
             ) {
@@ -755,7 +755,7 @@ private fun AgentRequestActionButtons(
     ) {
         actionOptions.forEach { option ->
             if (option.buttonType == AgentInputRequestOptionButtonType.Primary) {
-                Button(
+                PlatformButton(
                     onClick = { onOptionSelected(option) },
                     enabled = enabled,
                     modifier = Modifier.weight(1f),
@@ -765,7 +765,7 @@ private fun AgentRequestActionButtons(
                     )
                 }
             } else {
-                OutlinedButton(
+                PlatformOutlinedButton(
                     onClick = { onOptionSelected(option) },
                     enabled = enabled,
                     modifier = Modifier.weight(1f),

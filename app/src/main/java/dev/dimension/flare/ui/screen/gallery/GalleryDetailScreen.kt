@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SecondaryTabRow
@@ -61,6 +60,8 @@ import compose.icons.fontawesomeicons.solid.CaretUp
 import compose.icons.fontawesomeicons.solid.EllipsisVertical
 import compose.icons.fontawesomeicons.solid.Images
 import compose.icons.fontawesomeicons.solid.ShareNodes
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import dev.dimension.flare.R
 import dev.dimension.flare.common.PagingState
 import dev.dimension.flare.common.onEmpty
@@ -82,7 +83,10 @@ import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GalleryMedia
 import dev.dimension.flare.ui.component.GalleryTranslationButton
+import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalPostLineSpacing
+import dev.dimension.flare.ui.component.LocalSurfaceHazeState
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.RichText
@@ -394,6 +398,7 @@ private fun BigScreenGalleryContent(
     scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
 ) {
     val images = detail.images
+    val galleryHazeState = rememberHazeState()
     Row(Modifier.fillMaxSize()) {
         Box(
             modifier =
@@ -402,58 +407,67 @@ private fun BigScreenGalleryContent(
                     .fillMaxHeight()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
         ) {
-            if (detail.orientation == GalleryOrientation.Vertical) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement =
-                        if (images.size == 1) {
-                            Arrangement.Center
-                        } else {
-                            Arrangement.Top
-                        },
-                ) {
-                    items(images) { image ->
-                        GalleryImage(
-                            image = image,
-                            onClick = {
-                                navigate(detail.galleryMediaRoute(image))
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .hazeSource(galleryHazeState),
+            ) {
+                if (detail.orientation == GalleryOrientation.Vertical) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement =
+                            if (images.size == 1) {
+                                Arrangement.Center
+                            } else {
+                                Arrangement.Top
                             },
-                        )
+                    ) {
+                        items(images) { image ->
+                            GalleryImage(
+                                image = image,
+                                onClick = {
+                                    navigate(detail.galleryMediaRoute(image))
+                                },
+                            )
+                        }
                     }
-                }
-            } else {
-                val pagerState =
-                    rememberPagerState(
-                        pageCount = { images.size },
-                    )
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                ) { index ->
-                    val image = images[index]
-                    Box(Modifier.fillMaxSize()) {
-                        GalleryMedia(
-                            media = image,
-                            contentScale = ContentScale.Fit,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .clickable {
-                                        navigate(detail.galleryMediaRoute(image))
-                                    },
+                } else {
+                    val pagerState =
+                        rememberPagerState(
+                            pageCount = { images.size },
                         )
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                    ) { index ->
+                        val image = images[index]
+                        Box(Modifier.fillMaxSize()) {
+                            GalleryMedia(
+                                media = image,
+                                contentScale = ContentScale.Fit,
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .clickable {
+                                            navigate(detail.galleryMediaRoute(image))
+                                        },
+                            )
+                        }
                     }
                 }
             }
-            GalleryTopAppBar(
-                isBigScreen = true,
-                detailState = UiState.Success(detail),
-                navigate = navigate,
-                onBack = onBack,
-                onShare = onShare,
-                onExpand = {},
-                scrollBehavior = scrollBehavior,
-            )
+            CompositionLocalProvider(LocalSurfaceHazeState provides galleryHazeState) {
+                GalleryTopAppBar(
+                    isBigScreen = true,
+                    detailState = UiState.Success(detail),
+                    navigate = navigate,
+                    onBack = onBack,
+                    onShare = onShare,
+                    onExpand = {},
+                    scrollBehavior = scrollBehavior,
+                )
+            }
         }
         GallerySideBar(
             detail = detail,
@@ -977,44 +991,43 @@ private fun GalleryTopAppBar(
             BackButton(onBack = onBack)
         },
         actions = {
-            if (!isBigScreen) {
-                detailState.onSuccess { GalleryTranslationButton(it) }
-            }
-            val detailLoaded = detailState is UiState.Success
-            IconButton(
-                enabled = detailLoaded,
-                onClick = onShare,
+            GlassButtonGroup(
+                modifier = Modifier.padding(end = 8.dp),
             ) {
-                FAIcon(
-                    imageVector = FontAwesomeIcons.Solid.ShareNodes,
-                    contentDescription = stringResource(R.string.gallery_detail_share_content_description),
-                )
-            }
-            if (isBigScreen) {
-                IconButton(onClick = {}) {
-                    FAIcon(
-                        imageVector = FontAwesomeIcons.Solid.EllipsisVertical,
-                        contentDescription = stringResource(R.string.more),
-                    )
+                if (!isBigScreen) {
+                    detailState.onSuccess { GalleryTranslationButton(it) }
                 }
-            } else {
-                IconButton(
+                val detailLoaded = detailState is UiState.Success
+                GlassIconButton(
                     enabled = detailLoaded,
-                    onClick = onExpand,
+                    onClick = onShare,
                 ) {
                     FAIcon(
-                        imageVector = FontAwesomeIcons.Solid.CaretUp,
-                        contentDescription = stringResource(R.string.gallery_detail_expand_content_description),
+                        imageVector = FontAwesomeIcons.Solid.ShareNodes,
+                        contentDescription = stringResource(R.string.gallery_detail_share_content_description),
                     )
+                }
+                if (isBigScreen) {
+                    GlassIconButton(onClick = {}) {
+                        FAIcon(
+                            imageVector = FontAwesomeIcons.Solid.EllipsisVertical,
+                            contentDescription = stringResource(R.string.more),
+                        )
+                    }
+                } else {
+                    GlassIconButton(
+                        enabled = detailLoaded,
+                        onClick = onExpand,
+                    ) {
+                        FAIcon(
+                            imageVector = FontAwesomeIcons.Solid.CaretUp,
+                            contentDescription = stringResource(R.string.gallery_detail_expand_content_description),
+                        )
+                    }
                 }
             }
         },
-        colors =
-            if (isBigScreen) {
-                transparentTopAppBarColors()
-            } else {
-                compactTopAppBarColors()
-            },
+        colors = transparentTopAppBarColors(),
         scrollBehavior = scrollBehavior,
     )
 }
@@ -1123,18 +1136,8 @@ private fun transparentTopAppBarColors() =
     TopAppBarDefaults.topAppBarColors(
         containerColor = Color.Transparent,
         scrolledContainerColor = Color.Transparent,
-        navigationIconContentColor = MaterialTheme.colorScheme.primary,
-        actionIconContentColor = MaterialTheme.colorScheme.primary,
-    )
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun compactTopAppBarColors() =
-    TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.background,
-        scrolledContainerColor = MaterialTheme.colorScheme.background,
-        navigationIconContentColor = MaterialTheme.colorScheme.primary,
-        actionIconContentColor = MaterialTheme.colorScheme.primary,
+        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
     )
 
 @Composable

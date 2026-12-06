@@ -33,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SecondaryScrollableTabRow
@@ -55,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -82,6 +82,8 @@ import dev.dimension.flare.ui.component.ErrorContent
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.PillTab
 import dev.dimension.flare.ui.component.ProfileHeader
@@ -350,27 +352,31 @@ internal fun ProfileScreen(
                 }
             }
             Box {
-                if (!isSplit) {
+                if (!isSplit && titleAlpha > 0f) {
                     Column(
                         modifier =
                             Modifier
                                 .graphicsLayer {
                                     alpha = titleAlpha
-                                },
+                                }.background(
+                                    Brush.verticalGradient(
+                                        0f to MaterialTheme.colorScheme.background.copy(alpha = 0.76f),
+                                        0.68f to MaterialTheme.colorScheme.background.copy(alpha = 0.34f),
+                                        1f to Color.Transparent,
+                                    ),
+                                ),
                     ) {
                         Spacer(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .windowInsetsTopHeight(WindowInsets.statusBars)
-                                    .background(MaterialTheme.colorScheme.background),
+                                    .windowInsetsTopHeight(WindowInsets.statusBars),
                         )
                         Spacer(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(64.dp)
-                                    .background(MaterialTheme.colorScheme.background),
+                                    .height(64.dp),
                         )
                     }
                 }
@@ -400,16 +406,10 @@ internal fun ProfileScreen(
                         }
                     },
                     actions = {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .background(
-                                        MaterialTheme.colorScheme.background,
-                                        MaterialTheme.shapes.medium,
-                                    ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (!isSplit) {
+                        if (!isSplit) {
+                            GlassButtonGroup(
+                                modifier = Modifier.padding(end = 8.dp),
+                            ) {
                                 ProfileInsightAction(
                                     profileState = state.state,
                                     onClick = onProfileInsightClick,
@@ -420,7 +420,7 @@ internal fun ProfileScreen(
                                 )
                                 ProfileMenu(
                                     profileState = state.state,
-                                    modifier = Modifier.padding(8.dp),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
                                 )
                             }
                         }
@@ -787,7 +787,7 @@ private fun ProfileInsightAction(
         return
     }
     profileState.userState.onSuccess { profile ->
-        IconButton(
+        GlassIconButton(
             onClick = {
                 onClick(profile.key)
             },
@@ -808,7 +808,7 @@ private fun ProfileShareAction(
     modifier: Modifier = Modifier,
 ) {
     profileState.userState.onSuccess { profile ->
-        IconButton(
+        GlassIconButton(
             onClick = {
                 onClick(profile.key)
             },

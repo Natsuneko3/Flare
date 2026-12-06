@@ -3,6 +3,7 @@ package dev.dimension.flare.ui.component.status
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,6 +12,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -29,7 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -72,6 +80,13 @@ public fun StatusActionButton(
     iconWidth: Dp = minOf(iconSize, StatusComponentDefaults.actionIconSlotWidth),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressed = enabled && isPressed
+    val pressProgress by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.56f, stiffness = 460f),
+        label = "StatusAction liquid press",
+    )
     val appearanceSettings = LocalTimelineAppearance.current
     val iconSlotWidth = maxOf(StatusComponentDefaults.actionIconSlotWidth, iconWidth)
     val displayNumber = number.visibleActionNumber(appearanceSettings.showNumbers)
@@ -153,7 +168,39 @@ public fun StatusActionButton(
         modifier =
             modifier
                 .then(accessibilityModifier)
-                .alpha(if (enabled) 1f else 0.4f)
+                .graphicsLayer {
+                    val scale = 1f + 0.045f * pressProgress
+                    scaleX = scale
+                    scaleY = scale
+                }.drawBehind {
+                    if (pressProgress > 0.005f) {
+                        val radius = size.height / 2f
+                        val cornerRadius = CornerRadius(radius, radius)
+                        drawRoundRect(
+                            brush =
+                                Brush.radialGradient(
+                                    0f to Color.White.copy(alpha = 0.22f * pressProgress),
+                                    0.65f to color.copy(alpha = 0.14f * pressProgress),
+                                    1f to Color.Transparent,
+                                    center = center,
+                                    radius = (size.maxDimension * 0.9f).coerceAtLeast(1f),
+                                ),
+                            cornerRadius = cornerRadius,
+                        )
+                        drawRoundRect(
+                            brush =
+                                Brush.linearGradient(
+                                    0f to Color.White.copy(alpha = 0.52f * pressProgress),
+                                    0.5f to Color.White.copy(alpha = 0.05f * pressProgress),
+                                    1f to color.copy(alpha = 0.24f * pressProgress),
+                                    start = Offset.Zero,
+                                    end = Offset(size.width, size.height),
+                                ),
+                            cornerRadius = cornerRadius,
+                            style = Stroke(width = 0.75.dp.toPx()),
+                        )
+                    }
+                }.alpha(if (enabled) 1f else 0.4f)
                 .padding(StatusComponentDefaults.actionButtonPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(StatusComponentDefaults.actionLabelSpacing),

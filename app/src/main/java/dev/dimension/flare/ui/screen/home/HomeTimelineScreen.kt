@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,14 +41,12 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -65,6 +64,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -101,6 +101,7 @@ import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GlassButton
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
@@ -110,6 +111,7 @@ import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.adaptive.LocalAdaptiveSplitEnabled
 import dev.dimension.flare.ui.component.platform.LocalWindowSizeClass
 import dev.dimension.flare.ui.component.platform.PlatformButton
+import dev.dimension.flare.ui.component.platform.PlatformTextButton
 import dev.dimension.flare.ui.component.platform.WindowSizeClass
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.component.platform.isCompatScreen
@@ -305,145 +307,166 @@ internal fun HomeTimelineScreen(
                         }
                     }
                 }
-                FlareTopAppBar(
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = color,
-                            scrolledContainerColor = color,
-                            actionIconContentColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    title = {
-                        pagerStateResult.onSuccess { pagerState ->
-                            state.tabState.onSuccess { tabs ->
-                                if (tabs.any()) {
-                                    if (isCompatScreen() && tabs.size > MAX_SCROLLABLE_HOME_TABS) {
-                                        HomeTabDropdown(
-                                            tabs = tabs,
-                                            selectedTabIndex =
-                                                minOf(
-                                                    pagerState.currentPage,
-                                                    tabs.lastIndex,
-                                                ),
-                                            onTabSelected = { index ->
-                                                scope.launch {
-                                                    pagerState.scrollToPage(index)
-                                                }
-                                            },
-                                        )
-                                    } else {
-                                        SecondaryScrollableTabRow(
-                                            containerColor = Color.Transparent,
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth(),
-                                            selectedTabIndex =
-                                                minOf(
-                                                    pagerState.currentPage,
-                                                    tabs.lastIndex,
-                                                ),
-                                            edgePadding = 0.dp,
-                                            divider = { },
-                                            indicator = {
-                                                TabRowDefaults.SecondaryIndicator(
-                                                    Modifier.tabIndicatorOffset(
-                                                        minOf(
-                                                            pagerState.currentPage,
-                                                            tabs.lastIndex,
-                                                        ),
-                                                        matchContentSize = false,
+                Box {
+                    Box(
+                        modifier =
+                            Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to color.copy(alpha = 0.80f),
+                                        0.72f to color.copy(alpha = 0.42f),
+                                        1f to Color.Transparent,
+                                    ),
+                                ),
+                    )
+                    FlareTopAppBar(
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = Color.Transparent,
+                                scrolledContainerColor = Color.Transparent,
+                                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        title = {
+                            pagerStateResult.onSuccess { pagerState ->
+                                state.tabState.onSuccess { tabs ->
+                                    if (tabs.any()) {
+                                        if (isCompatScreen() && tabs.size > MAX_SCROLLABLE_HOME_TABS) {
+                                            HomeTabDropdown(
+                                                tabs = tabs,
+                                                selectedTabIndex =
+                                                    minOf(
+                                                        pagerState.currentPage,
+                                                        tabs.lastIndex,
                                                     ),
-                                                )
-                                            },
-                                            minTabWidth = 48.dp,
-                                        ) {
-                                            tabs.forEachIndexed { index, tab ->
-                                                LeadingIconTab(
-                                                    modifier = Modifier,
-                                                    selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    unselectedContentColor = LocalContentColor.current,
-                                                    selected = index == pagerState.currentPage,
-                                                    onClick = {
-                                                        scope.launch {
-                                                            pagerState.scrollToPage(index)
-                                                        }
-                                                    },
-                                                    text = {
-                                                        FlareText(
-                                                            tab.title,
-                                                        )
-                                                    },
-                                                    icon = {
-                                                        TabIcon(tab)
-                                                    },
-                                                )
+                                                onTabSelected = { index ->
+                                                    scope.launch {
+                                                        pagerState.scrollToPage(index)
+                                                    }
+                                                },
+                                            )
+                                        } else {
+                                            SecondaryScrollableTabRow(
+                                                containerColor = Color.Transparent,
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth(),
+                                                selectedTabIndex =
+                                                    minOf(
+                                                        pagerState.currentPage,
+                                                        tabs.lastIndex,
+                                                    ),
+                                                edgePadding = 0.dp,
+                                                divider = { },
+                                                indicator = {
+                                                    TabRowDefaults.SecondaryIndicator(
+                                                        Modifier.tabIndicatorOffset(
+                                                            minOf(
+                                                                pagerState.currentPage,
+                                                                tabs.lastIndex,
+                                                            ),
+                                                            matchContentSize = false,
+                                                        ),
+                                                    )
+                                                },
+                                                minTabWidth = 48.dp,
+                                            ) {
+                                                tabs.forEachIndexed { index, tab ->
+                                                    LeadingIconTab(
+                                                        modifier = Modifier,
+                                                        selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                        unselectedContentColor = LocalContentColor.current,
+                                                        selected = index == pagerState.currentPage,
+                                                        onClick = {
+                                                            scope.launch {
+                                                                pagerState.scrollToPage(index)
+                                                            }
+                                                        },
+                                                        text = {
+                                                            FlareText(
+                                                                tab.title,
+                                                            )
+                                                        },
+                                                        icon = {
+                                                            TabIcon(tab)
+                                                        },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
-                    },
-                    scrollBehavior = topAppBarScrollBehavior,
-                    navigationIcon = {
-                        if (LocalBottomBarShowing.current) {
-                            state.user
-                                .onSuccess {
-                                    IconButton(
-                                        onClick = {
-                                            toQuickMenu.invoke()
-                                        },
-                                    ) {
-                                        AvatarComponent(
-                                            it.avatar,
-                                            size = 24.dp,
-                                            contentDescription = stringResource(R.string.open_navigation_menu),
-                                        )
+                        },
+                        scrollBehavior = topAppBarScrollBehavior,
+                        navigationIcon = {
+                            if (LocalBottomBarShowing.current) {
+                                state.user
+                                    .onSuccess {
+                                        GlassIconButton(
+                                            onClick = {
+                                                toQuickMenu.invoke()
+                                            },
+                                            modifier = Modifier.padding(start = 8.dp),
+                                        ) {
+                                            AvatarComponent(
+                                                it.avatar,
+                                                size = 24.dp,
+                                                contentDescription = stringResource(R.string.open_navigation_menu),
+                                            )
+                                        }
+                                    }.onError {
+                                        GlassIconButton(
+                                            onClick = {
+                                                toQuickMenu.invoke()
+                                            },
+                                            modifier = Modifier.padding(start = 8.dp),
+                                        ) {
+                                            FAIcon(
+                                                imageVector = FontAwesomeIcons.Solid.Bars,
+                                                contentDescription = stringResource(R.string.open_navigation_menu),
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }.onLoading {
+                                        GlassIconButton(
+                                            onClick = {
+                                                toQuickMenu.invoke()
+                                            },
+                                            modifier = Modifier.padding(start = 8.dp),
+                                        ) {
+                                            FAIcon(
+                                                imageVector = FontAwesomeIcons.Solid.Bars,
+                                                contentDescription = stringResource(R.string.open_navigation_menu),
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
                                     }
-                                }.onError {
-                                    IconButton(
-                                        onClick = {
-                                            toQuickMenu.invoke()
-                                        },
-                                    ) {
-                                        FAIcon(
-                                            imageVector = FontAwesomeIcons.Solid.Bars,
-                                            contentDescription = stringResource(R.string.open_navigation_menu),
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    }
-                                }.onLoading {
-                                    IconButton(
-                                        onClick = {
-                                            toQuickMenu.invoke()
-                                        },
-                                    ) {
-                                        FAIcon(
-                                            imageVector = FontAwesomeIcons.Solid.Bars,
-                                            contentDescription = stringResource(R.string.open_navigation_menu),
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    }
-                                }
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = {
-                                toTabSettings.invoke()
-                            },
-                        ) {
-                            FAIcon(
-                                imageVector = FontAwesomeIcons.Solid.Sliders,
-                                contentDescription = stringResource(R.string.edit_tab_title),
-                            )
-                        }
-                        if (state.isLoggedIn.takeSuccess() == false) {
-                            TextButton(onClick = toLogin) {
-                                Text(text = stringResource(id = R.string.login_button))
                             }
-                        }
-                    },
-                )
+                        },
+                        actions = {
+                            GlassIconButton(
+                                onClick = {
+                                    toTabSettings.invoke()
+                                },
+                                modifier = Modifier.padding(end = 8.dp),
+                            ) {
+                                FAIcon(
+                                    imageVector = FontAwesomeIcons.Solid.Sliders,
+                                    contentDescription = stringResource(R.string.edit_tab_title),
+                                )
+                            }
+                            if (state.isLoggedIn.takeSuccess() == false) {
+                                PlatformButton(
+                                    onClick = toLogin,
+                                    modifier = Modifier.padding(end = 8.dp),
+                                ) {
+                                    Text(text = stringResource(id = R.string.login_button))
+                                }
+                            }
+                        },
+                    )
+                }
             },
             modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
         ) { contentPadding ->
@@ -509,7 +532,7 @@ private fun HomeTabsEmpty(
             text = stringResource(R.string.empty_home_tabs),
             icon = FontAwesomeIcons.Solid.TableList,
         )
-        TextButton(onClick = onAddTab) { Text(stringResource(R.string.tab_settings_add)) }
+        PlatformTextButton(onClick = onAddTab) { Text(stringResource(R.string.tab_settings_add)) }
     }
 }
 

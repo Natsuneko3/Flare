@@ -20,12 +20,12 @@ import androidx.compose.ui.platform.LocalContext
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 
-private data class GlassPreferences(
+internal data class GlassPreferences(
     val reduceMotion: Boolean,
     val opaque: Boolean,
 )
 
-private val LocalGlassPreferences = staticCompositionLocalOf { GlassPreferences(false, false) }
+internal val LocalGlassPreferences = staticCompositionLocalOf { GlassPreferences(false, false) }
 
 // Some Android vendors expose Reduce transparency and blur under this setting.
 private const val REDUCE_TRANSPARENCY = "accessibility_reduce_transparency"
@@ -86,6 +86,12 @@ public fun ProvideGlassAccessibility(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalGlassPreferences provides preferences, content = content)
 }
 
+internal fun resolveGlassOpaqueFallback(
+    systemOpaque: Boolean,
+    reduceTransparency: Boolean,
+    increaseContrast: Boolean,
+): Boolean = systemOpaque || reduceTransparency || increaseContrast
+
 @Composable
 internal fun glassReducesMotion(): Boolean =
     LocalGlassPreferences.current.reduceMotion || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())
@@ -94,8 +100,9 @@ internal fun glassReducesMotion(): Boolean =
 @Composable
 internal fun glassNeedsOpaqueSurface(): Boolean {
     val accessibility = LocalGlassAccessibilitySettings.current
-    return LocalGlassPreferences.current.opaque ||
-        accessibility.reduceTransparency ||
-        accessibility.increaseContrast ||
-        glassReducesMotion()
+    return resolveGlassOpaqueFallback(
+        systemOpaque = LocalGlassPreferences.current.opaque,
+        reduceTransparency = accessibility.reduceTransparency,
+        increaseContrast = accessibility.increaseContrast,
+    )
 }

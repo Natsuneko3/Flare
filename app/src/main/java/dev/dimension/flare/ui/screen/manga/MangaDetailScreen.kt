@@ -35,9 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
@@ -107,6 +105,9 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.GlassBackdropSection
+import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.RefreshContainer
@@ -117,6 +118,7 @@ import dev.dimension.flare.ui.component.manga.MangaActionsMenu
 import dev.dimension.flare.ui.component.manga.MangaTagGroupsSection
 import dev.dimension.flare.ui.component.placeholder
 import dev.dimension.flare.ui.component.platform.PlatformButton
+import dev.dimension.flare.ui.component.platform.PlatformIconButton
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.component.resolveText
 import dev.dimension.flare.ui.component.status.AdaptiveCard
@@ -331,29 +333,34 @@ internal fun MangaDetailContent(
                         }
                     }
                 }
-                val showHeroIconPills = !isWideScreen && hasLoadedDetail
-
                 Box {
-                    Column(
-                        modifier =
-                            Modifier.graphicsLayer {
-                                alpha = titleAlpha
-                            },
-                    ) {
-                        Spacer(
+                    if (titleAlpha > 0f) {
+                        Column(
                             modifier =
                                 Modifier
-                                    .fillMaxWidth()
-                                    .windowInsetsTopHeight(WindowInsets.statusBars)
-                                    .background(MaterialTheme.colorScheme.background),
-                        )
-                        Spacer(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(64.dp)
-                                    .background(MaterialTheme.colorScheme.background),
-                        )
+                                    .graphicsLayer {
+                                        alpha = titleAlpha
+                                    }.background(
+                                        Brush.verticalGradient(
+                                            0f to MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
+                                            0.68f to MaterialTheme.colorScheme.background.copy(alpha = 0.36f),
+                                            1f to Color.Transparent,
+                                        ),
+                                    ),
+                        ) {
+                            Spacer(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsTopHeight(WindowInsets.statusBars),
+                            )
+                            Spacer(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(64.dp),
+                            )
+                        }
                     }
                     FlareTopAppBar(
                         title = {
@@ -371,59 +378,46 @@ internal fun MangaDetailContent(
                             BackButton(onBack = onBack)
                         },
                         actions = {
-                            Box(modifier = Modifier.padding(end = 8.dp)) {
-                                if (showHeroIconPills) {
-                                    Spacer(
-                                        modifier =
-                                            Modifier
-                                                .matchParentSize()
-                                                .graphicsLayer {
-                                                    alpha = 0.72f * (1f - titleAlpha)
-                                                }.background(
-                                                    color = MaterialTheme.colorScheme.surface,
-                                                    shape = CircleShape,
-                                                ),
+                            GlassButtonGroup(
+                                modifier = Modifier.padding(end = 8.dp),
+                            ) {
+                                state.translation?.let { translation ->
+                                    TranslationButton(
+                                        showTranslation = translation.showTranslation,
+                                        onClick = translation::toggleTranslation,
                                     )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    state.translation?.let { translation ->
-                                        TranslationButton(
-                                            showTranslation = translation.showTranslation,
-                                            onClick = translation::toggleTranslation,
-                                        )
-                                    }
-                                    IconButton(
-                                        enabled = shareUrl != null,
-                                        onClick = {
-                                            shareUrl?.let { url ->
-                                                uriHandler.openUri(DeeplinkRoute.OpenLinkDirectly(url).toUri())
-                                            }
-                                        },
-                                    ) {
-                                        FAIcon(
-                                            imageVector = FontAwesomeIcons.Brands.Chrome,
-                                            contentDescription = stringResource(R.string.manga_open_in_browser),
-                                        )
-                                    }
-                                    IconButton(
-                                        enabled = loadedDetail != null && shareUrl != null,
-                                        onClick = {
-                                            if (loadedDetail != null && shareUrl != null) {
-                                                navigate(
-                                                    Route.Status.ShareSheet(
-                                                        statusKey = loadedDetail.mangaKey,
-                                                        accountType = loadedDetail.accountType,
-                                                        shareUrl = shareUrl,
-                                                    ),
-                                                )
-                                            }
-                                        },
-                                    ) {
-                                        FAIcon(
-                                            imageVector = FontAwesomeIcons.Solid.ShareNodes,
-                                            contentDescription = stringResource(R.string.gallery_detail_share_content_description),
-                                        )
-                                    }
+                                GlassIconButton(
+                                    enabled = shareUrl != null,
+                                    onClick = {
+                                        shareUrl?.let { url ->
+                                            uriHandler.openUri(DeeplinkRoute.OpenLinkDirectly(url).toUri())
+                                        }
+                                    },
+                                ) {
+                                    FAIcon(
+                                        imageVector = FontAwesomeIcons.Brands.Chrome,
+                                        contentDescription = stringResource(R.string.manga_open_in_browser),
+                                    )
+                                }
+                                GlassIconButton(
+                                    enabled = loadedDetail != null && shareUrl != null,
+                                    onClick = {
+                                        if (loadedDetail != null && shareUrl != null) {
+                                            navigate(
+                                                Route.Status.ShareSheet(
+                                                    statusKey = loadedDetail.mangaKey,
+                                                    accountType = loadedDetail.accountType,
+                                                    shareUrl = shareUrl,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                ) {
+                                    FAIcon(
+                                        imageVector = FontAwesomeIcons.Solid.ShareNodes,
+                                        contentDescription = stringResource(R.string.gallery_detail_share_content_description),
+                                    )
                                 }
                             }
                         },
@@ -931,50 +925,53 @@ private fun MangaAndroidHeroHeader(
     val backgroundColor = MaterialTheme.colorScheme.background
     val fallbackContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier =
-                Modifier
-                    .matchParentSize()
-                    .clipToBounds(),
-        ) {
-            val cover = detail.cover
-            if (cover != null) {
-                NetworkImage(
-                    model = cover,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .blur(28.dp),
-                )
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.0f to backgroundColor.copy(alpha = 0.32f),
-                                    0.55f to backgroundColor.copy(alpha = 0.76f),
-                                    1.0f to backgroundColor,
+    GlassBackdropSection(
+        modifier = Modifier.fillMaxWidth(),
+        backdrop = {
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .clipToBounds(),
+            ) {
+                val cover = detail.cover
+                if (cover != null) {
+                    NetworkImage(
+                        model = cover,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .blur(28.dp),
+                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.0f to backgroundColor.copy(alpha = 0.24f),
+                                        0.55f to backgroundColor.copy(alpha = 0.68f),
+                                        1.0f to backgroundColor,
+                                    ),
                                 ),
-                            ),
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(fallbackContainerColor, backgroundColor),
+                    )
+                } else {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(fallbackContainerColor, backgroundColor),
+                                    ),
                                 ),
-                            ),
-                )
+                    )
+                }
             }
-        }
-
+        },
+    ) {
         Column(
             modifier =
                 Modifier
@@ -1109,32 +1106,34 @@ private fun MangaAndroidHeroHeader(
                                 ),
                             )
                         },
+                        icon = {
+                            FAIcon(
+                                imageVector = FontAwesomeIcons.Solid.BookOpen,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        },
+                        text = {
+                            Text(
+                                text =
+                                    when {
+                                        target.isContinue -> stringResource(R.string.manga_detail_continue_chapter, target.chapterTitle)
+                                        target.isSingleChapterWork -> stringResource(R.string.manga_detail_read)
+                                        else -> stringResource(R.string.manga_detail_start_chapter, target.chapterTitle)
+                                    },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         modifier =
                             Modifier
                                 .weight(1f)
                                 .testTag("manga_primary_read_cta"),
-                    ) {
-                        FAIcon(
-                            imageVector = FontAwesomeIcons.Solid.BookOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text =
-                                when {
-                                    target.isContinue -> stringResource(R.string.manga_detail_continue_chapter, target.chapterTitle)
-                                    target.isSingleChapterWork -> stringResource(R.string.manga_detail_read)
-                                    else -> stringResource(R.string.manga_detail_start_chapter, target.chapterTitle)
-                                },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    )
                 } ?: Spacer(Modifier.weight(1f))
 
                 if (detail.actions.isEmpty() && (detail.bookmarkAction != ClickEvent.Noop || detail.isBookmarked)) {
-                    FilledTonalIconButton(
+                    GlassIconButton(
                         onClick = {
                             detail.onBookmark.invoke(ClickContext(uriHandler::openUri))
                         },
@@ -1160,7 +1159,7 @@ private fun MangaAndroidHeroHeader(
                                 if (detail.isBookmarked) {
                                     MaterialTheme.colorScheme.error
                                 } else {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                    MaterialTheme.colorScheme.onSurface
                                 },
                             modifier = Modifier.size(18.dp),
                         )
@@ -1470,7 +1469,7 @@ private fun MangaAndroidChapterRow(
                 }
 
                 Box {
-                    IconButton(
+                    PlatformIconButton(
                         onClick = { menuExpanded = true },
                         modifier = Modifier.testTag("manga_chapter_menu_${chapter.id}"),
                     ) {
