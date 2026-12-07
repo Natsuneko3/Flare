@@ -203,6 +203,14 @@ internal fun ComposeScreen(
         )
     }
     var showCloseConfirmDialog by remember { mutableStateOf(false) }
+    var dispatched by remember { mutableStateOf(false) }
+    var exitedAfterDispatch by remember { mutableStateOf(false) }
+    val dismissDispatchedPost: () -> Unit = {
+        if (!exitedAfterDispatch) {
+            exitedAfterDispatch = true
+            onBack()
+        }
+    }
     val photoPickerLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -228,8 +236,8 @@ internal fun ComposeScreen(
                 focusRequester.requestFocus()
             }
         }
-    BackHandler(state.hasTextContent) {
-        showCloseConfirmDialog = true
+    BackHandler(dispatched || state.hasTextContent) {
+        if (dispatched) dismissDispatchedPost() else showCloseConfirmDialog = true
     }
     Column(
         modifier =
@@ -263,10 +271,10 @@ internal fun ComposeScreen(
             navigationIcon = {
                 GlassIconButton(
                     onClick = {
-                        if (state.hasTextContent) {
-                            showCloseConfirmDialog = true
-                        } else {
-                            onBack()
+                        when {
+                            dispatched -> dismissDispatchedPost()
+                            state.hasTextContent -> showCloseConfirmDialog = true
+                            else -> onBack()
                         }
                     },
                     modifier = Modifier.padding(start = 8.dp),
@@ -278,7 +286,7 @@ internal fun ComposeScreen(
                 }
             },
             actions = {
-                if (onOpenDraftBox != null && state.state.showDraft) {
+                if (!dispatched && onOpenDraftBox != null && state.state.showDraft) {
                     PlatformTextButton(
                         onClick = onOpenDraftBox,
                     ) {
@@ -292,11 +300,17 @@ internal fun ComposeScreen(
                     errorLabel = stringResource(R.string.compose_notification_error),
                     onAction = {
                         kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
-                            state.send { dispatched -> continuation.resumeWith(Result.success(dispatched)) }
+                            state.send { accepted ->
+                                if (accepted && continuation.isActive) {
+                                    dispatched = true
+                                    showCloseConfirmDialog = false
+                                }
+                                continuation.resumeWith(Result.success(accepted))
+                            }
                         }
                     },
-                    onSuccess = onBack,
-                    enabled = state.canSend,
+                    onSuccess = dismissDispatchedPost,
+                    enabled = state.canSend && !dispatched,
                     modifier = Modifier.padding(end = 8.dp),
                     size = GlassSize.Sm,
                     icon = {
@@ -309,7 +323,7 @@ internal fun ComposeScreen(
                 )
             },
         )
-        if (showCloseConfirmDialog) {
+        if (showCloseConfirmDialog && !dispatched) {
             AlertDialog(
                 onDismissRequest = {
                     showCloseConfirmDialog = false
@@ -439,6 +453,7 @@ internal fun ComposeScreen(
                     ) {
                         TextField(
                             state = it.textFieldState,
+                            readOnly = dispatched,
                             keyboardOptions = composeKeyboardOptions,
                             modifier =
                                 Modifier
@@ -470,6 +485,7 @@ internal fun ComposeScreen(
             ) {
                 TextField(
                     state = state.textFieldState,
+                    readOnly = dispatched,
                     keyboardOptions = composeKeyboardOptions,
                     modifier =
                         Modifier
@@ -992,7 +1008,7 @@ internal fun ComposeScreen(
                                     ) {
                                         EmojiPicker(
                                             data = emojis.data,
-                                            onEmojiSelected = state::selectEmoji,
+                                            onEmojiSelected = { emoji -> if (!dispatched) state.selectEmoji(emoji) },
                                             accountType = emojis.accountType,
                                             modifier =
                                                 Modifier

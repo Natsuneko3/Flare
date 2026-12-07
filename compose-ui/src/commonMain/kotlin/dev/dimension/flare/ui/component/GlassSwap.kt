@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -28,7 +29,6 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
@@ -57,8 +57,18 @@ private class GlassEntrance(
     var elapsed by mutableFloatStateOf(initialTime)
 }
 
-private class GlassEntranceHistory {
+private class GlassEntranceHistory : RememberObserver {
     var rendered = false
+
+    override fun onRemembered() = Unit
+
+    override fun onForgotten() {
+        rendered = false
+    }
+
+    override fun onAbandoned() {
+        rendered = false
+    }
 }
 
 @Composable
@@ -107,7 +117,22 @@ public fun GlassSwap(
             Row(animated) {
                 graphemes.forEachIndexed { index, glyph ->
                     val progress = glassEntranceEasing.transform(((entrance.elapsed - index * 10f) / tempo.duration).coerceIn(0f, 1f))
-                    val color = style.color.takeUnless { it == Color.Unspecified } ?: Color.Black
+                    val color = style.color
+                    val brightness = 0.92f + 0.08f * progress
+                    val glyphStyle =
+                        if (color == Color.Unspecified) {
+                            style
+                        } else {
+                            style.copy(
+                                color =
+                                    color.copy(
+                                        red = color.red * brightness,
+                                        green = color.green * brightness,
+                                        blue =
+                                            color.blue * brightness,
+                                    ),
+                            )
+                        }
                     BasicText(
                         text = glyph,
                         modifier =
@@ -116,7 +141,7 @@ public fun GlassSwap(
                                     alpha = progress
                                     compositingStrategy = CompositingStrategy.ModulateAlpha
                                 }.then(if (blur) Modifier.glassEntranceBlur(10.dp * (1f - progress)) else Modifier),
-                        style = style.copy(color = lerp(Color.Black.copy(alpha = color.alpha), color, progress)),
+                        style = glyphStyle,
                         softWrap = false,
                     )
                 }

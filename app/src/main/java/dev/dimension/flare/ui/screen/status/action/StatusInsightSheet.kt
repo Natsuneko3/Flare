@@ -42,6 +42,7 @@ internal fun StatusInsightSheet(
         canSend = state.canSend,
         error = state.room.error,
         onRetry = state::retry,
+        retryAction = state::retryAndAwait,
         runningTrace = state.room.currentTrace?.label() ?: stringResource(id = R.string.status_insight_analyzing),
         inputPlaceholder = stringResource(id = R.string.status_insight_input_placeholder),
         sendContentDescription = stringResource(id = R.string.status_insight_send),

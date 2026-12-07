@@ -628,8 +628,7 @@ internal fun ProfileScreen(
                                         profileState = state.state,
                                         modifier =
                                             Modifier
-                                                .padding(8.dp)
-                                                .padding(top = 4.dp),
+                                                .padding(horizontal = 6.dp, vertical = 8.dp),
                                     )
                                 }
                             },

@@ -53,6 +53,7 @@ internal fun AgentChatScreen(
         canSend = state.canSend,
         error = state.room.error,
         onRetry = state::retry,
+        retryAction = state::retryAndAwait,
         runningTrace = runningTrace,
         inputPlaceholder = stringResource(id = R.string.agent_chat_input_placeholder),
         sendContentDescription = stringResource(id = R.string.agent_chat_send),

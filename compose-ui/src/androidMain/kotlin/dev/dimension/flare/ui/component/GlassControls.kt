@@ -209,9 +209,15 @@ public fun GlassButtonGroup(
     pull: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val motion = rememberGlassMotion(glassReducesMotion(), pull)
+    val reduced = glassReducesMotion()
+    val motion = rememberGlassMotion(reduced, pull)
     val colors = MaterialTheme.colorScheme
-    val background = if (color != Color.Unspecified) color else Color.White
+    val background =
+        when {
+            color != Color.Unspecified -> color
+            colors.surface.luminance() < 0.5f && material == GlassMaterial.Tinted -> Color(0xFF1C1E24)
+            else -> Color.White
+        }
     val foreground =
         if (material == GlassMaterial.Tinted) {
             resolveAccessibleForeground(contentColor, background, colors.onSurface)
@@ -228,6 +234,7 @@ public fun GlassButtonGroup(
                     LocalContentColor provides foreground,
                 ) {
                     Row(
+                        modifier = Modifier.graphicsLayer { applyGlassFrame(motion.frame, reduced) },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
@@ -303,7 +310,7 @@ public fun GlassButtonGroup(
                         enabled = true,
                         material = material,
                         color = if (material == GlassMaterial.Tinted) background else color,
-                        tint = tint ?: if (color == Color.Unspecified) null else color.alpha,
+                        tint = tint ?: color.takeIf { it != Color.Unspecified && it.alpha < 1f }?.alpha,
                         contentColor = foreground,
                         hazeState = hazeState,
                         elevation = elevation,

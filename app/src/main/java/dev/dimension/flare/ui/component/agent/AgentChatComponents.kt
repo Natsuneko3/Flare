@@ -61,8 +61,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import compose.icons.FontAwesomeIcons
@@ -84,8 +82,7 @@ import dev.dimension.flare.ui.common.itemsIndexed
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDividerDefaults
 import dev.dimension.flare.ui.component.FlareScaffold
-import dev.dimension.flare.ui.component.GlassActionButton
-import dev.dimension.flare.ui.component.GlassSize
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalBottomBarHeight
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.ProxyMarkdown
@@ -101,8 +98,6 @@ import dev.dimension.flare.ui.model.UiProfile
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import com.halilibo.richtext.ui.material3.RichText as ComposeRichText
 
 @Composable
@@ -120,6 +115,7 @@ internal fun AgentChatContent(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    retryAction: (suspend () -> Boolean)? = null,
     onInputRequestOptionSelected: (AgentInputRequest.Option) -> Unit = {},
     onPostClick: (UiTimelineV2.Post) -> Unit = {},
     onUserClick: (UiProfile) -> Unit = {},
@@ -132,6 +128,7 @@ internal fun AgentChatContent(
         canSend = canSend,
         error = error,
         onRetry = onRetry,
+        retryAction = retryAction,
         runningTrace = runningTrace,
         inputPlaceholder = inputPlaceholder,
         sendContentDescription = sendContentDescription,
@@ -172,6 +169,7 @@ internal fun AgentChatScaffold(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    retryAction: (suspend () -> Boolean)? = null,
     onInputRequestOptionSelected: (AgentInputRequest.Option) -> Unit = {},
     onPostClick: (UiTimelineV2.Post) -> Unit = {},
     onUserClick: (UiProfile) -> Unit = {},
@@ -240,6 +238,7 @@ internal fun AgentChatScaffold(
                             failure = error,
                             running = isRunning,
                             onRetry = onRetry,
+                            retryAction = retryAction,
                             modifier =
                                 Modifier
                                     .padding(horizontal = screenHorizontalPadding)
@@ -251,8 +250,6 @@ internal fun AgentChatScaffold(
                             placeholder = inputPlaceholder,
                             sendContentDescription = sendContentDescription,
                             onSend = onSend,
-                            running = isRunning,
-                            failure = error,
                             modifier =
                                 Modifier
                                     .padding(bottom = bottomBarHeight)
@@ -653,10 +650,7 @@ internal fun AgentChatInput(
     sendContentDescription: String,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
-    running: Boolean = false,
-    failure: AgentFailure? = null,
 ) {
-    val run = rememberAgentAction(running, failure, onSend)
     OutlinedTextField(
         state = state,
         modifier = modifier.fillMaxWidth(),
@@ -669,49 +663,18 @@ internal fun AgentChatInput(
             if (canSend) onSend()
         },
         trailingIcon = {
-            GlassActionButton(
-                label = sendContentDescription,
-                modifier = Modifier.semantics { contentDescription = sendContentDescription },
-                pendingLabel = stringResource(R.string.agent_chat_thinking),
-                successLabel = stringResource(R.string.agent_action_complete),
-                onAction = run,
+            GlassIconButton(
+                onClick = onSend,
                 enabled = canSend,
-                size = GlassSize.Sm,
-                resetAfterMillis = 1_200,
-                icon = {
-                    FAIcon(
-                        imageVector = FontAwesomeIcons.Solid.PaperPlane,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                    )
-                },
-            )
+            ) {
+                FAIcon(
+                    imageVector = FontAwesomeIcons.Solid.PaperPlane,
+                    contentDescription = sendContentDescription,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         },
     )
-}
-
-@Composable
-internal fun rememberAgentAction(
-    running: Boolean,
-    failure: AgentFailure?,
-    onAction: () -> Unit,
-): suspend () -> Boolean {
-    val result = rememberUpdatedState(running to failure)
-    val submit = rememberUpdatedState(onAction)
-    return {
-        val previous = result.value.second
-        submit.value()
-        val started =
-            withTimeoutOrNull(3_000) {
-                snapshotFlow { result.value }.first { (active, error) -> active || error != previous }
-            }
-        if (started?.first == true) {
-            val (_, error) = snapshotFlow { result.value }.first { (active, _) -> !active }
-            error == null
-        } else {
-            started != null && started.second == null
-        }
-    }
 }
 
 @Composable

@@ -18,7 +18,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -26,6 +25,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.compositeOver
@@ -43,9 +43,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -96,6 +94,7 @@ internal data class GlassNeighbor(
     val bridge: Float,
     val light: Offset,
     val intensity: Float,
+    val drawnOver: Boolean,
 )
 
 internal data class GlassScene(
@@ -117,6 +116,8 @@ internal data class LiquidGlassStyle(
     val member: GlassCohesionMember,
     val reduced: Boolean,
     val sampleBackdrop: Boolean,
+    val elevation: Dp,
+    val pass: LiquidGlassDrawPass,
 ) {
     val dark: Boolean get() = surface.luminance() < 0.5f
 
@@ -132,21 +133,23 @@ internal data class LiquidGlassStyle(
             if (group == null || member.size.isEmpty()) {
                 emptyList()
             } else {
+                val ownOrder = group.members.indexOf(member)
                 group.members
-                    .mapNotNull { other ->
-                        if (other === member || other.size.isEmpty()) return@mapNotNull null
+                    .mapIndexedNotNull { order, other ->
+                        if (other === member || other.size.isEmpty()) return@mapIndexedNotNull null
                         val offset = bounds.topLeft + other.position - member.position
                         val otherBounds = Rect(offset, other.size)
                         val otherFrame = other.motion.frame
                         val candidate = lensAt(otherBounds, otherFrame, other.action, density, reduced)
                         val gap = capsuleGap(lens, candidate)
                         val bridge = cohesionSoftness(gap, min(bounds.height, other.size.height), 6f * density)
-                        if (bridge <= 0f) return@mapNotNull null
+                        if (bridge <= 0f) return@mapIndexedNotNull null
                         GlassNeighbor(
                             candidate,
                             bridge,
                             otherFrame.anchor.localTo(otherBounds),
                             0.07f * max(otherFrame.light, (otherFrame.flashes.maxOfOrNull { it.intensity } ?: 0f).coerceAtMost(1f)),
+                            order > ownOrder,
                         )
                     }.sortedBy { (it.lens.center - lens.center).getDistanceSquared() }
                     .take(2)
@@ -190,6 +193,21 @@ private fun lensAt(
             (bounds.height / 2f * k + grow * frame.hover.y) * frame.stretch.y,
         )
     return GlassLens(bounds.center - Offset(dropPull / 2f, 0f) + frame.pull, half)
+}
+
+internal class LiquidGlassDrawPass {
+    var rendered = false
+}
+
+internal fun GraphicsLayerScope.applyGlassFrame(
+    frame: GlassFrame,
+    reduced: Boolean,
+) {
+    translationX = frame.pull.x
+    translationY = frame.pull.y
+    val bend = if (reduced) 1f else 1f + 0.025f * (frame.press + frame.hover.x)
+    scaleX = bend * sqrt(frame.stretch.x)
+    scaleY = bend * sqrt(frame.stretch.y)
 }
 
 @Composable
@@ -241,28 +259,23 @@ internal fun LiquidGlassSurface(
         group?.members?.add(member)
         onDispose { group?.members?.remove(member) }
     }
+    val source = hazeState?.takeIf { material == GlassMaterial.Clear && !opaque && enabled }
+    val pass = remember { LiquidGlassDrawPass() }
+    val defaultTint = if (dark) 0.10f else 0.08f
     val style =
         LiquidGlassStyle(
-            material,
-            surface,
-            base,
-            (
-                tint ?: (
-                    if (color == Color.Unspecified ||
-                        color.alpha >= 1f
-                    ) {
-                        resolveClearGlassTint(color, dark).alpha
-                    } else {
-                        color.alpha
-                    }
-                )
-            ).coerceIn(0f, 1f),
-            opaque || !enabled,
-            motion,
-            group,
-            member,
-            reduced,
-            hazeState != null,
+            material = material,
+            surface = surface,
+            color = base,
+            tint = (tint ?: color.takeIf { it != Color.Unspecified && it.alpha < 1f }?.alpha ?: defaultTint).coerceIn(0f, 1f),
+            opaque = opaque || !enabled,
+            motion = motion,
+            group = group,
+            member = member,
+            reduced = reduced,
+            sampleBackdrop = source != null,
+            elevation = elevation,
+            pass = pass,
         )
     val click =
         if (onClick == null) {
@@ -285,7 +298,6 @@ internal fun LiquidGlassSurface(
                 member.size = coordinates.size.toSize()
             }
         }
-    val shadow = if (elevation > 0.dp && !action) Modifier.shadow(elevation, GlassPill, clip = false) else Modifier
     val pointer = if (trackPointer) Modifier.glassPointer(motion, clickEnabled && onClick != null) else Modifier
     Box(
         modifier.then(tracking).then(pointer).then(click),
@@ -295,24 +307,13 @@ internal fun LiquidGlassSurface(
         val backdrop =
             when {
                 Build.VERSION.SDK_INT >= 33 -> {
-                    Modifier.hazeEffect(
-                        factory = LiquidGlassAgslFactory,
-                        input =
-                            if (hazeState != null && material == GlassMaterial.Clear && !style.opaque) {
-                                HazeInput.Sources(hazeState)
-                            } else {
-                                HazeInput.Content
-                            },
-                        style = style,
-                    )
+                    Modifier.liquidGlassAgsl(style, source, borderWidth)
                 }
 
                 else -> {
                     val refraction =
-                        if (Build.VERSION.SDK_INT >= 31 && hazeState != null &&
-                            material == GlassMaterial.Clear && !style.opaque
-                        ) {
-                            Modifier.opticalGlass(hazeState, GlassPill, color, control = true)
+                        if (Build.VERSION.SDK_INT >= 31 && source != null) {
+                            Modifier.opticalGlass(source, GlassPill, color, control = true)
                         } else {
                             Modifier
                         }
@@ -326,18 +327,10 @@ internal fun LiquidGlassSurface(
                         }.then(refraction)
                 }
             }
-        Box(Modifier.matchParentSize().then(shadow).then(backdrop))
+        Box(Modifier.matchParentSize().then(backdrop))
         CompositionLocalProvider(LocalContentColor provides foreground) {
             Box(
-                modifier =
-                    Modifier.graphicsLayer {
-                        val frame = motion.frame
-                        translationX = frame.pull.x
-                        translationY = frame.pull.y
-                        val bend = if (reduced) 1f else 1f + 0.025f * (frame.press + frame.hover.x)
-                        scaleX = bend * sqrt(frame.stretch.x)
-                        scaleY = bend * sqrt(frame.stretch.y)
-                    },
+                modifier = Modifier.graphicsLayer { applyGlassFrame(motion.frame, reduced) },
                 contentAlignment = Alignment.Center,
                 propagateMinConstraints = action,
                 content = content,
@@ -350,14 +343,22 @@ internal fun DrawScope.drawGlassEnvironment(
     style: LiquidGlassStyle,
     bounds: Rect,
 ) {
-    val reflection = if (style.dark) 0.16f else 0.45f
+    val cool = if (style.dark) Color(0xFF718AB8) else Color(0xFFBEDBFF)
+    val warm = if (style.dark) Color(0xFFC4967F) else Color(0xFFFFDAC1)
     drawRect(
-        Brush.verticalGradient(
-            0f to lerp(style.surface, Color.White, reflection),
-            0.58f to style.surface,
-            1f to lerp(style.surface, Color(0xFFCFBAB0), if (style.dark) 0.13f else 0.23f),
-            startY = bounds.top,
-            endY = bounds.bottom,
+        Brush.linearGradient(
+            0f to lerp(style.surface, cool, if (style.dark) 0.13f else 0.25f),
+            0.50f to style.surface,
+            1f to lerp(style.surface, warm, if (style.dark) 0.15f else 0.22f),
+            start = bounds.topLeft,
+            end = bounds.bottomRight,
+        ),
+    )
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color.White.copy(alpha = if (style.dark) 0.06f else 0.19f), Color.Transparent),
+            center = Offset(bounds.left + bounds.width * 0.25f, bounds.top),
+            radius = bounds.size.maxDimension.coerceAtLeast(1f),
         ),
     )
 }

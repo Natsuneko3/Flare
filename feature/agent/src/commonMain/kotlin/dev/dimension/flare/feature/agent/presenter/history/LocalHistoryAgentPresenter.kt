@@ -41,6 +41,8 @@ public class LocalHistoryAgentPresenter(
 
         public fun retry()
 
+        public suspend fun retryAndAwait(): Boolean
+
         public fun sendMessage()
 
         public fun selectInputRequestOption(option: AgentInputRequest.Option)
@@ -102,6 +104,7 @@ public class LocalHistoryAgentPresenter(
             onSetInput = controller::setInput,
             onSendMessage = controller::sendMessage,
             onRetry = controller::retry,
+            onRetryAndAwait = controller::retryAndAwait,
             onSelectInputRequestOption = controller::selectInputRequestOption,
         )
     }
@@ -115,6 +118,7 @@ public class LocalHistoryAgentPresenter(
         private val onSetInput: (String) -> Unit,
         private val onSendMessage: () -> Unit,
         private val onRetry: () -> Unit,
+        private val onRetryAndAwait: suspend () -> Boolean,
         private val onSelectInputRequestOption: (AgentInputRequest.Option) -> Unit,
     ) : State {
         override fun setInput(value: String) {
@@ -124,6 +128,8 @@ public class LocalHistoryAgentPresenter(
         override fun retry() {
             onRetry()
         }
+
+        override suspend fun retryAndAwait(): Boolean = onRetryAndAwait()
 
         override fun sendMessage() {
             onSendMessage.invoke()

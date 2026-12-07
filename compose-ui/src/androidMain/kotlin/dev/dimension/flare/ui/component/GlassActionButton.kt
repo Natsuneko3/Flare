@@ -72,7 +72,8 @@ public fun GlassActionButton(
     var request by remember(resetKey) { mutableIntStateOf(0) }
     val action by rememberUpdatedState(onAction)
     val complete by rememberUpdatedState(onSuccess)
-    val hold = maxOf(glassLabelEntranceMillis(glassGraphemes(successLabel).size, tempo), 540) + 600L
+    val successGraphemeCount = remember(successLabel) { glassGraphemes(successLabel).size }
+    val hold = maxOf(glassLabelEntranceMillis(successGraphemeCount, tempo), 540) + 600L
     val motionReduced = glassReducesMotion()
     val motion = rememberGlassMotion(motionReduced, pull, phase.merged, mergeOnPress = true)
     LaunchedEffect(resetKey, request) {

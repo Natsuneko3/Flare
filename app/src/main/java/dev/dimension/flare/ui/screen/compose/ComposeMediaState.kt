@@ -22,6 +22,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class ComposeMediaState(
     private val context: Context,
@@ -46,6 +47,7 @@ internal class ComposeMediaState(
     private var generation = 0
     private var submitting = false
     private var submission: Job? = null
+    private var rejectSubmission: (() -> Unit)? = null
     private var sensitive by mutableStateOf(false)
     val medias get() = entries.mapNotNull { it.media }.toImmutableList()
     val hasPendingImports get() = entries.any { it.media == null }
@@ -115,44 +117,53 @@ internal class ComposeMediaState(
         dispatch: ((Boolean) -> Unit) -> Unit,
         onDispatched: (Boolean) -> Unit,
     ) {
-        if (closed || submitting) return
+        if (closed || submitting) {
+            onDispatched(false)
+            return
+        }
         submitting = true
         val generation = this.generation
-        submission =
-            scope.launch {
+        val notified = AtomicBoolean()
+
+        fun notify(success: Boolean) {
+            if (!notified.compareAndSet(false, true)) return
+            val current = generation == this.generation
+            if (current) {
+                submitting = false
+                submission = null
+                rejectSubmission = null
+            }
+            onDispatched(success && current)
+        }
+        rejectSubmission = { notify(false) }
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                while (pending.isNotEmpty()) pending.values.toList().forEach { it.join() }
+                if (closed || generation != this@ComposeMediaState.generation || importError != null) {
+                    notify(false)
+                    return@launch
+                }
+                val files = entries.mapNotNull { it.file }.toSet()
+                retainedFiles.addAll(files)
+                val completed = AtomicBoolean()
+                val complete: (Boolean) -> Unit = { success ->
+                    if (completed.compareAndSet(false, true)) {
+                        retainedFiles.removeAll(files)
+                        files.filter { file -> closed || entries.none { it.file == file } }.forEach(File::delete)
+                        notify(success)
+                    }
+                }
                 try {
-                    while (pending.isNotEmpty()) pending.values.toList().forEach { it.join() }
-                    if (closed || importError != null) {
-                        submitting = false
-                        onDispatched(false)
-                        return@launch
-                    }
-                    val files = entries.mapNotNull { it.file }
-                    retainedFiles.addAll(files)
-                    var completed = false
-                    val complete: (Boolean) -> Unit = { success ->
-                        if (!completed) {
-                            completed = true
-                            retainedFiles.removeAll(files.toSet())
-                            files.filter { file -> closed || entries.none { it.file == file } }.forEach(File::delete)
-                            if (generation == this@ComposeMediaState.generation) {
-                                submitting = false
-                                onDispatched(success)
-                            }
-                        }
-                    }
-                    try {
-                        dispatch(complete)
-                    } catch (error: Exception) {
-                        complete(false)
-                        if (error is CancellationException) throw error
-                        onError(error)
-                    }
-                } catch (cancelled: CancellationException) {
-                    if (generation == this@ComposeMediaState.generation) submitting = false
-                    throw cancelled
+                    dispatch(complete)
+                } catch (error: Exception) {
+                    complete(false)
+                    if (error is CancellationException) throw error
+                    onError(error)
                 }
             }
+        submission = job
+        job.invokeOnCompletion { failure -> if (failure != null) notify(false) }
+        job.start()
     }
 
     fun replaceMedias(medias: List<UiDraftMedia>) {
@@ -177,7 +188,9 @@ internal class ComposeMediaState(
 
     private fun clear() {
         generation++
-        submission?.cancel()
+        val reject = rejectSubmission
+        rejectSubmission = null
+        val previous = submission
         submission = null
         submitting = false
         pending.values.toList().forEach(Job::cancel)
@@ -185,6 +198,8 @@ internal class ComposeMediaState(
         entries.forEach { release(it.file) }
         entries = emptyList()
         importError = null
+        previous?.cancel()
+        reject?.invoke()
     }
 
     private fun release(file: File?) {

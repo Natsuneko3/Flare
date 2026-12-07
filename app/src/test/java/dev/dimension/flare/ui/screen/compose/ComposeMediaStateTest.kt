@@ -169,12 +169,14 @@ class ComposeMediaStateTest {
                 )
             state.importImages(listOf(Uri.parse("content://images/a.png")))
             var dispatched = false
-            state.dispatchWhenReady({ dispatched = true }) {}
+            val results = mutableListOf<Boolean>()
+            state.dispatchWhenReady({ dispatched = true }, results::add)
             runCurrent()
             state.replaceMedias(emptyList())
             ready.complete(Unit)
             advanceUntilIdle()
             assertFalse(dispatched)
+            assertEquals(listOf(false), results)
             assertTrue(state.medias.isEmpty())
             assertFalse(state.hasPendingImports)
         }
@@ -185,18 +187,25 @@ class ComposeMediaStateTest {
             val state = ComposeMediaState(RuntimeEnvironment.getApplication(), { config(4) }, scope = this)
             var first: ((Boolean) -> Unit)? = null
             var second: ((Boolean) -> Unit)? = null
-            var dismissals = 0
-            state.dispatchWhenReady({ first = it }) { dismissals++ }
+            val firstResults = mutableListOf<Boolean>()
+            val secondResults = mutableListOf<Boolean>()
+            state.dispatchWhenReady({ first = it }, firstResults::add)
             runCurrent()
             state.replaceMedias(emptyList())
-            state.dispatchWhenReady({ second = it }) { dismissals++ }
+            state.dispatchWhenReady({ second = it }, secondResults::add)
             runCurrent()
             first!!(true)
-            state.dispatchWhenReady({ error("A submission is already preparing") }) {}
+            val busyResults = mutableListOf<Boolean>()
+            state.dispatchWhenReady({ error("A submission is already preparing") }, busyResults::add)
             runCurrent()
-            assertEquals(0, dismissals)
+            assertEquals(listOf(false), firstResults)
+            assertEquals(listOf(false), busyResults)
+            assertTrue(secondResults.isEmpty())
             second!!(true)
-            assertEquals(1, dismissals)
+            assertEquals(listOf(true), secondResults)
+            state.close()
+            state.dispatchWhenReady({ error("The composer is closed") }, busyResults::add)
+            assertEquals(listOf(false, false), busyResults)
         }
 
     private fun config(max: Int) = ComposeConfig.Media(maxCount = max, canSensitive = true, altTextMaxLength = 500, allowMediaOnly = true)

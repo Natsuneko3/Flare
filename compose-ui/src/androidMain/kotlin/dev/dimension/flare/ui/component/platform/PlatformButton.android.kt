@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -422,7 +423,7 @@ private fun PlatformIconButtonImpl(
         insideGroup -> {
             GlassGroupActionItem(
                 onClick = onClick,
-                modifier = modifier,
+                modifier = modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp),
                 enabled = enabled,
                 content = content,
             )

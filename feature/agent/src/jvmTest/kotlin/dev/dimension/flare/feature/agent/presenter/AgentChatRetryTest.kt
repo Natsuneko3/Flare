@@ -24,8 +24,10 @@ import dev.dimension.flare.feature.agent.database.AgentDatabase
 import dev.dimension.flare.feature.agent.runtime.AgentAvailability
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +45,7 @@ import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AgentChatRetryTest {
@@ -259,14 +262,15 @@ class AgentChatRetryTest {
                     allowPersistence.complete(Unit)
                     val failed = states.filterNotNull().first { it.room.error?.canRetry == true && !it.room.isRunning }
                     assertEquals("My next draft", failed.input)
-                    failed.retry()
-                    failed.retry()
+                    val failedAttempt = async(start = CoroutineStart.UNDISPATCHED) { failed.retryAndAwait() }
+                    assertFalse(failed.retryAndAwait())
                     allowRetryToFail.complete(Unit)
+                    assertFalse(failedAttempt.await())
                     Snapshot.sendApplyNotifications()
                     val rejected =
                         states.filterNotNull().first { !it.room.isRunning && it.room.error?.kind == AgentFailureKind.Configuration }
                     assertTrue(rejected.room.error?.canRetry == true)
-                    rejected.retry()
+                    assertTrue(rejected.retryAndAwait())
                     val retried = states.filterNotNull().first { requests.size == 3 && !it.room.isRunning && it.room.error == null }
                     assertEquals("My next draft", retried.input)
                     assertEquals<List<Pair<String?, AgentRetryMode?>>>(

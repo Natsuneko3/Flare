@@ -45,6 +45,7 @@ internal fun AgentChatSheetScaffold(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    retryAction: (suspend () -> Boolean)? = null,
     onInputRequestOptionSelected: (AgentInputRequest.Option) -> Unit = {},
     onPostClick: (UiTimelineV2.Post) -> Unit = {},
     onUserClick: (UiProfile) -> Unit = {},
@@ -125,6 +126,7 @@ internal fun AgentChatSheetScaffold(
             failure = error,
             running = isRunning,
             onRetry = onRetry,
+            retryAction = retryAction,
             modifier = Modifier.padding(horizontal = screenHorizontalPadding).padding(top = 8.dp),
         )
         AgentChatInput(
@@ -133,8 +135,6 @@ internal fun AgentChatSheetScaffold(
             placeholder = inputPlaceholder,
             sendContentDescription = sendContentDescription,
             onSend = onSend,
-            running = isRunning,
-            failure = error,
             modifier =
                 Modifier
                     .imePadding()
