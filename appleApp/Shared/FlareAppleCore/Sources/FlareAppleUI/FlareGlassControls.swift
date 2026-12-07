@@ -194,6 +194,7 @@ public struct FlareGlassActionButton: View {
     let resetAfter: Duration?
     let resetKey: AnyHashable?
     let activity: FlareGlassActionActivity?
+    let fillsWidth: Bool
     let onSuccess: () -> Void
     let action: @MainActor () async throws -> Void
 
@@ -201,7 +202,7 @@ public struct FlareGlassActionButton: View {
                 symbol: String = "arrow.right", size: FlareGlassSize = .md, material: FlareGlassMaterial = .clear,
                 tint: CGFloat? = nil, pull: Bool = true, tempo: FlareGlassTempo = .default,
                 resetAfter: Duration? = nil, resetKey: AnyHashable? = nil, activity: FlareGlassActionActivity? = nil,
-                onSuccess: @escaping () -> Void = {}, action: @escaping @MainActor () async throws -> Void) {
+                fillsWidth: Bool = false, onSuccess: @escaping () -> Void = {}, action: @escaping @MainActor () async throws -> Void) {
         self.label = label
         self.pendingLabel = pendingLabel
         self.successLabel = successLabel
@@ -215,6 +216,7 @@ public struct FlareGlassActionButton: View {
         self.resetAfter = resetAfter
         self.resetKey = resetKey
         self.activity = activity
+        self.fillsWidth = fillsWidth
         self.onSuccess = onSuccess
         self.action = action
     }
@@ -233,7 +235,7 @@ public struct FlareGlassActionButton: View {
             FlareGlassSwap(title, tempo: tempo)
         }
         .buttonStyle(FlareGlassActionStyle(material: material, tint: tint, pull: pull, tempo: tempo, size: size,
-                                          phase: state.phase, pulse: pulse, symbol: symbol, hasRun: hasRun))
+                                          phase: state.phase, pulse: pulse, symbol: symbol, hasRun: hasRun, fillsWidth: fillsWidth))
         .allowsHitTesting(state.isApart)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: state.phase == .idle ? "" : title))
@@ -301,6 +303,7 @@ private struct FlareGlassActionStyle: ButtonStyle {
     let pulse: Int
     let symbol: String
     let hasRun: Bool
+    let fillsWidth: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         let height = size.height
@@ -311,8 +314,8 @@ private struct FlareGlassActionStyle: ButtonStyle {
                 .font(.body.weight(.semibold))
                 .lineLimit(1)
                 .padding(.leading, height * 0.40)
-                .padding(.trailing, height * 1.625)
-                .frame(minWidth: height * 2.35, minHeight: height)
+                .padding(.trailing, height * (0.90 + 0.725 * geometry.separation))
+                .frame(minWidth: height * 2.35, maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
                 .scaleEffect(geometry.labelScale, anchor: direction == .leftToRight ? .leading : .trailing)
                 .offset(x: geometry.translation.x, y: geometry.translation.y)
                 .overlay {
@@ -401,10 +404,12 @@ public struct FlareGlassButtonGroup<Content: View>: View {
     }
 
     public var body: some View {
-        FlareGlassSurface(material: material, tint: material == .clear ? 0 : 1, pull: false, tempo: .default, pressed: pressed) { _ in
+        FlareGlassSurface(material: material, tint: material == .clear ? 0 : 1, pull: true, tempo: .default, pressed: pressed) { geometry in
             let layout = axis == .horizontal ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout { content }
                 .buttonStyle(FlareGlassGroupItemStyle())
+                .scaleEffect(geometry.labelScale)
+                .offset(x: geometry.translation.x, y: geometry.translation.y)
                 .onPreferenceChange(FlareGlassGroupPress.self) { pressed = $0 }
         }
         .modifier(FlareGlassForeground(material: material))

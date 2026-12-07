@@ -373,12 +373,9 @@ public struct MangaHeroCardView: View {
                         detail.onBookmark(ClickContext(launcher: AppleUriLauncher(openUrl: openURL)))
                     } label: {
                         Image(fontAwesome: detail.isBookmarked ? .heartFill : .heart)
-                            .frame(width: 34, height: 34)
-                            .contentShape(Rectangle())
                     }
                     .flareGlassButton()
                     .disabled(isBookmarkDisabled)
-                    .opacity(isBookmarkDisabled ? 0.45 : 1.0)
                     .foregroundStyle(detail.isBookmarked ? Color.red : Color.secondary)
                     .accessibilityIdentifier("manga_cta_bookmark_fallback")
                     .accessibilityLabel(

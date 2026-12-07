@@ -281,6 +281,7 @@ struct MediaViewerScreen: View {
         }
         .imageTranslationErrorAlert(state: imageTranslation.state, media: selectedMedia, enabled: !postSheetPresented)
         .background(.black.opacity(opacity))
+        .preferredColorScheme(.dark)
         .background(ClearFullScreenBackground())
         .toolbar(.hidden, for: .navigationBar)
         .alert(

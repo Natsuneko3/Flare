@@ -28,6 +28,24 @@ final class FlareGlassPhysicsTests: XCTestCase {
         XCTAssertEqual(engine.pressSpring.value, 0)
     }
 
+    func testWideCapsuleKeepsPullingAfterButtonPressLeavesItsBounds() {
+        let size = CGSize(width: 160, height: 48)
+        let origin = CGPoint(x: 80, y: 24)
+        var physics = FlareGlassPhysics()
+        physics.updatePress(pressed: true, touchAnchor: nil, size: size)
+        physics.updatePress(pressed: false, touchAnchor: origin, size: size)
+        physics.follow(CGPoint(x: 235, y: 24), size: size, pull: true)
+        physics.advance(to: 0, size: size)
+        physics.advance(to: 0.2, size: size)
+        XCTAssertTrue(physics.held)
+        XCTAssertGreaterThan(physics.geometry(size: size, hasDrop: false, reduced: false, reversed: false).translation.x, 5)
+
+        physics.updatePress(pressed: false, touchAnchor: nil, size: size)
+        XCTAssertFalse(physics.held)
+        physics.advance(to: 10, size: size)
+        XCTAssertEqual(physics.geometry(size: size, hasDrop: false, reduced: false, reversed: false).translation, .zero)
+    }
+
     func testPullAndCircularCapsuleEndcaps() {
         let size = CGSize(width: 100, height: 40)
         XCTAssertEqual(FlareGlassPhysics.rubberBand(-8, limit: 7), -FlareGlassPhysics.rubberBand(8, limit: 7))

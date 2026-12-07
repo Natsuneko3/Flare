@@ -371,6 +371,8 @@ private struct LoginFlowView: View {
     @State private var webLogin: WebLoginSession?
     @State private var webCookieCheck = WebLoginSession.CookieCheck()
     @State private var activeAction: String?
+    @State private var actionAttempt: UUID?
+    @State private var authenticatingExternally = false
     @State private var actionActivity = FlareGlassActionActivity.idle
 
     init(handler: @escaping () -> LoginMethodHandler) {
@@ -384,7 +386,7 @@ private struct LoginFlowView: View {
                     presenter.state.updateField(id: id, value: value)
                 } onSubmit: {
                     if let action = presenter.state.flowState.actions.first(where: { $0.enabled }) {
-                        perform(action.id)
+                        try? perform(action.id)
                     }
                 }
                 .transition(ServiceSelectionAnimation.inline)
@@ -410,6 +412,7 @@ private struct LoginFlowView: View {
                             presenter.state.perform(actionId: action.id)
                             actionActivity = .idle
                             activeAction = nil
+                            actionAttempt = nil
                             withAnimation(ServiceSelectionAnimation.standard) {
                                 qrContent = nil
                             }
@@ -425,11 +428,14 @@ private struct LoginFlowView: View {
                             successLabel: String(localized: "Continue"),
                             errorLabel: String(localized: "Retry"),
                             resetAfter: .seconds(1.2),
-                            activity: activeAction == action.id ? actionActivity : .idle
+                            activity: activeAction == action.id ? actionActivity : .idle,
+                            fillsWidth: true
                         ) {
-                            perform(action.id)
+                            try perform(action.id)
                         }
-                        .disabled(!action.enabled || (activeAction != action.id && actionActivity == .pending))
+                        .frame(maxWidth: .infinity)
+                        .disabled(!action.enabled || authenticatingExternally || presenter.state.flowState.loading ||
+                                  (activeAction != action.id && actionActivity == .pending))
                         .transition(ServiceSelectionAnimation.inline)
                     }
                 }
@@ -441,11 +447,20 @@ private struct LoginFlowView: View {
         .animation(ServiceSelectionAnimation.standard, value: flowAnimationKey)
         .onChange(of: presenter.state.flowState.loading) { wasLoading, loading in
             if wasLoading, !loading, actionActivity == .pending {
-                actionActivity = presenter.state.flowState.error == nil ? .succeeded : .failed
+                actionActivity = presenter.state.flowState.error == nil ? .idle : .failed
             }
         }
         .onChange(of: presenter.state.flowState.error) { _, error in
-            if error != nil, actionActivity == .pending { actionActivity = .failed }
+            if error != nil, !presenter.state.flowState.loading, actionActivity == .pending { actionActivity = .failed }
+        }
+        .task(id: actionAttempt) {
+            guard actionAttempt != nil else { return }
+            // The Compose presenter emits snapshots asynchronously and can coalesce an
+            // immediate validation result with an identical error from the last attempt.
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled, actionActivity == .pending else { return }
+            let flow = presenter.presenter.models.value.flowState
+            if !flow.loading { actionActivity = flow.error == nil ? .idle : .failed }
         }
         .task {
             await collectEffects()
@@ -475,15 +490,19 @@ private struct LoginFlowView: View {
 
     private func collectEffects() async {
         for await effect in presenter.state.effects {
-            if actionActivity == .pending { actionActivity = .succeeded }
             switch onEnum(of: effect) {
             case .openUrl(let openUrl):
+                actionActivity = .idle
+                authenticatingExternally = true
                 await authenticate(url: openUrl.url)
+                authenticatingExternally = false
             case .showQr(let showQr):
+                if actionActivity == .pending { actionActivity = .succeeded }
                 withAnimation(ServiceSelectionAnimation.standard) {
                     qrContent = showQr.content
                 }
             case .openWebCookieLogin(let webCookie):
+                actionActivity = .idle
                 // Built-in requests can repeat before the sheet appears. Plugin attempts carry probes.
                 if webCookie.probes.isEmpty, webLogin?.url == webCookie.url { continue }
                 closeWebLogin()
@@ -506,11 +525,19 @@ private struct LoginFlowView: View {
         webLogin = nil
     }
 
-    private func perform(_ id: String) {
-        guard actionActivity != .pending, !presenter.state.flowState.loading else { return }
+    private func perform(_ id: String) throws {
+        guard actionActivity != .pending, !authenticatingExternally, !presenter.state.flowState.loading else {
+            throw CancellationError()
+        }
         activeAction = id
         actionActivity = .pending
+        let previous = presenter.presenter.models.value.flowState
         presenter.state.perform(actionId: id)
+        let current = presenter.presenter.models.value.flowState
+        if !current.loading, current.error != nil, current.error != previous.error {
+            actionActivity = .failed
+        }
+        actionAttempt = UUID()
     }
 
     private var flowAnimationKey: String {

@@ -243,6 +243,7 @@ struct ComposeScreen: View {
                         Image(systemName: "xmark")
                     }
                 }
+                .disabled(queuedForPublishing)
                 .confirmationDialog("Draft", isPresented: $showDraftConfirmation, titleVisibility: .visible) {
                     if #available(iOS 26.0, *) {
                         Button("Save Draft", role: .confirm) {

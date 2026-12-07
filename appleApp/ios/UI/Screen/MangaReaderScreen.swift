@@ -481,7 +481,7 @@ struct MangaReaderContentView: View {
     private func topHudBar(isWideViewport: Bool) -> some View {
         let hasChapterDirectory = state.chapterGroups.contains { !$0.chapters.isEmpty }
         return FlareGlassCohesionRow {
-            FlareGlassButtonGroup(material: .clear) {
+            FlareGlassButtonGroup(material: .clear, size: .lg) {
                 FlareGlassReveal(String(localized: "Back"), action: goBack) {
                     Image(systemName: "chevron.backward")
                 }
@@ -515,8 +515,6 @@ struct MangaReaderContentView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
                 .frame(minHeight: 44)
                 .contentShape(Capsule())
             }
@@ -545,7 +543,7 @@ struct MangaReaderContentView: View {
                 .preferredColorScheme(.dark)
             }
 
-            FlareGlassButtonGroup(material: .clear) {
+            FlareGlassButtonGroup(material: .clear, size: .lg) {
                 if let ready = currentReadyPage {
                     let item = state.imageTranslation.item(media: ready.original)
                     if state.imageTranslation.canToggle(media: ready.original) {
@@ -555,8 +553,6 @@ struct MangaReaderContentView: View {
                             Image(systemName: "translate")
                                 .font(.body)
                                 .imageScale(.large)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
                         }
                         .disabled(item.loading)
                         .accessibilityLabel(Text(item.showingTranslated ? "Show original" : item.translated != nil ? "Show translation" : "Translate image", bundle: .main))
@@ -569,8 +565,6 @@ struct MangaReaderContentView: View {
                     Image(systemName: "gearshape")
                         .font(.body)
                         .imageScale(.large)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("manga_reader_settings_button")
                 .accessibilityLabel(
@@ -596,8 +590,6 @@ struct MangaReaderContentView: View {
                         Image(systemName: "ellipsis.circle")
                             .font(.body)
                             .imageScale(.large)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("manga_reader_more_menu")
                     .accessibilityLabel(

@@ -122,7 +122,6 @@ public struct AgentChatView: View {
                     draft: $draft,
                     inputPlaceholder: inputPlaceholder,
                     canSend: canSend,
-                    activity: isRunning ? .pending : (error == nil ? .succeeded : .failed),
                     onInputChange: onInputChange,
                     onSend: submit
                 )
@@ -215,7 +214,6 @@ private struct AgentChatInputBar: View {
     @Binding var draft: String
     let inputPlaceholder: String
     let canSend: Bool
-    let activity: FlareGlassActionActivity
     let onInputChange: (String) -> Void
     let onSend: () -> Void
 
@@ -230,7 +228,7 @@ private struct AgentChatInputBar: View {
                 .onSubmit {
                     onSend()
                 }
-                .flareClearGlassSurface(in: Capsule(style: .continuous), interactive: true)
+                .flareClearGlassSurface(in: RoundedRectangle(cornerRadius: 22, style: .continuous), interactive: true)
 
             FlareGlassActionButton(
                 FlareAppleUILocalization.string("agent_chat_send", fallback: "Send"),
@@ -238,7 +236,7 @@ private struct AgentChatInputBar: View {
                 successLabel: FlareAppleUILocalization.string("Sent", fallback: "Sent"),
                 errorLabel: FlareAppleUILocalization.string("Retry", fallback: "Retry"),
                 symbol: "paperplane.fill", size: .sm, tempo: .quick,
-                resetAfter: .milliseconds(1250), activity: activity
+                resetAfter: .milliseconds(1250)
             ) {
                 onSend()
             }

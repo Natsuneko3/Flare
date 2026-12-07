@@ -75,6 +75,7 @@ class MediaViewModel {
 
     func importText(_ provider: NSItemProvider, insert: @escaping @MainActor (String) -> Void) {
         guard provider.canLoadObject(ofClass: NSString.self) else { return }
+        if pending.isEmpty { importError = nil }
         let id = UUID()
         textOrder.append(id)
         pending.insert(id)
@@ -111,7 +112,7 @@ class MediaViewModel {
         _ dispatch: @escaping (@escaping (Bool) -> Void) -> Void,
         completion: @escaping (Bool) -> Void
     ) {
-        _ = startSubmission(dispatch, completion: completion)
+        if !startSubmission(dispatch, completion: completion) { completion(false) }
     }
 
     func dispatchWhenReady(_ dispatch: @escaping (@escaping (Bool) -> Void) -> Void) async -> Bool {
@@ -128,6 +129,7 @@ class MediaViewModel {
         onCancel: (() -> Void)? = nil
     ) -> Bool {
         guard submissionID == nil else { return false }
+        if pending.isEmpty, items.allSatisfy(\.isReady) { importError = nil }
         submissionCompletion = completion
         submissionCancellation = onCancel
         let id = UUID()

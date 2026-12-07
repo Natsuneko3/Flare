@@ -456,10 +456,11 @@ public struct FlareLiquidGlassFallbackButtonStyle: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed && isEnabled
         let resolvedBadge = variant == .regular ? nil : badge
-        let material: FlareGlassMaterial = variant == .destructive ? .tinted(.red) : .clear
+        let material: FlareGlassMaterial = .clear
 
         FlareGlassSurface(material: material, tint: variant == .destructive ? 0.14 : 0,
-                          pull: true, tempo: .default, pressed: pressed) { geometry in
+                          pull: true, tempo: .default, pressed: pressed,
+                          clearTint: variant == .destructive ? .red : .white) { geometry in
             FlareGlassButtonInnerContent(
                 variant: variant,
                 badge: badge,
@@ -718,6 +719,8 @@ private final class FlareGlassPressInteractionBox {
     private var target = 0.0
     private var lastTime: CFTimeInterval?
     private var displayLink: CADisplayLink?
+    private var layoutTransform = CGAffineTransform.identity
+    private var appliedTransform: CGAffineTransform?
 
     @MainActor private final class DisplayTarget: NSObject {
         weak var owner: FlareGlassPressInteractionBox?
@@ -746,7 +749,8 @@ private final class FlareGlassPressInteractionBox {
             stop()
             spring = FlareGlassSpring()
             target = 0
-            button.transform = .identity
+            if button.transform == appliedTransform { button.transform = layoutTransform }
+            appliedTransform = nil
             return
         }
 
@@ -768,7 +772,10 @@ private final class FlareGlassPressInteractionBox {
         let active = spring.step(toward: target, tuning: FlareGlassSpring.press, dt: dt)
         let limit = min(FlareGlassButtonPolicy.uikitPressScale - 1, 12 / max(1, button.bounds.width))
         let scale = 1 + limit * spring.value
-        button.transform = CGAffineTransform(scaleX: scale, y: scale)
+        if button.transform != appliedTransform { layoutTransform = button.transform }
+        let transform = layoutTransform.scaledBy(x: scale, y: scale)
+        button.transform = transform
+        appliedTransform = active || target != 0 ? transform : nil
         if !active { stop() }
     }
 

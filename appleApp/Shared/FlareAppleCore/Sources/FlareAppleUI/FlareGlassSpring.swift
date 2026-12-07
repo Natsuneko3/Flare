@@ -120,6 +120,12 @@ nonisolated struct FlareGlassPhysics: Sendable {
         flash(at: point)
     }
 
+    mutating func updatePress(pressed: Bool, touchAnchor: CGPoint?, size: CGSize) {
+        if let touchAnchor { press(at: touchAnchor, replacingCenter: true) }
+        else if pressed { press(at: CGPoint(x: size.width / 2, y: size.height / 2)) }
+        else { release() }
+    }
+
     mutating func follow(_ point: CGPoint, size: CGSize, pull: Bool) {
         pointer = point
         if pull { pullTarget = Self.pullTarget(at: point, anchor: anchor, size: size) }
@@ -195,6 +201,7 @@ nonisolated struct FlareGlassPhysics: Sendable {
         let dropCenter: CGPoint
         let dropRadius: CGFloat
         let dropBridge: CGFloat
+        let separation: CGFloat
         let labelScale: CGSize
         let translation: CGPoint
     }
@@ -225,6 +232,7 @@ nonisolated struct FlareGlassPhysics: Sendable {
             dropCenter: CGPoint(x: center.x + sign * fx, y: center.y),
             dropRadius: t > 0.001 ? hy : 0,
             dropBridge: bridge + (cap - bridge) * closing,
+            separation: min(t, 1),
             labelScale: CGSize(width: 1 + (k - 1) * 0.35 + xGrowth * 0.08 * h / w, height: 1 + (k - 1) * 0.35 + yGrowth * 0.08),
             translation: pull
         )

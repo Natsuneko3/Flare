@@ -2,6 +2,9 @@ import CoreGraphics
 import Foundation
 import Metal
 import SwiftUI
+#if canImport(FlareAppleCore)
+import FlareAppleCore
+#endif
 
 public enum FlareGlassMaterial: Equatable, Sendable {
     case clear
@@ -29,6 +32,7 @@ nonisolated public enum FlareGlassTempo: Equatable, Sendable {
 struct FlareGlassBackdrop {
     let picture: AnyView
     let bounds: CGRect
+    let surfaceColor: Color
 }
 
 private struct FlareGlassLensSample: Equatable {
@@ -52,19 +56,23 @@ private extension EnvironmentValues {
 /// The backdrop builder should describe a passive image or drawing.
 public struct FlareGlassBackdropMirror<Backdrop: View, Content: View>: View {
     @State private var bounds = CGRect.zero
+    @Environment(\.colorScheme) private var colorScheme
+    private let surfaceColor: Color?
     private let backdrop: Backdrop
     private let content: Content
 
-    public init(@ViewBuilder backdrop: () -> Backdrop, @ViewBuilder content: () -> Content) {
+    public init(surfaceColor: Color? = nil, @ViewBuilder backdrop: () -> Backdrop, @ViewBuilder content: () -> Content) {
+        self.surfaceColor = surfaceColor
         self.backdrop = backdrop()
         self.content = content()
     }
 
     public var body: some View {
+        let base = surfaceColor ?? (colorScheme == .dark ? .black : .white)
         content
-            .background { backdrop }
+            .background { backdrop.background(base) }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bounds = $0 }
-            .environment(\.flareGlassBackdrop, FlareGlassBackdrop(picture: AnyView(backdrop), bounds: bounds))
+            .environment(\.flareGlassBackdrop, FlareGlassBackdrop(picture: AnyView(backdrop), bounds: bounds, surfaceColor: base))
     }
 }
 
@@ -96,14 +104,27 @@ public struct FlareGlassCohesionRow<Content: View>: View {
     }
 }
 
+@MainActor
 enum FlareGlassShaders {
     static let library: ShaderLibrary? = {
-        guard let url = Bundle.main.url(forResource: "FlareAppleResource", withExtension: "bundle"),
-              let bundle = Bundle(url: url), let device = MTLCreateSystemDefaultDevice(),
-              let library = try? device.makeDefaultLibrary(bundle: bundle),
-              Set(["flareGlassMask", "flareGlassSurface", "flareGlassRefraction"]).isSubset(of: library.functionNames)
-        else { return nil }
-        return .bundle(bundle)
+        guard let device = MTLCreateSystemDefaultDevice() else { return nil }
+        var bundles: [Bundle] = []
+        #if canImport(FlareAppleCore)
+        bundles.append(FlareAppleResource.bundle)
+        #endif
+        if let url = Bundle.main.url(forResource: "FlareAppleResource", withExtension: "bundle"),
+           let resources = Bundle(url: url) {
+            bundles.append(resources)
+        }
+        bundles.append(.main)
+        let required = Set(["flareGlassMask", "flareGlassSurface", "flareGlassRefraction"])
+        for bundle in bundles {
+            if let library = try? device.makeDefaultLibrary(bundle: bundle),
+               required.isSubset(of: library.functionNames) {
+                return .bundle(bundle)
+            }
+        }
+        return nil
     }()
 }
 
@@ -186,6 +207,7 @@ struct FlareGlassSurface<Label: View>: View {
 
     let material: FlareGlassMaterial
     let tint: CGFloat
+    let clearTint: Color
     let pull: Bool
     let tempo: FlareGlassTempo
     let pressed: Bool
@@ -195,10 +217,11 @@ struct FlareGlassSurface<Label: View>: View {
     let label: (FlareGlassPhysics.Geometry) -> Label
 
     init(material: FlareGlassMaterial, tint: CGFloat, pull: Bool, tempo: FlareGlassTempo,
-         pressed: Bool, hasDrop: Bool = false, apart: Bool = false, pulse: Int = 0,
+         pressed: Bool, hasDrop: Bool = false, apart: Bool = false, pulse: Int = 0, clearTint: Color = .white,
          @ViewBuilder label: @escaping (FlareGlassPhysics.Geometry) -> Label) {
         self.material = material
         self.tint = tint
+        self.clearTint = clearTint
         self.pull = pull
         self.tempo = tempo
         self.pressed = pressed
@@ -215,7 +238,7 @@ struct FlareGlassSurface<Label: View>: View {
             label(geometry)
                 .background {
                     if bounds.width > 0, bounds.height > 0 {
-                        FlareGlassOpticalSurface(material: material, tint: tint, bounds: bounds, geometry: geometry,
+                        FlareGlassOpticalSurface(material: material, tint: tint, clearTint: clearTint, bounds: bounds, geometry: geometry,
                                                 engine: engine, neighbors: neighbors(for: geometry.lens))
                     }
                 }
@@ -225,9 +248,7 @@ struct FlareGlassSurface<Label: View>: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bounds = $0 }
         .onChange(of: pressed) { _, pressed in
             guard !reducedMotion else { return }
-            if pressed, let touchAnchor { engine.press(at: touchAnchor, replacingCenter: true) }
-            else if pressed { engine.press(at: CGPoint(x: bounds.width / 2, y: bounds.height / 2)) }
-            else { engine.release() }
+            engine.updatePress(pressed: pressed, touchAnchor: touchAnchor, size: bounds.size)
         }
         .onChange(of: apart) { _, apart in
             if reducedMotion { engine = FlareGlassPhysics(apart: apart) }
@@ -240,8 +261,8 @@ struct FlareGlassSurface<Label: View>: View {
         .onChange(of: reducedMotion) { _, _ in engine = FlareGlassPhysics(apart: apart) }
         .onChange(of: touchAnchor) { _, anchor in
             guard !reducedMotion else { return }
-            if let anchor, pressed { engine.press(at: anchor, replacingCenter: true) }
             if anchor == nil { engine.release() }
+            else { engine.updatePress(pressed: pressed, touchAnchor: anchor, size: bounds.size) }
         }
         .onContinuousHover { hover in
             guard enabled, !reducedMotion else { return }
@@ -254,10 +275,11 @@ struct FlareGlassSurface<Label: View>: View {
             DragGesture(minimumDistance: 0)
                 .updating($touchAnchor) { value, anchor, _ in anchor = value.startLocation }
                 .onChanged { value in
-                    guard enabled, !reducedMotion, pressed else { return }
+                    guard enabled, !reducedMotion else { return }
                     engine.press(at: value.startLocation, replacingCenter: true)
                     engine.follow(value.location, size: bounds.size, pull: pull)
-                },
+                }
+                .onEnded { _ in engine.release() },
             including: enabled && !reducedMotion ? .all : .subviews
         )
     }
@@ -297,6 +319,7 @@ private struct FlareGlassOpticalSurface: View {
 
     let material: FlareGlassMaterial
     let tint: CGFloat
+    let clearTint: Color
     let bounds: CGRect
     let geometry: FlareGlassPhysics.Geometry
     let engine: FlareGlassPhysics
@@ -336,19 +359,21 @@ private struct FlareGlassOpticalSurface: View {
 
     private func shifted(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + margin, y: point.y + margin) }
 
-    private func lensArgument(_ lens: FlareGlassLens?) -> Shader.Argument {
+    private func lensArgument(_ lens: FlareGlassLens?, inset: CGFloat) -> Shader.Argument {
         guard let lens else { return .float4(0, 0, 0, 0) }
-        return .float4(lens.center.x, lens.center.y, lens.half.width, lens.half.height)
+        return .float4(lens.center.x + inset, lens.center.y + inset, lens.half.width, lens.half.height)
     }
 
     @ViewBuilder private func metal(_ library: ShaderLibrary, shape: FlareGlassShape, size: CGSize) -> some View {
         let n0 = shape.neighbors.first
         let n1 = shape.neighbors.dropFirst().first
-        let g: [Shader.Argument] = [lensArgument(shape.body), .float4(shape.drop.x, shape.drop.y, shape.dropRadius, shape.bridge),
-                                    lensArgument(n0?.lens), lensArgument(n1?.lens),
+        let mirrorBleed: CGFloat = material == .clear && mirror?.bounds.isEmpty == false ? 64 : 0
+        let g: [Shader.Argument] = [lensArgument(shape.body, inset: mirrorBleed),
+                                    .float4(shape.drop.x + mirrorBleed, shape.drop.y + mirrorBleed, shape.dropRadius, shape.bridge),
+                                    lensArgument(n0?.lens, inset: mirrorBleed), lensArgument(n1?.lens, inset: mirrorBleed),
                                     .float4(n0?.softness ?? 0, n1?.softness ?? 0, n0?.light ?? 0, n1?.light ?? 0)]
         let clear = material == .clear
-        let color = (clear ? Color.white : surfaceColor).resolve(in: environment)
+        let color = (clear ? clearTint : surfaceColor).resolve(in: environment)
         let pointer = shifted(engine.pointer)
         let anchor = shifted(engine.anchor)
         let longer = max(bounds.width, bounds.height)
@@ -360,22 +385,27 @@ private struct FlareGlassOpticalSurface: View {
         let flashes = engine.flashes.map { flash -> Shader.Argument in
             let point = shifted(flash.point)
             let radius = min(lightRadius, bounds.height * (1.65 + max(0, flash.spread.value) * 3))
-            return .float4(point.x, point.y, max(0, flash.energy.value), radius)
+            return .float4(point.x + mirrorBleed, point.y + mirrorBleed, max(0, flash.energy.value), radius)
         }
         let optical = g + [
             .float4(restingHeight, press, clear ? 0 : 1, dark ? 1 : 0),
             .float4(color.red, color.green, color.blue, color.opacity * Float(amount)),
-            .float4(pointer.x, pointer.y, engine.held || engine.hovering ? 1 : 0, 0),
-            .float4(anchor.x, anchor.y, light, lightRadius),
+            .float4(pointer.x + mirrorBleed, pointer.y + mirrorBleed, engine.held || engine.hovering ? 1 : 0, 0),
+            .float4(anchor.x + mirrorBleed, anchor.y + mirrorBleed, light, lightRadius),
         ] + flashes + Array(repeating: .float4(0, 0, 0, 1), count: 3 - flashes.count)
 
         if clear, let mirror, !mirror.bounds.isEmpty {
+            let base = mirror.surfaceColor.resolve(in: environment)
+            let surface: Shader.Argument = .float4(base.red, base.green, base.blue, 1)
             mirror.picture
                 .frame(width: mirror.bounds.width, height: mirror.bounds.height)
-                .position(x: mirror.bounds.midX - bounds.minX + margin, y: mirror.bounds.midY - bounds.minY + margin)
-                .frame(width: size.width, height: size.height)
+                .position(x: mirror.bounds.midX - bounds.minX + margin + mirrorBleed,
+                          y: mirror.bounds.midY - bounds.minY + margin + mirrorBleed)
+                .frame(width: size.width + 2 * mirrorBleed, height: size.height + 2 * mirrorBleed)
                 .drawingGroup()
-                .layerEffect(Shader(function: library.flareGlassRefraction, arguments: optical), maxSampleOffset: CGSize(width: 32, height: 32))
+                .layerEffect(Shader(function: library.flareGlassRefraction, arguments: optical + [surface]),
+                             maxSampleOffset: CGSize(width: mirrorBleed, height: mirrorBleed))
+                .frame(width: size.width, height: size.height)
         } else {
             if clear {
                 Rectangle().fill(.ultraThinMaterial).mask {
@@ -392,7 +422,10 @@ private struct FlareGlassOpticalSurface: View {
 
     private func fallback(_ shape: FlareGlassShape) -> some View {
         ZStack {
-            if material == .clear { Rectangle().fill(.ultraThinMaterial) }
+            if material == .clear {
+                Rectangle().fill(.ultraThinMaterial)
+                clearTint.opacity(min(1, max(0, tint)))
+            }
             else { surfaceColor.opacity(0.9 * min(1, max(0, tint))) }
             Canvas { context, size in
                 let path = shape.path()

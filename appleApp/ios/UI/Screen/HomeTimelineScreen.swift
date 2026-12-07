@@ -217,20 +217,22 @@ struct HomeTimelineScreen: View {
                                     ToolbarSpacer()
                                 }
                             }
-                            ToolbarItem(placement: .primaryAction) {
-                                FlareGlassButtonGroup(material: .clear, size: .sm) {
-                                    if horizontalSizeClass != .compact {
-                                        Button {
-                                            toTabSetting()
-                                        } label: {
-                                            Image(fontAwesome: .sliders)
+                            if horizontalSizeClass != .compact || showsComposeToolbarButton {
+                                ToolbarItem(placement: .primaryAction) {
+                                    FlareGlassButtonGroup(material: .clear, size: .sm) {
+                                        if horizontalSizeClass != .compact {
+                                            Button {
+                                                toTabSetting()
+                                            } label: {
+                                                Image(fontAwesome: .sliders)
+                                            }
+                                            .accessibilityLabel(Text("tab_settings_customize"))
                                         }
-                                        .accessibilityLabel(Text("tab_settings_customize"))
+                                        composeToolbarButton
                                     }
-                                    composeToolbarButton
                                 }
+                                .flareGlassToolbarItem()
                             }
-                            .flareGlassToolbarItem()
                         }
                         .navigationBarTitleDisplayMode(.inline)
                         .modifier(ScrollMinimizingNavigationBar())
@@ -286,15 +288,31 @@ struct HomeTimelineScreen: View {
         }
     }
 
+    private var showsLoginToolbarButton: Bool {
+        if case .success(let isLoggedIn) = onEnum(of: loggedInPresenter.state.isLoggedIn) {
+            return !isLoggedIn.data.boolValue
+        }
+        return false
+    }
+
+    private var allowsCompose: Bool {
+        if case .success(let canCompose) = onEnum(of: canComposePresenter.state.canCompose) {
+            return canCompose.data.boolValue
+        }
+        return false
+    }
+
+    private var showsComposeToolbarButton: Bool { showsLoginToolbarButton || allowsCompose }
+
     @ViewBuilder
     private var composeToolbarButton: some View {
-        if case .success(let isLoggedIn) = onEnum(of: loggedInPresenter.state.isLoggedIn), !isLoggedIn.data.boolValue {
+        if showsLoginToolbarButton {
             Button {
                 toServiceSelect()
             } label: {
                 Text("Login")
             }
-        } else if case .success(let canCompose) = onEnum(of: canComposePresenter.state.canCompose), canCompose.data.boolValue {
+        } else if allowsCompose {
             Button {
                 toCompose()
             } label: {
