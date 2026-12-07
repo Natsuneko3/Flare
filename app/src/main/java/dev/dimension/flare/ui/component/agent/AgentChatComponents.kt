@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,6 +61,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import compose.icons.FontAwesomeIcons
@@ -81,6 +84,8 @@ import dev.dimension.flare.ui.common.itemsIndexed
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDividerDefaults
 import dev.dimension.flare.ui.component.FlareScaffold
+import dev.dimension.flare.ui.component.GlassActionButton
+import dev.dimension.flare.ui.component.GlassSize
 import dev.dimension.flare.ui.component.LocalBottomBarHeight
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.ProxyMarkdown
@@ -96,6 +101,8 @@ import dev.dimension.flare.ui.model.UiProfile
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.halilibo.richtext.ui.material3.RichText as ComposeRichText
 
 @Composable
@@ -229,22 +236,23 @@ internal fun AgentChatScaffold(
                                         .padding(top = 8.dp),
                             )
                         }
-                        error?.takeUnless { isRunning }?.let { failure ->
-                            AgentErrorCard(
-                                failure = failure,
-                                onRetry = onRetry.takeIf { failure.canRetry },
-                                modifier =
-                                    Modifier
-                                        .padding(horizontal = screenHorizontalPadding)
-                                        .padding(top = 8.dp),
-                            )
-                        }
+                        AgentRunErrorCard(
+                            failure = error,
+                            running = isRunning,
+                            onRetry = onRetry,
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = screenHorizontalPadding)
+                                    .padding(top = 8.dp),
+                        )
                         AgentChatInput(
                             state = textState,
                             canSend = canSend,
                             placeholder = inputPlaceholder,
                             sendContentDescription = sendContentDescription,
                             onSend = onSend,
+                            running = isRunning,
+                            failure = error,
                             modifier =
                                 Modifier
                                     .padding(bottom = bottomBarHeight)
@@ -645,13 +653,10 @@ internal fun AgentChatInput(
     sendContentDescription: String,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    running: Boolean = false,
+    failure: AgentFailure? = null,
 ) {
-    fun sendIfEnabled() {
-        if (canSend) {
-            onSend()
-        }
-    }
-
+    val run = rememberAgentAction(running, failure, onSend)
     OutlinedTextField(
         state = state,
         modifier = modifier.fillMaxWidth(),
@@ -661,20 +666,52 @@ internal fun AgentChatInput(
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         onKeyboardAction = {
-            sendIfEnabled()
+            if (canSend) onSend()
         },
         trailingIcon = {
-            PlatformIconButton(
-                onClick = { sendIfEnabled() },
+            GlassActionButton(
+                label = sendContentDescription,
+                modifier = Modifier.semantics { contentDescription = sendContentDescription },
+                pendingLabel = stringResource(R.string.agent_chat_thinking),
+                successLabel = stringResource(R.string.agent_action_complete),
+                onAction = run,
                 enabled = canSend,
-            ) {
-                FAIcon(
-                    imageVector = FontAwesomeIcons.Solid.PaperPlane,
-                    contentDescription = sendContentDescription,
-                )
-            }
+                size = GlassSize.Sm,
+                resetAfterMillis = 1_200,
+                icon = {
+                    FAIcon(
+                        imageVector = FontAwesomeIcons.Solid.PaperPlane,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                    )
+                },
+            )
         },
     )
+}
+
+@Composable
+internal fun rememberAgentAction(
+    running: Boolean,
+    failure: AgentFailure?,
+    onAction: () -> Unit,
+): suspend () -> Boolean {
+    val result = rememberUpdatedState(running to failure)
+    val submit = rememberUpdatedState(onAction)
+    return {
+        val previous = result.value.second
+        submit.value()
+        val started =
+            withTimeoutOrNull(3_000) {
+                snapshotFlow { result.value }.first { (active, error) -> active || error != previous }
+            }
+        if (started?.first == true) {
+            val (_, error) = snapshotFlow { result.value }.first { (active, _) -> !active }
+            error == null
+        } else {
+            started != null && started.second == null
+        }
+    }
 }
 
 @Composable

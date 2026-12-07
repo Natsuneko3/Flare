@@ -132,7 +132,9 @@ import dev.dimension.flare.ui.component.DateTimeText
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassButtonGroupItem
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassMaterial
 import dev.dimension.flare.ui.component.Glassify
 import dev.dimension.flare.ui.component.LocalInsideGlassButtonGroup
 import dev.dimension.flare.ui.component.LocalSurfaceHazeState
@@ -589,6 +591,7 @@ internal fun MangaReaderContent(
 
                 GlassButtonGroup(
                     hazeState = overlayHazeState,
+                    material = GlassMaterial.Clear,
                 ) {
                     currentReady?.let { ready ->
                         val item = state.imageTranslation.item(ready.original)
@@ -613,8 +616,8 @@ internal fun MangaReaderContent(
                         }
                     }
 
-                    GlassIconButton(
-                        hazeState = overlayHazeState,
+                    GlassButtonGroupItem(
+                        reveal = stringResource(R.string.manga_reader_settings),
                         onClick = { showSettingsSheet = true },
                         modifier = Modifier.testTag("manga_reader_settings_button"),
                     ) {

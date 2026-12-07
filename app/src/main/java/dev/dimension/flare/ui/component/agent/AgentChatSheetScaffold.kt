@@ -121,22 +121,20 @@ internal fun AgentChatSheetScaffold(
                         .padding(top = 8.dp),
             )
         }
-        error?.takeUnless { isRunning }?.let { failure ->
-            AgentErrorCard(
-                failure = failure,
-                onRetry = onRetry.takeIf { failure.canRetry },
-                modifier =
-                    Modifier
-                        .padding(horizontal = screenHorizontalPadding)
-                        .padding(top = 8.dp),
-            )
-        }
+        AgentRunErrorCard(
+            failure = error,
+            running = isRunning,
+            onRetry = onRetry,
+            modifier = Modifier.padding(horizontal = screenHorizontalPadding).padding(top = 8.dp),
+        )
         AgentChatInput(
             state = textState,
             canSend = canSend,
             placeholder = inputPlaceholder,
             sendContentDescription = sendContentDescription,
             onSend = onSend,
+            running = isRunning,
+            failure = error,
             modifier =
                 Modifier
                     .imePadding()

@@ -108,9 +108,11 @@ import dev.dimension.flare.ui.component.EmojiPicker
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.GlassActionButton
 import dev.dimension.flare.ui.component.GlassBackdropSection
 import dev.dimension.flare.ui.component.GlassButton
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassSize
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.TabIcon
@@ -283,20 +285,28 @@ internal fun ComposeScreen(
                         Text(text = stringResource(id = R.string.draft_box_title))
                     }
                 }
-                GlassIconButton(
-                    onClick = {
-                        state.send {
-                            onBack.invoke()
+                GlassActionButton(
+                    label = stringResource(R.string.compose_send),
+                    pendingLabel = stringResource(R.string.compose_notification_progress),
+                    successLabel = stringResource(R.string.compose_queued),
+                    errorLabel = stringResource(R.string.compose_notification_error),
+                    onAction = {
+                        kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+                            state.send { dispatched -> continuation.resumeWith(Result.success(dispatched)) }
                         }
                     },
+                    onSuccess = onBack,
                     enabled = state.canSend,
                     modifier = Modifier.padding(end = 8.dp),
-                ) {
-                    FAIcon(
-                        imageVector = FontAwesomeIcons.Solid.PaperPlane,
-                        contentDescription = stringResource(id = R.string.compose_send),
-                    )
-                }
+                    size = GlassSize.Sm,
+                    icon = {
+                        FAIcon(
+                            imageVector = FontAwesomeIcons.Solid.PaperPlane,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    },
+                )
             },
         )
         if (showCloseConfirmDialog) {
@@ -1393,10 +1403,8 @@ private fun composePresenter(
             showAccountSelectMenu = value
         }
 
-        fun send(onDispatched: () -> Unit = {}) {
-            media.dispatchWhenReady({ callback -> currentState.send(buildComposeData(), callback) }) { dispatched ->
-                if (dispatched) onDispatched()
-            }
+        fun send(onDispatched: (Boolean) -> Unit) {
+            media.dispatchWhenReady({ callback -> currentState.send(buildComposeData(), callback) }, onDispatched)
         }
 
         fun saveDraft(onDispatched: (Boolean) -> Unit) {

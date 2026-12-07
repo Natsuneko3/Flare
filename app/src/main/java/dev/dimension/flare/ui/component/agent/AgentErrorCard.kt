@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 import dev.dimension.flare.R
 import dev.dimension.flare.feature.agent.common.AgentFailure
 import dev.dimension.flare.feature.agent.common.AgentFailureKind
-import dev.dimension.flare.ui.component.platform.PlatformButton
+import dev.dimension.flare.ui.component.GlassActionButton
+import dev.dimension.flare.ui.component.GlassSize
 import dev.dimension.flare.ui.component.platform.PlatformTextButton
 
 @Composable
@@ -33,6 +34,8 @@ internal fun AgentErrorCard(
     onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
     historyError: Boolean = false,
+    retryAction: (suspend () -> Boolean)? = null,
+    onRetrySucceeded: (() -> Unit)? = null,
 ) {
     var detailsVisible by remember(failure) { mutableStateOf(false) }
     val message = if (historyError) stringResource(R.string.agent_error_history) else failure.displayMessage()
@@ -43,7 +46,19 @@ internal fun AgentErrorCard(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onRetry != null) {
-                    PlatformButton(onClick = onRetry) { Text(stringResource(R.string.agent_error_retry)) }
+                    val label = stringResource(R.string.agent_error_retry)
+                    GlassActionButton(
+                        label = label,
+                        pendingLabel = stringResource(R.string.agent_chat_thinking),
+                        successLabel = stringResource(R.string.agent_action_complete),
+                        onAction =
+                            retryAction ?: {
+                                onRetry()
+                                false
+                            },
+                        onSuccess = onRetrySucceeded,
+                        size = GlassSize.Sm,
+                    )
                 }
                 if (failure.message.isNotBlank() && (historyError || failure.kind != AgentFailureKind.Unknown)) {
                     PlatformTextButton(onClick = { detailsVisible = !detailsVisible }) {
@@ -67,6 +82,28 @@ internal fun AgentErrorCard(
             content()
         }
     }
+}
+
+@Composable
+internal fun AgentRunErrorCard(
+    failure: AgentFailure?,
+    running: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var retryingFailure by remember { mutableStateOf<AgentFailure?>(null) }
+    val run = rememberAgentAction(running, failure, onRetry)
+    val visible = retryingFailure ?: failure?.takeUnless { running } ?: return
+    AgentErrorCard(
+        failure = visible,
+        onRetry = onRetry.takeIf { visible.canRetry },
+        modifier = modifier,
+        retryAction = {
+            retryingFailure = visible
+            run().also { success -> if (!success) retryingFailure = null }
+        },
+        onRetrySucceeded = { retryingFailure = null },
+    )
 }
 
 @Composable

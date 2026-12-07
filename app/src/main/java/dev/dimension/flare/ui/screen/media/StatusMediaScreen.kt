@@ -151,6 +151,7 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.GlassButtonGroup
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassMaterial
 import dev.dimension.flare.ui.component.Glassify
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalInsideGlassButtonGroup
@@ -620,6 +621,7 @@ internal fun MediaViewerScreen(
                                     val current = medias.getOrNull(state.currentPage) ?: return@onSuccess
                                     GlassButtonGroup(
                                         hazeState = overlayHazeState,
+                                        material = GlassMaterial.Clear,
                                     ) {
                                         GlassIconButton(
                                             hazeState = overlayHazeState,

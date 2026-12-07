@@ -106,6 +106,8 @@ import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GlassBackdropSection
 import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassButtonGroupItem
+import dev.dimension.flare.ui.component.GlassButtonGroupSeparator
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.NetworkImage
@@ -357,7 +359,8 @@ internal fun MangaDetailContent(
                                     onClick = translation::toggleTranslation,
                                 )
                             }
-                            GlassIconButton(
+                            GlassButtonGroupItem(
+                                reveal = stringResource(R.string.manga_open_in_browser),
                                 enabled = shareUrl != null,
                                 onClick = {
                                     shareUrl?.let { url ->
@@ -370,6 +373,7 @@ internal fun MangaDetailContent(
                                     contentDescription = stringResource(R.string.manga_open_in_browser),
                                 )
                             }
+                            GlassButtonGroupSeparator()
                             GlassIconButton(
                                 enabled = loadedDetail != null && shareUrl != null,
                                 onClick = {

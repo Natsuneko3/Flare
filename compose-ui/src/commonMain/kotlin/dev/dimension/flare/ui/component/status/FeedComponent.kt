@@ -114,9 +114,10 @@ internal fun FeedComponent(
             )
         }
         val isBlog = data.isNogizakaBlog
-        val media = remember(data.url, data.descriptionHtml, data.media, data.source.proxy, data.pluginId) {
-            if (isBlog) data.nogizakaBlogMedia() else data.instagramMedia()
-        }
+        val media =
+            remember(data.url, data.descriptionHtml, data.media, data.source.proxy, data.pluginId) {
+                if (isBlog) data.nogizakaBlogMedia() else data.instagramMedia()
+            }
         if (isBlog) {
             data.description?.takeIf { it.isNotBlank() && it != data.title }?.let {
                 PlatformText(
@@ -131,11 +132,12 @@ internal fun FeedComponent(
             PlatformTextButton(
                 onClick = {
                     uriHandler.openUri(
-                        DeeplinkRoute.Rss.Detail(
-                            url = data.url,
-                            descriptionHtml = data.descriptionHtml?.takeIf { it.isNotBlank() },
-                            title = data.title,
-                        ).toUri(),
+                        DeeplinkRoute.Rss
+                            .Detail(
+                                url = data.url,
+                                descriptionHtml = data.descriptionHtml?.takeIf { it.isNotBlank() },
+                                title = data.title,
+                            ).toUri(),
                     )
                 },
             ) {
@@ -194,11 +196,12 @@ public val LocalOpenRssMedia: ProvidableCompositionLocal<((ImmutableList<UiMedia
 private fun FeedMediaGallery(items: ImmutableList<UiMedia>) {
     val uriHandler = LocalUriHandler.current
     val openGallery = LocalOpenRssMedia.current
-    val ratio = when (val first = items.first()) {
-        is UiMedia.Image -> first.aspectRatio
-        is UiMedia.Video -> first.aspectRatio
-        else -> 1f
-    }
+    val ratio =
+        when (val first = items.first()) {
+            is UiMedia.Image -> first.aspectRatio
+            is UiMedia.Video -> first.aspectRatio
+            else -> 1f
+        }
     val frame = Modifier.fillMaxWidth().aspectRatio(ratio.coerceIn(0.75f, 2.4f)).clip(PlatformTheme.shapes.medium)
     val group = remember(items) { Any() }
     val showItem: @Composable (Int, Boolean) -> Unit = { index, selected ->

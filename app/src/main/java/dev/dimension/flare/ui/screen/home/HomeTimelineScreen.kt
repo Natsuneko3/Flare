@@ -42,6 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.TabRowDefaults
@@ -100,6 +101,7 @@ import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GlassButton
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassSwap
 import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
@@ -792,7 +794,7 @@ internal fun TimelineItemContent(
                                         state.newPostsCount,
                                     )
                                 }
-                            Text(text = newTootsText)
+                            GlassSwap(newTootsText, LocalTextStyle.current.copy(color = LocalContentColor.current))
                         }
                     }
                 }

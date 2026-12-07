@@ -81,6 +81,7 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassButtonGroupItem
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.PillTab
@@ -614,21 +615,23 @@ internal fun ProfileScreen(
                         ProfileHeader(
                             state = state.state,
                             menu = {
-                                ProfileInsightAction(
-                                    profileState = state.state,
-                                    onClick = onProfileInsightClick,
-                                )
-                                ProfileShareAction(
-                                    profileState = state.state,
-                                    onClick = onProfileShareClick,
-                                )
-                                ProfileMenu(
-                                    profileState = state.state,
-                                    modifier =
-                                        Modifier
-                                            .padding(8.dp)
-                                            .padding(top = 4.dp),
-                                )
+                                GlassButtonGroup {
+                                    ProfileInsightAction(
+                                        profileState = state.state,
+                                        onClick = onProfileInsightClick,
+                                    )
+                                    ProfileShareAction(
+                                        profileState = state.state,
+                                        onClick = onProfileShareClick,
+                                    )
+                                    ProfileMenu(
+                                        profileState = state.state,
+                                        modifier =
+                                            Modifier
+                                                .padding(8.dp)
+                                                .padding(top = 4.dp),
+                                    )
+                                }
                             },
                             onAvatarClick = {
                                 state.state.userState.onSuccess {
@@ -782,7 +785,8 @@ private fun ProfileShareAction(
     modifier: Modifier = Modifier,
 ) {
     profileState.userState.onSuccess { profile ->
-        GlassIconButton(
+        GlassButtonGroupItem(
+            reveal = stringResource(R.string.settings_post_action_family_share),
             onClick = {
                 onClick(profile.key)
             },

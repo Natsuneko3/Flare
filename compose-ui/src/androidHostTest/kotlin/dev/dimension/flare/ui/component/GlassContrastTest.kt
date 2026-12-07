@@ -57,9 +57,9 @@ class GlassContrastTest {
 
     @Test
     fun liquidPressPhysicsExpandsOutwardAndTextShadowAdaptsToLuminance() {
-        assertEquals(1.045f, GLASS_PRESS_SCALE, 0.0001f)
-        assertEquals(0.56f, GLASS_PRESS_DAMPING_RATIO, 0.0001f)
-        assertEquals(460f, GLASS_PRESS_STIFFNESS, 0.0001f)
+        assertEquals(1.08f, GLASS_MAX_PRESS, 0.0001f)
+        assertEquals(0.60f, GlassSprings.press.zeta, 0.0001f)
+        assertEquals(16f, GlassSprings.press.omega, 0.0001f)
 
         val darkShadowForLightText = glassTextShadow(Color.White)
         assertEquals(4f, darkShadowForLightText.blurRadius, 0.0001f)
