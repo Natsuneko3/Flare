@@ -1,12 +1,6 @@
 package dev.dimension.flare.ui.component
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +58,7 @@ import dev.dimension.flare.ui.component.platform.PlatformErrorButton
 import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.component.platform.PlatformOutlinedButton
 import dev.dimension.flare.ui.component.platform.PlatformText
+import dev.dimension.flare.ui.component.platform.PlatformTextStyle
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.component.status.TranslationDisplayBadge
 import dev.dimension.flare.ui.model.TranslationDisplayState
@@ -217,71 +212,40 @@ private fun ProfileHeaderSuccess(
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                AnimatedContent(
-                                    targetState = followButtonState.data,
-                                    transitionSpec = {
-                                        (fadeIn() + scaleIn(initialScale = 0.92f)) togetherWith
-                                            (fadeOut() + scaleOut(targetScale = 0.92f))
-                                    },
-                                    label = "profile_follow_button",
-                                ) { buttonState ->
+                                val buttonState = followButtonState.data
+                                val label =
+                                    stringResource(
+                                        when (buttonState) {
+                                            FollowButtonState.Blocked -> Res.string.profile_header_button_blocked
+                                            FollowButtonState.Following -> Res.string.profile_header_button_following
+                                            FollowButtonState.Requested -> Res.string.profile_header_button_requested
+                                            FollowButtonState.RequestFollow -> Res.string.profile_header_button_request_follow
+                                            FollowButtonState.Follow -> Res.string.profile_header_button_follow
+                                        },
+                                    )
+                                val onClick = {
                                     when (buttonState) {
                                         FollowButtonState.Blocked -> {
-                                            PlatformErrorButton(
-                                                onClick = {
-                                                    uriLauncher.openUri(
-                                                        DeeplinkRoute
-                                                            .UnblockUser(
-                                                                accountKey = myAccountKey.takeSuccess(),
-                                                                userKey = user.key,
-                                                            ).toUri(),
-                                                    )
-                                                },
-                                            ) {
-                                                PlatformText(text = stringResource(Res.string.profile_header_button_blocked))
-                                            }
+                                            uriLauncher.openUri(
+                                                DeeplinkRoute.UnblockUser(myAccountKey.takeSuccess(), user.key).toUri(),
+                                            )
                                         }
 
-                                        FollowButtonState.Following -> {
-                                            PlatformOutlinedButton(
-                                                onClick = {
-                                                    onUnfollowClick.invoke(user.key)
-                                                },
-                                            ) {
-                                                PlatformText(text = stringResource(Res.string.profile_header_button_following))
-                                            }
+                                        FollowButtonState.Following, FollowButtonState.Requested -> {
+                                            onUnfollowClick(user.key)
                                         }
 
-                                        FollowButtonState.Requested -> {
-                                            PlatformOutlinedButton(
-                                                onClick = {
-                                                    onUnfollowClick.invoke(user.key)
-                                                },
-                                            ) {
-                                                PlatformText(text = stringResource(Res.string.profile_header_button_requested))
-                                            }
-                                        }
-
-                                        FollowButtonState.RequestFollow -> {
-                                            PlatformButton(
-                                                onClick = {
-                                                    onFollowClick.invoke(user.key)
-                                                },
-                                            ) {
-                                                PlatformText(text = stringResource(Res.string.profile_header_button_request_follow))
-                                            }
-                                        }
-
-                                        FollowButtonState.Follow -> {
-                                            PlatformButton(
-                                                onClick = {
-                                                    onFollowClick.invoke(user.key)
-                                                },
-                                            ) {
-                                                PlatformText(text = stringResource(Res.string.profile_header_button_follow))
-                                            }
+                                        else -> {
+                                            onFollowClick(user.key)
                                         }
                                     }
+                                }
+                                val labelContent: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                                    GlassSwap(label, PlatformTextStyle.current.copy(color = PlatformContentColor.current))
+                                }
+                                when (buttonState) {
+                                    FollowButtonState.Blocked -> PlatformErrorButton(onClick = onClick, content = labelContent)
+                                    else -> PlatformButton(onClick = onClick, content = labelContent)
                                 }
                                 if (relationState.takeSuccess()?.isFans == true) {
                                     PlatformText(

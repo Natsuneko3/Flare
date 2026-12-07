@@ -89,6 +89,7 @@ kotlin {
                 implementation(libs.media3.datasource.okhttp)
                 implementation(libs.haze)
                 implementation(libs.haze.glass)
+                implementation("dev.chrisbanes.haze:haze-utils:${libs.versions.haze.get()}")
                 implementation(libs.ktor.client.okhttp)
                 implementation(project.dependencies.platform(libs.koin.bom))
                 implementation(libs.bundles.koin)

@@ -1,24 +1,38 @@
 package dev.dimension.flare.ui.component
 
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +64,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -58,6 +73,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.delay
 
 /** The backdrop belongs to a sibling layer, never an ancestor capturing this control. */
 public val LocalSurfaceHazeState: ProvidableCompositionLocal<HazeState?> = compositionLocalOf { null }
@@ -84,21 +100,61 @@ public fun GlassButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     hazeState: HazeState? = LocalSurfaceHazeState.current,
-    color: Color = Color.White.copy(alpha = CLEAR_GLASS_DEFAULT_TINT_ALPHA),
+    color: Color = Color.Unspecified,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    material: GlassMaterial = GlassMaterial.Clear,
+    size: GlassSize = GlassSize.Md,
+    tint: Float? = null,
+    pull: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
     TintedGlassButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = size.height),
         enabled = enabled,
         color = color,
         contentColor = contentColor,
-        contentPadding = ButtonDefaults.ContentPadding,
+        contentPadding = PaddingValues(horizontal = size.height * 0.5f),
         hazeState = hazeState,
         elevation = 3.dp,
+        material = material,
+        tint = tint,
+        pull = pull,
+        minimumWidth = size.height,
+        minimumHeight = size.height,
         content = content,
     )
+}
+
+@Composable
+public fun GlassButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    material: GlassMaterial = GlassMaterial.Clear,
+    size: GlassSize = GlassSize.Md,
+    color: Color = Color.Unspecified,
+    tint: Float? = null,
+    pull: Boolean = true,
+    tempo: GlassTempo = GlassTempo.Default,
+) {
+    GlassButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        material = material,
+        size = size,
+        color = color,
+        tint = tint,
+        pull = pull,
+    ) {
+        GlassSwap(
+            label,
+            MaterialTheme.typography.labelLarge.copy(color = LocalContentColor.current, fontSize = size.fontSize),
+            tempo = tempo,
+        )
+    }
 }
 
 @Composable
@@ -107,91 +163,193 @@ public fun GlassIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     hazeState: HazeState? = LocalSurfaceHazeState.current,
-    color: Color = Color.White.copy(alpha = CLEAR_GLASS_DEFAULT_TINT_ALPHA),
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    color: Color = Color.Unspecified,
+    contentColor: Color = if (LocalInsideGlassButtonGroup.current) LocalContentColor.current else MaterialTheme.colorScheme.onSurface,
+    material: GlassMaterial = GlassMaterial.Clear,
+    size: GlassSize = GlassSize.Md,
+    tint: Float? = null,
+    pull: Boolean = true,
+    tempo: GlassTempo = GlassTempo.Default,
+    iconKey: Any? = null,
     content: @Composable () -> Unit,
 ) {
+    val motion = rememberGlassMotion(glassReducesMotion(), pull)
+    val icon: @Composable () -> Unit = { GlassSwapIcon(iconKey, tempo = tempo, content = content) }
+    val button = modifier.defaultMinSize(minWidth = size.height, minHeight = size.height)
     if (LocalInsideGlassButtonGroup.current) {
-        GlassGroupActionItem(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp),
-            enabled = enabled,
-            contentColor = contentColor,
-            content = content,
-        )
+        GlassGroupActionItem(onClick, button, enabled, contentColor, content = icon)
     } else {
-        GlassControlSurface(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp),
-            enabled = enabled,
-            shape = CircleShape,
+        LiquidGlassSurface(
+            motion = motion,
+            modifier = button,
+            material = material,
             color = color,
+            tint = tint,
+            enabled = enabled,
             contentColor = contentColor,
             hazeState = hazeState,
             elevation = 3.dp,
-            content = content,
-        )
+            onClick = onClick,
+        ) { icon() }
     }
 }
 
-/**
- * Merged navigation bar / HUD Clear Liquid Glass capsule that groups multiple action icons
- * into one continuous water-droplet lens while giving each pressed item an independent liquid glow.
- */
+internal val LocalVerticalGlassGroup = compositionLocalOf { false }
+
 @Composable
 public fun GlassButtonGroup(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = LocalSurfaceHazeState.current,
     elevation: Dp = 3.dp,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    material: GlassMaterial = GlassMaterial.Tinted,
+    color: Color = Color.Unspecified,
+    tint: Float? = null,
+    vertical: Boolean = false,
+    pull: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    SubcomposeLayout(modifier = modifier) { constraints ->
+    val reduced = glassReducesMotion()
+    val motion = rememberGlassMotion(reduced, pull)
+    val colors = MaterialTheme.colorScheme
+    val background =
+        when {
+            color != Color.Unspecified -> color
+            colors.surface.luminance() < 0.5f && material == GlassMaterial.Tinted -> Color(0xFF1C1E24)
+            else -> Color.White
+        }
+    val foreground =
+        if (material == GlassMaterial.Tinted) {
+            resolveAccessibleForeground(contentColor, background, colors.onSurface)
+        } else {
+            contentColor
+        }
+    SubcomposeLayout(modifier = modifier.glassPointer(motion, true)) { constraints ->
+        val pad = 4.dp.roundToPx()
         val itemsPlaceables =
             subcompose("group_items") {
                 CompositionLocalProvider(
                     LocalInsideGlassButtonGroup provides true,
-                    LocalContentColor provides contentColor,
+                    LocalVerticalGlassGroup provides vertical,
+                    LocalContentColor provides foreground,
                 ) {
                     Row(
+                        modifier = Modifier.graphicsLayer { applyGlassFrame(motion.frame, reduced) },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        content = content,
-                    )
+                    ) {
+                        val scope = this
+                        if (vertical) {
+                            Layout(content = { scope.content() }) { items, limits ->
+                                val spacing = 2.dp.roundToPx()
+                                var remaining = limits.maxHeight
+                                val children =
+                                    items.mapIndexed { index, item ->
+                                        val child = item.measure(limits.copy(minWidth = 0, minHeight = 0, maxHeight = remaining))
+                                        if (limits.hasBoundedHeight) {
+                                            remaining =
+                                                (remaining - child.height - if (index == items.lastIndex) 0 else spacing).coerceAtLeast(0)
+                                        }
+                                        child
+                                    }
+                                val width = children.maxOfOrNull { it.width } ?: 0
+                                val height =
+                                    (children.sumOf { it.height } + spacing * (children.size - 1).coerceAtLeast(0))
+                                        .coerceAtMost(limits.maxHeight)
+                                layout(width, height) {
+                                    var y = 0
+                                    children.forEach { item ->
+                                        item.placeRelative((width - item.width) / 2, y)
+                                        y += item.height + spacing
+                                    }
+                                }
+                            }
+                        } else {
+                            content()
+                        }
+                    }
                 }
-            }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+            }.map {
+                it.measure(
+                    constraints.copy(
+                        minWidth = 0,
+                        minHeight = 0,
+                        maxWidth =
+                            if (constraints.hasBoundedWidth &&
+                                !vertical
+                            ) {
+                                (constraints.maxWidth - 2 * pad).coerceAtLeast(0)
+                            } else {
+                                constraints.maxWidth
+                            },
+                        maxHeight =
+                            if (constraints.hasBoundedHeight &&
+                                vertical
+                            ) {
+                                (constraints.maxHeight - 2 * pad).coerceAtLeast(0)
+                            } else {
+                                constraints.maxHeight
+                            },
+                    ),
+                )
+            }
 
         val rawWidth = itemsPlaceables.maxOfOrNull { it.width } ?: 0
         val rawHeight = itemsPlaceables.maxOfOrNull { it.height } ?: 0
         if (rawWidth <= 0 || rawHeight <= 0) {
-            layout(0, 0) {}
+            layout(constraints.minWidth, constraints.minHeight) {}
         } else {
-            val horizontalPad = 4.dp.roundToPx()
-            val totalWidth = (rawWidth + horizontalPad * 2).coerceIn(constraints.minWidth, constraints.maxWidth)
-            val totalHeight = rawHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
-            val surfaceConstraints = Constraints.fixed(totalWidth, totalHeight)
+            val width = (rawWidth + if (vertical) 0 else 2 * pad).coerceIn(constraints.minWidth, constraints.maxWidth)
+            val height = (rawHeight + if (vertical) 2 * pad else 0).coerceIn(constraints.minHeight, constraints.maxHeight)
             val backgroundPlaceables =
                 subcompose("group_backdrop") {
-                    GlassControlSurface(
+                    LiquidGlassSurface(
+                        motion = motion,
                         onClick = null,
                         modifier = Modifier.fillMaxSize(),
                         enabled = true,
-                        shape = GlassPill,
-                        color = Color.White.copy(alpha = CLEAR_GLASS_DEFAULT_TINT_ALPHA),
-                        contentColor = contentColor,
+                        material = material,
+                        color = if (material == GlassMaterial.Tinted) background else color,
+                        tint = tint ?: color.takeIf { it != Color.Unspecified && it.alpha < 1f }?.alpha,
+                        contentColor = foreground,
                         hazeState = hazeState,
                         elevation = elevation,
+                        trackPointer = false,
                     ) {}
-                }.map { it.measure(surfaceConstraints) }
+                }.map { it.measure(Constraints.fixed(width, height)) }
 
-            layout(totalWidth, totalHeight) {
+            layout(width, height) {
                 backgroundPlaceables.forEach { it.placeRelative(0, 0) }
-                val itemX = (totalWidth - rawWidth) / 2
-                val itemY = (totalHeight - rawHeight) / 2
-                itemsPlaceables.forEach { it.placeRelative(itemX, itemY) }
+                itemsPlaceables.forEach { it.placeRelative((width - rawWidth) / 2, (height - rawHeight) / 2) }
             }
         }
     }
+}
+
+@Composable
+public fun GlassButtonGroupSeparator(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current.copy(alpha = 0.20f)
+    val size = if (LocalVerticalGlassGroup.current) Modifier.width(20.dp).height(1.dp) else Modifier.width(1.dp).height(20.dp)
+    Spacer(modifier.then(size).background(color))
+}
+
+@Composable
+public fun GlassButtonGroupItem(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    reveal: String? = null,
+    expanded: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    GlassGroupActionItem(
+        onClick,
+        modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp),
+        enabled,
+        reveal = reveal,
+        expanded = expanded,
+        content = content,
+    )
 }
 
 @Composable
@@ -344,97 +502,75 @@ internal fun GlassGroupActionItem(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = LocalContentColor.current,
-    shape: RoundedCornerShape = CircleShape,
+    reveal: String? = null,
+    expanded: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressed = enabled && isPressed
-    val motionReduced = glassReducesMotion()
-    var pressOffset by remember { mutableStateOf(Offset.Unspecified) }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            if (interaction is PressInteraction.Press) {
-                pressOffset = interaction.pressPosition
-            }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reduced = glassReducesMotion()
+    var holding by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed, holding) {
+        if (!pressed && holding) {
+            delay(1_200)
+            holding = false
         }
     }
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && !motionReduced) GLASS_PRESS_SCALE else 1f,
-        animationSpec =
-            if (motionReduced) {
-                snap()
-            } else {
-                spring(dampingRatio = GLASS_PRESS_DAMPING_RATIO, stiffness = GLASS_PRESS_STIFFNESS)
-            },
-        label = "Glass group item scale",
-    )
-    val glowAlpha by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec =
-            if (motionReduced) {
-                snap()
-            } else {
-                spring(dampingRatio = GLASS_PRESS_DAMPING_RATIO, stiffness = GLASS_PRESS_STIFFNESS)
-            },
-        label = "Glass group item glow",
-    )
     val resolvedForeground = if (enabled) contentColor else contentColor.copy(alpha = 0.38f)
     Box(
         modifier =
             modifier
-                .semantics { role = Role.Button }
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }.clip(shape)
-                .clickable(
+                .hoverable(interactionSource, enabled)
+                .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
                     enabled = enabled,
                     role = Role.Button,
+                    onLongClick = reveal?.let { { holding = true } },
                     onClick = onClick,
-                ).drawWithCache {
-                    val outline = shape.createOutline(size, layoutDirection, this)
-                    val rimBrush =
-                        Brush.linearGradient(
-                            0f to Color.White.copy(alpha = 0.52f * glowAlpha),
-                            0.5f to Color.White.copy(alpha = 0.06f * glowAlpha),
-                            1f to Color.White.copy(alpha = 0.24f * glowAlpha),
-                            start = Offset.Zero,
-                            end = Offset(size.width, size.height),
-                        )
-                    onDrawBehind {
-                        if (glowAlpha > 0.005f) {
-                            val centerPoint =
-                                if (pressOffset != Offset.Unspecified) {
-                                    pressOffset
-                                } else {
-                                    center
-                                }
-                            drawRect(
-                                brush =
-                                    Brush.radialGradient(
-                                        0f to Color.White.copy(alpha = 0.28f * glowAlpha),
-                                        0.6f to resolvedForeground.copy(alpha = 0.12f * glowAlpha),
-                                        1f to Color.Transparent,
-                                        center = centerPoint,
-                                        radius = (size.maxDimension * 0.85f).coerceAtLeast(1f),
-                                    ),
-                            )
-                            drawOutline(
-                                outline = outline,
-                                brush = rimBrush,
-                                style = Stroke(width = 0.75.dp.toPx()),
-                            )
-                        }
-                    }
-                },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides resolvedForeground) {
-            content()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                content()
+                if (reveal != null) {
+                    GlassReveal(reveal, expanded || focused || hovered || holding, reduced)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun GlassReveal(
+    text: String,
+    visible: Boolean,
+    reduced: Boolean,
+) {
+    val spec = if (reduced) snap<Float>() else tween<Float>(320, easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f))
+    val sizeSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntSize> =
+        if (reduced) {
+            snap()
+        } else {
+            tween(
+                320,
+                easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f),
+            )
+        }
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandHorizontally(sizeSpec, expandFrom = Alignment.Start) + fadeIn(spec),
+        exit = shrinkHorizontally(sizeSpec, shrinkTowards = Alignment.Start) + fadeOut(spec),
+    ) {
+        androidx.compose.material3.Text(
+            text = text,
+            modifier = Modifier.padding(start = 6.dp, end = 10.dp),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
     }
 }
 
@@ -449,39 +585,39 @@ internal fun TintedGlassButton(
     hazeState: HazeState? = LocalSurfaceHazeState.current,
     borderWidth: Dp = 0.75.dp,
     elevation: Dp = 0.dp,
+    material: GlassMaterial = if (color != Color.Unspecified && color.alpha == 1f) GlassMaterial.Tinted else GlassMaterial.Clear,
+    tint: Float? = null,
+    pull: Boolean = true,
+    minimumWidth: Dp = ButtonDefaults.MinWidth,
+    minimumHeight: Dp = ButtonDefaults.MinHeight,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val opaque = glassNeedsOpaqueSurface()
-    GlassControlSurface(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        shape = GlassPill,
-        color = color,
-        contentColor = contentColor,
-        hazeState = hazeState,
-        borderWidth = borderWidth,
-        elevation = elevation,
-    ) {
-        val currentForeground = LocalContentColor.current
-        val baseStyle = MaterialTheme.typography.labelLarge
-        val textStyle =
-            if (opaque || !enabled) {
-                baseStyle
-            } else {
-                baseStyle.copy(shadow = glassTextShadow(currentForeground))
-            }
-        ProvideTextStyle(textStyle) {
+    val body: @Composable () -> Unit = {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge) {
             Row(
-                modifier =
-                    Modifier
-                        .defaultMinSize(minWidth = ButtonDefaults.MinWidth, minHeight = ButtonDefaults.MinHeight)
-                        .padding(contentPadding),
+                modifier = Modifier.defaultMinSize(minWidth = minimumWidth, minHeight = minimumHeight).padding(contentPadding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )
         }
+    }
+    if (LocalInsideGlassButtonGroup.current) {
+        GlassGroupActionItem(onClick, modifier, enabled, content = body)
+    } else {
+        LiquidGlassSurface(
+            motion = rememberGlassMotion(glassReducesMotion(), pull),
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            material = material,
+            color = color,
+            tint = tint,
+            contentColor = contentColor,
+            hazeState = hazeState,
+            borderWidth = borderWidth,
+            elevation = elevation,
+        ) { body() }
     }
 }
 

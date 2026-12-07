@@ -72,6 +72,7 @@
     <string name="compose_video_no_alt">Video, no alternative text provided</string>
     <string name="compose_notification_title">Sending post</string>
     <string name="compose_notification_progress">Sending post</string>
+    <string name="compose_queued">Post queued</string>
     <string name="compose_notification_success">Post sent</string>
     <string name="compose_notification_error">Failed to send post</string>
     <string name="compose_close_confirm_title">Save draft?</string>
@@ -128,6 +129,7 @@
     <string name="agent_history_title">Flare AI</string>
     <string name="agent_history_empty">No AI chat history yet.</string>
     <string name="agent_chat_input_placeholder">Ask anything…</string>
+    <string name="agent_action_complete">Done</string>
     <string name="agent_chat_send">Send</string>
     <string name="agent_chat_thinking">Thinking…</string>
     <string name="agent_compose_confirmation_prompt">Send this post?</string>

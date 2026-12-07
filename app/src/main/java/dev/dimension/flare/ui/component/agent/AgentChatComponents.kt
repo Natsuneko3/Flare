@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -81,6 +82,7 @@ import dev.dimension.flare.ui.common.itemsIndexed
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDividerDefaults
 import dev.dimension.flare.ui.component.FlareScaffold
+import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.LocalBottomBarHeight
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.ProxyMarkdown
@@ -113,6 +115,7 @@ internal fun AgentChatContent(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    retryAction: (suspend () -> Boolean)? = null,
     onInputRequestOptionSelected: (AgentInputRequest.Option) -> Unit = {},
     onPostClick: (UiTimelineV2.Post) -> Unit = {},
     onUserClick: (UiProfile) -> Unit = {},
@@ -125,6 +128,7 @@ internal fun AgentChatContent(
         canSend = canSend,
         error = error,
         onRetry = onRetry,
+        retryAction = retryAction,
         runningTrace = runningTrace,
         inputPlaceholder = inputPlaceholder,
         sendContentDescription = sendContentDescription,
@@ -165,6 +169,7 @@ internal fun AgentChatScaffold(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    retryAction: (suspend () -> Boolean)? = null,
     onInputRequestOptionSelected: (AgentInputRequest.Option) -> Unit = {},
     onPostClick: (UiTimelineV2.Post) -> Unit = {},
     onUserClick: (UiProfile) -> Unit = {},
@@ -229,16 +234,16 @@ internal fun AgentChatScaffold(
                                         .padding(top = 8.dp),
                             )
                         }
-                        error?.takeUnless { isRunning }?.let { failure ->
-                            AgentErrorCard(
-                                failure = failure,
-                                onRetry = onRetry.takeIf { failure.canRetry },
-                                modifier =
-                                    Modifier
-                                        .padding(horizontal = screenHorizontalPadding)
-                                        .padding(top = 8.dp),
-                            )
-                        }
+                        AgentRunErrorCard(
+                            failure = error,
+                            running = isRunning,
+                            onRetry = onRetry,
+                            retryAction = retryAction,
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = screenHorizontalPadding)
+                                    .padding(top = 8.dp),
+                        )
                         AgentChatInput(
                             state = textState,
                             canSend = canSend,
@@ -646,12 +651,6 @@ internal fun AgentChatInput(
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    fun sendIfEnabled() {
-        if (canSend) {
-            onSend()
-        }
-    }
-
     OutlinedTextField(
         state = state,
         modifier = modifier.fillMaxWidth(),
@@ -661,16 +660,17 @@ internal fun AgentChatInput(
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         onKeyboardAction = {
-            sendIfEnabled()
+            if (canSend) onSend()
         },
         trailingIcon = {
-            PlatformIconButton(
-                onClick = { sendIfEnabled() },
+            GlassIconButton(
+                onClick = onSend,
                 enabled = canSend,
             ) {
                 FAIcon(
                     imageVector = FontAwesomeIcons.Solid.PaperPlane,
                     contentDescription = sendContentDescription,
+                    modifier = Modifier.size(16.dp),
                 )
             }
         },

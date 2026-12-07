@@ -3,8 +3,6 @@ package dev.dimension.flare.ui.component.status
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +11,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -52,15 +49,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.dimension.flare.ui.component.AnimatedNumber
 import dev.dimension.flare.ui.component.FAIcon
+import dev.dimension.flare.ui.component.GLASS_MAX_PRESS
+import dev.dimension.flare.ui.component.GlassSwap
+import dev.dimension.flare.ui.component.GlassTempo
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
+import dev.dimension.flare.ui.component.glassPointer
 import dev.dimension.flare.ui.component.platform.PlatformDropdownMenu
 import dev.dimension.flare.ui.component.platform.PlatformDropdownMenuScope
 import dev.dimension.flare.ui.component.platform.PlatformText
 import dev.dimension.flare.ui.component.platform.PlatformTextStyle
 import dev.dimension.flare.ui.component.platform.platformReducesMotion
 import dev.dimension.flare.ui.component.platform.rippleIndication
+import dev.dimension.flare.ui.component.rememberGlassMotion
 import dev.dimension.flare.ui.model.UiNumber
 import dev.dimension.flare.ui.theme.PlatformContentColor
 import dev.dimension.flare.ui.theme.PlatformTheme
@@ -82,19 +83,8 @@ public fun StatusActionButton(
     iconWidth: Dp = minOf(iconSize, StatusComponentDefaults.actionIconSlotWidth),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressed = enabled && isPressed
     val motionReduced = platformReducesMotion()
-    val pressProgress by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec =
-            if (motionReduced) {
-                snap()
-            } else {
-                spring(dampingRatio = 0.56f, stiffness = 460f)
-            },
-        label = "StatusAction liquid press",
-    )
+    val motion = rememberGlassMotion(motionReduced, pull = false)
     val appearanceSettings = LocalTimelineAppearance.current
     val iconSlotWidth = maxOf(StatusComponentDefaults.actionIconSlotWidth, iconWidth)
     val displayNumber = number.visibleActionNumber(appearanceSettings.showNumbers)
@@ -176,21 +166,45 @@ public fun StatusActionButton(
         modifier =
             modifier
                 .then(accessibilityModifier)
+                .glassPointer(motion, enabled)
                 .graphicsLayer {
-                    val scale = if (motionReduced) 1f else 1f + 0.045f * pressProgress
+                    val scale =
+                        if (motionReduced) {
+                            1f
+                        } else {
+                            minOf(
+                                1f + (GLASS_MAX_PRESS - 1f) * motion.frame.press,
+                                1f + 12.dp.toPx() / size.width.coerceAtLeast(1f),
+                            )
+                        }
                     scaleX = scale
                     scaleY = scale
                 }.drawBehind {
-                    if (pressProgress > 0.005f) {
+                    val frame = motion.frame
+                    if (frame.light > 0.005f || frame.flashes.isNotEmpty()) {
+                        val anchor = if (frame.anchor == Offset.Unspecified) center else frame.anchor
+                        val pressProgress = frame.light
                         val radius = size.height / 2f
                         val cornerRadius = CornerRadius(radius, radius)
+                        frame.flashes.forEach { flash ->
+                            drawRoundRect(
+                                brush =
+                                    Brush.radialGradient(
+                                        0f to color.copy(alpha = (0.18f * flash.intensity).coerceAtMost(1f)),
+                                        1f to Color.Transparent,
+                                        center = if (flash.point == Offset.Unspecified) center else flash.point,
+                                        radius = (size.maxDimension * flash.spread).coerceAtLeast(1f),
+                                    ),
+                                cornerRadius = cornerRadius,
+                            )
+                        }
                         drawRoundRect(
                             brush =
                                 Brush.radialGradient(
                                     0f to Color.White.copy(alpha = 0.22f * pressProgress),
                                     0.65f to color.copy(alpha = 0.14f * pressProgress),
                                     1f to Color.Transparent,
-                                    center = center,
+                                    center = anchor,
                                     radius = (size.maxDimension * 0.9f).coerceAtLeast(1f),
                                 ),
                             cornerRadius = cornerRadius,
@@ -241,9 +255,11 @@ public fun StatusActionButton(
                         color = Color.Transparent,
                     )
                 }
-                AnimatedNumber(
-                    number = displayNumber,
-                    color = color,
+                GlassSwap(
+                    value = displayNumber.humanized,
+                    style = PlatformTextStyle.current.copy(color = color),
+                    tempo = GlassTempo.Quick,
+                    blur = false,
                     overflow = if (isStretched) TextOverflow.Ellipsis else TextOverflow.Clip,
                     softWrap = !isStretched,
                     modifier =

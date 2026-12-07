@@ -108,9 +108,11 @@ import dev.dimension.flare.ui.component.EmojiPicker
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.GlassActionButton
 import dev.dimension.flare.ui.component.GlassBackdropSection
 import dev.dimension.flare.ui.component.GlassButton
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassSize
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.TabIcon
@@ -201,6 +203,14 @@ internal fun ComposeScreen(
         )
     }
     var showCloseConfirmDialog by remember { mutableStateOf(false) }
+    var dispatched by remember { mutableStateOf(false) }
+    var exitedAfterDispatch by remember { mutableStateOf(false) }
+    val dismissDispatchedPost: () -> Unit = {
+        if (!exitedAfterDispatch) {
+            exitedAfterDispatch = true
+            onBack()
+        }
+    }
     val photoPickerLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -226,8 +236,8 @@ internal fun ComposeScreen(
                 focusRequester.requestFocus()
             }
         }
-    BackHandler(state.hasTextContent) {
-        showCloseConfirmDialog = true
+    BackHandler(dispatched || state.hasTextContent) {
+        if (dispatched) dismissDispatchedPost() else showCloseConfirmDialog = true
     }
     Column(
         modifier =
@@ -261,10 +271,10 @@ internal fun ComposeScreen(
             navigationIcon = {
                 GlassIconButton(
                     onClick = {
-                        if (state.hasTextContent) {
-                            showCloseConfirmDialog = true
-                        } else {
-                            onBack()
+                        when {
+                            dispatched -> dismissDispatchedPost()
+                            state.hasTextContent -> showCloseConfirmDialog = true
+                            else -> onBack()
                         }
                     },
                     modifier = Modifier.padding(start = 8.dp),
@@ -276,30 +286,44 @@ internal fun ComposeScreen(
                 }
             },
             actions = {
-                if (onOpenDraftBox != null && state.state.showDraft) {
+                if (!dispatched && onOpenDraftBox != null && state.state.showDraft) {
                     PlatformTextButton(
                         onClick = onOpenDraftBox,
                     ) {
                         Text(text = stringResource(id = R.string.draft_box_title))
                     }
                 }
-                GlassIconButton(
-                    onClick = {
-                        state.send {
-                            onBack.invoke()
+                GlassActionButton(
+                    label = stringResource(R.string.compose_send),
+                    pendingLabel = stringResource(R.string.compose_notification_progress),
+                    successLabel = stringResource(R.string.compose_queued),
+                    errorLabel = stringResource(R.string.compose_notification_error),
+                    onAction = {
+                        kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+                            state.send { accepted ->
+                                if (accepted && continuation.isActive) {
+                                    dispatched = true
+                                    showCloseConfirmDialog = false
+                                }
+                                continuation.resumeWith(Result.success(accepted))
+                            }
                         }
                     },
-                    enabled = state.canSend,
+                    onSuccess = dismissDispatchedPost,
+                    enabled = state.canSend && !dispatched,
                     modifier = Modifier.padding(end = 8.dp),
-                ) {
-                    FAIcon(
-                        imageVector = FontAwesomeIcons.Solid.PaperPlane,
-                        contentDescription = stringResource(id = R.string.compose_send),
-                    )
-                }
+                    size = GlassSize.Sm,
+                    icon = {
+                        FAIcon(
+                            imageVector = FontAwesomeIcons.Solid.PaperPlane,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    },
+                )
             },
         )
-        if (showCloseConfirmDialog) {
+        if (showCloseConfirmDialog && !dispatched) {
             AlertDialog(
                 onDismissRequest = {
                     showCloseConfirmDialog = false
@@ -429,6 +453,7 @@ internal fun ComposeScreen(
                     ) {
                         TextField(
                             state = it.textFieldState,
+                            readOnly = dispatched,
                             keyboardOptions = composeKeyboardOptions,
                             modifier =
                                 Modifier
@@ -460,6 +485,7 @@ internal fun ComposeScreen(
             ) {
                 TextField(
                     state = state.textFieldState,
+                    readOnly = dispatched,
                     keyboardOptions = composeKeyboardOptions,
                     modifier =
                         Modifier
@@ -982,7 +1008,7 @@ internal fun ComposeScreen(
                                     ) {
                                         EmojiPicker(
                                             data = emojis.data,
-                                            onEmojiSelected = state::selectEmoji,
+                                            onEmojiSelected = { emoji -> if (!dispatched) state.selectEmoji(emoji) },
                                             accountType = emojis.accountType,
                                             modifier =
                                                 Modifier
@@ -1393,10 +1419,8 @@ private fun composePresenter(
             showAccountSelectMenu = value
         }
 
-        fun send(onDispatched: () -> Unit = {}) {
-            media.dispatchWhenReady({ callback -> currentState.send(buildComposeData(), callback) }) { dispatched ->
-                if (dispatched) onDispatched()
-            }
+        fun send(onDispatched: (Boolean) -> Unit) {
+            media.dispatchWhenReady({ callback -> currentState.send(buildComposeData(), callback) }, onDispatched)
         }
 
         fun saveDraft(onDispatched: (Boolean) -> Unit) {

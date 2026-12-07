@@ -40,6 +40,7 @@ internal fun ProfileInsightSheet(
         canSend = state.canSend,
         error = state.room.error,
         onRetry = state::retry,
+        retryAction = state::retryAndAwait,
         runningTrace = state.room.currentTrace?.label() ?: stringResource(id = R.string.profile_insight_analyzing),
         inputPlaceholder = stringResource(id = R.string.agent_chat_input_placeholder),
         sendContentDescription = stringResource(id = R.string.agent_chat_send),

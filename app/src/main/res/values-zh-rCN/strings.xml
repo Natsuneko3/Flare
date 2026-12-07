@@ -35,6 +35,7 @@
     <string name="compose_content_warning_hint">内容警告</string>
     <string name="compose_media_sensitive">将媒体标记为敏感内容</string>
     <string name="compose_notification_title">正在发送动态</string>
+    <string name="compose_queued">动态已加入发送队列</string>
     <string name="compose_notification_progress">正在发送动态</string>
     <string name="compose_notification_success">动态已发送</string>
     <string name="compose_notification_error">发送动态失败</string>
@@ -82,6 +83,7 @@
     <string name="agent_history_empty">暂无 AI 聊天历史记录。</string>
     <string name="agent_chat_input_placeholder">想问什么都可以…</string>
     <string name="agent_chat_send">发送</string>
+    <string name="agent_action_complete">已完成</string>
     <string name="agent_chat_thinking">正在思考…</string>
     <string name="draft_box_title">草稿箱</string>
     <string name="draft_box_empty">暂无草稿</string>

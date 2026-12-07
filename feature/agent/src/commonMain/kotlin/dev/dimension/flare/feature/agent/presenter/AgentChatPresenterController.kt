@@ -26,6 +26,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -47,7 +48,7 @@ internal data class AgentChatPresenterController<Content : Any, Context : Any>(
     val content: Content?,
     private val setInput: (String) -> Unit,
     private val sendMessage: () -> Unit,
-    private val retry: () -> Unit,
+    private val retry: (CompletableDeferred<Boolean>?) -> Unit,
     private val selectInputRequestOption: (AgentInputRequest.Option) -> Unit,
 ) {
     val canSend: Boolean = input.isNotBlank() && !room.isRunning
@@ -57,7 +58,13 @@ internal data class AgentChatPresenterController<Content : Any, Context : Any>(
     }
 
     fun retry() {
-        retry.invoke()
+        retry.invoke(null)
+    }
+
+    suspend fun retryAndAwait(): Boolean {
+        val completion = CompletableDeferred<Boolean>()
+        retry.invoke(completion)
+        return completion.await()
     }
 
     fun sendMessage() {
@@ -164,92 +171,102 @@ internal fun <Content : Any, Context : Any> rememberAgentChatPresenterController
     fun runCurrentAgent(
         userInput: String?,
         retry: Boolean = false,
+        completion: CompletableDeferred<Boolean>? = null,
         onSubmitted: suspend () -> Unit = {},
     ): Boolean {
-        if (!runtime.tryStart()) return false
-        val generation = ++runtime.runGeneration
-        AgentChatRunRegistry.launchRun(conversationId, runtime) {
-            var failed = false
-            var cancelled = false
-            var submittedInput = userInput
-            var retryMode: AgentRetryMode? = null
-            var previousFailure: AgentFailure? = null
-            var retryRejected = false
-            if (!retry) historyProvider.consumeConfirmation(conversationId)
-            try {
-                onRoomRuntimeStateChanged(true)
-                if (retry) {
-                    val failure = historyProvider.observeRoom(conversationId).first()?.error
-                    retryMode = failure?.retryMode ?: return@launchRun
-                    previousFailure = failure
-                    submittedInput = failure.userInput
-                }
-                onSubmitted()
-                if (!retry) setPersistentError(AgentFailure(AgentFailureKind.Interrupted, "").encode())
-                @Suppress("UNCHECKED_CAST")
-                val contextValue = runtime.context as? Context ?: throw missingContextError()
-                runAgent(contextValue, submittedInput, conversationId, retryMode).collect { event ->
-                    when (event) {
-                        is AgentConversationEvent.ContentLoaded -> {
-                            AgentChatRunRegistry.updateState(runtime) { state ->
-                                state.copy(
-                                    content = event.content,
-                                )
-                            }
-                        }
-
-                        is AgentConversationEvent.Trace -> {
-                            appendTrace(event.trace)
-                        }
-
-                        is AgentConversationEvent.Result -> {
-                            setRuntimeState(running = true, trace = null)
-                        }
-                    }
-                }
-            } catch (throwable: Throwable) {
-                if (throwable is CancellationException) {
-                    cancelled = true
-                } else if (runtime.runGeneration == generation) {
-                    failed = true
-                    val failure = throwable.toAgentFailure(submittedInput)
-                    retryRejected = previousFailure != null && failure.kind == AgentFailureKind.Configuration
-                    setPersistentError(
-                        (
-                            if (previousFailure != null && failure.canRetry) {
-                                failure.copy(
-                                    retryMode =
-                                        if (failure.kind == AgentFailureKind.Configuration) {
-                                            previousFailure.retryMode
-                                        } else {
-                                            failure.retryMode
-                                        },
-                                    supportingParts =
-                                        (failure.supportingParts + previousFailure.supportingParts)
-                                            .distinctAgentMessageParts(),
-                                    inputRequest = failure.inputRequest ?: previousFailure.inputRequest,
-                                )
-                            } else {
-                                failure
-                            }
-                        ).encode(),
-                    )
-                }
-            } finally {
-                if (runtime.runGeneration == generation) {
-                    // Approval expires with this attempt, including failures before runner startup.
-                    if (!retryRejected) historyProvider.consumeConfirmation(conversationId)
-                    withContext(NonCancellable) {
-                        try {
-                            if (!failed) setPersistentError(null)
-                        } finally {
-                            setRuntimeState(running = false, trace = null)
-                        }
-                    }
-                    if (!failed && !cancelled) scheduleAgentRunCompleted()
-                }
-            }
+        if (!runtime.tryStart()) {
+            completion?.complete(false)
+            return false
         }
+        val generation = ++runtime.runGeneration
+        AgentChatRunRegistry
+            .launchRun(conversationId, runtime) {
+                var finished = false
+                var failed = false
+                var cancelled = false
+                var submittedInput = userInput
+                var retryMode: AgentRetryMode? = null
+                var previousFailure: AgentFailure? = null
+                var retryRejected = false
+                try {
+                    if (!retry) historyProvider.consumeConfirmation(conversationId)
+                    onRoomRuntimeStateChanged(true)
+                    if (retry) {
+                        val failure = historyProvider.observeRoom(conversationId).first()?.error
+                        retryMode = failure?.retryMode ?: return@launchRun
+                        previousFailure = failure
+                        submittedInput = failure.userInput
+                    }
+                    onSubmitted()
+                    if (!retry) setPersistentError(AgentFailure(AgentFailureKind.Interrupted, "").encode())
+                    @Suppress("UNCHECKED_CAST")
+                    val contextValue = runtime.context as? Context ?: throw missingContextError()
+                    runAgent(contextValue, submittedInput, conversationId, retryMode).collect { event ->
+                        when (event) {
+                            is AgentConversationEvent.ContentLoaded -> {
+                                AgentChatRunRegistry.updateState(runtime) { state ->
+                                    state.copy(
+                                        content = event.content,
+                                    )
+                                }
+                            }
+
+                            is AgentConversationEvent.Trace -> {
+                                appendTrace(event.trace)
+                            }
+
+                            is AgentConversationEvent.Result -> {
+                                setRuntimeState(running = true, trace = null)
+                            }
+                        }
+                    }
+                    finished = true
+                } catch (throwable: Throwable) {
+                    if (throwable is CancellationException) {
+                        cancelled = true
+                    } else if (runtime.runGeneration == generation) {
+                        failed = true
+                        val failure = throwable.toAgentFailure(submittedInput)
+                        retryRejected = previousFailure != null && failure.kind == AgentFailureKind.Configuration
+                        setPersistentError(
+                            (
+                                if (previousFailure != null && failure.canRetry) {
+                                    failure.copy(
+                                        retryMode =
+                                            if (failure.kind == AgentFailureKind.Configuration) {
+                                                previousFailure.retryMode
+                                            } else {
+                                                failure.retryMode
+                                            },
+                                        supportingParts =
+                                            (failure.supportingParts + previousFailure.supportingParts)
+                                                .distinctAgentMessageParts(),
+                                        inputRequest = failure.inputRequest ?: previousFailure.inputRequest,
+                                    )
+                                } else {
+                                    failure
+                                }
+                            ).encode(),
+                        )
+                    }
+                } finally {
+                    if (runtime.runGeneration == generation) {
+                        withContext(NonCancellable) {
+                            try {
+                                // Approval expires with this attempt, including failures before runner startup.
+                                if (!retryRejected) historyProvider.consumeConfirmation(conversationId)
+                                if (!failed && (!retry || finished)) setPersistentError(null)
+                            } finally {
+                                setRuntimeState(running = false, trace = null)
+                            }
+                        }
+                        if (!failed && !cancelled && finished && runtime.runGeneration == generation) {
+                            completion?.complete(true)
+                            scheduleAgentRunCompleted()
+                        }
+                    }
+                }
+            }.invokeOnCompletion { completion?.complete(false) }
         return true
     }
 
@@ -298,7 +315,7 @@ internal fun <Content : Any, Context : Any> rememberAgentChatPresenterController
         setInput = {
             input = it
         },
-        retry = { runCurrentAgent(userInput = null, retry = true) },
+        retry = { completion -> runCurrentAgent(userInput = null, retry = true, completion = completion) },
         sendMessage = {
             val text = input.trim()
             if (text.isNotEmpty() && !runtime.state.value.isRunning) {
