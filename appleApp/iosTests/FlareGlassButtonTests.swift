@@ -4,6 +4,10 @@ import XCTest
 
 @MainActor
 final class FlareGlassButtonTests: XCTestCase {
+    func testResourceBundleLoadsStitchableMetalFunctions() {
+        XCTAssertNotNil(FlareGlassShaders.library)
+    }
+
     func testPolicyResolvesRenderModesAndClearLiquidGlassV2VisualSpec() {
         XCTAssertEqual(
             FlareGlassButtonPolicy.resolveRenderMode(
@@ -382,7 +386,7 @@ final class FlareGlassButtonTests: XCTestCase {
         XCTAssertEqual(customReducedProminent.baseBackgroundColor, .systemTeal)
     }
 
-    func testUIButtonPressInteractionSkipsNativeIOS26IsIdempotentAndExpandsOnFallback() throws {
+    func testUIButtonPressInteractionSkipsNativeIOS26IsIdempotentAndExpandsOnFallback() async throws {
         // UIKit calls the handler after its configuration update. Drive the handler
         // directly in this test so each assertion observes one synchronous update.
         func invokeConfigurationHandler(_ button: UIButton) throws {
@@ -390,7 +394,7 @@ final class FlareGlassButtonTests: XCTestCase {
             handler(button)
         }
 
-        // 1. Fallback (< iOS 26) expands to 1.04x on highlight and resets on release.
+        // With a small capsule the shared spring expands to 1.08x and settles at identity on release.
         let fallbackButton = UIButton(
             configuration: .flareGlass(
                 .prominent,
@@ -398,6 +402,7 @@ final class FlareGlassButtonTests: XCTestCase {
                 supportsNativeLiquidGlass: false
             )
         )
+        fallbackButton.bounds.size = CGSize(width: 90, height: 40)
         var baseHandlerInvocations = 0
         fallbackButton.configurationUpdateHandler = { _ in
             baseHandlerInvocations += 1
@@ -415,11 +420,13 @@ final class FlareGlassButtonTests: XCTestCase {
         baseHandlerInvocations = 0
         try invokeConfigurationHandler(fallbackButton)
         XCTAssertEqual(baseHandlerInvocations, 1, "Base handler must run once without closure chaining")
-        XCTAssertEqual(fallbackButton.transform.a, 1.04, accuracy: 0.001)
-        XCTAssertEqual(fallbackButton.transform.d, 1.04, accuracy: 0.001)
+        try await Task.sleep(for: .milliseconds(950))
+        XCTAssertEqual(fallbackButton.transform.a, 1.08, accuracy: 0.001)
+        XCTAssertEqual(fallbackButton.transform.d, 1.08, accuracy: 0.001)
 
         fallbackButton.isHighlighted = false
         try invokeConfigurationHandler(fallbackButton)
+        try await Task.sleep(for: .milliseconds(950))
         XCTAssertEqual(fallbackButton.transform, .identity)
 
         // 2. Native iOS 26+ skips custom transform scaling because UIGlassEffect.isInteractive handles bounce.

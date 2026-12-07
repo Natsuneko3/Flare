@@ -370,6 +370,8 @@ private struct LoginFlowView: View {
     @State private var qrContent: String?
     @State private var webLogin: WebLoginSession?
     @State private var webCookieCheck = WebLoginSession.CookieCheck()
+    @State private var activeAction: String?
+    @State private var actionActivity = FlareGlassActionActivity.idle
 
     init(handler: @escaping () -> LoginMethodHandler) {
         self._presenter = .init(wrappedValue: .init(presenter: LoginFlowPresenter(handler: handler())))
@@ -382,7 +384,7 @@ private struct LoginFlowView: View {
                     presenter.state.updateField(id: id, value: value)
                 } onSubmit: {
                     if let action = presenter.state.flowState.actions.first(where: { $0.enabled }) {
-                        presenter.state.perform(actionId: action.id)
+                        perform(action.id)
                     }
                 }
                 .transition(ServiceSelectionAnimation.inline)
@@ -403,28 +405,48 @@ private struct LoginFlowView: View {
 
             VStack(spacing: 10) {
                 ForEach(presenter.state.flowState.actions, id: \.id) { action in
-                    Button {
-                        presenter.state.perform(actionId: action.id)
-                        if action.id == "cancel" {
+                    if action.id == "cancel" {
+                        Button {
+                            presenter.state.perform(actionId: action.id)
+                            actionActivity = .idle
+                            activeAction = nil
                             withAnimation(ServiceSelectionAnimation.standard) {
                                 qrContent = nil
                             }
+                        } label: {
+                            Text(action.label.text).frame(maxWidth: .infinity)
                         }
-                    } label: {
-                        progressButtonLabel(title: action.label.text, isLoading: presenter.state.flowState.loading)
-                            .frame(maxWidth: .infinity)
+                        .flareGlassButton()
+                        .disabled(!action.enabled || presenter.state.flowState.loading)
+                    } else {
+                        FlareGlassActionButton(
+                            action.label.text,
+                            pendingLabel: String(localized: "Signing in…"),
+                            successLabel: String(localized: "Continue"),
+                            errorLabel: String(localized: "Retry"),
+                            resetAfter: .seconds(1.2),
+                            activity: activeAction == action.id ? actionActivity : .idle
+                        ) {
+                            perform(action.id)
+                        }
+                        .disabled(!action.enabled || (activeAction != action.id && actionActivity == .pending))
+                        .transition(ServiceSelectionAnimation.inline)
                     }
-                    .modifier(FlareGlassButtonModifier(variant: action.id == "cancel" ? .regular : .prominent))
-                    .disabled(!action.enabled || presenter.state.flowState.loading)
-                    .transition(ServiceSelectionAnimation.inline)
                 }
             }
-            .flareGlassContainer(spacing: 10)
 
             LoginErrorText(message: presenter.state.flowState.error)
                 .transition(ServiceSelectionAnimation.inline)
         }
         .animation(ServiceSelectionAnimation.standard, value: flowAnimationKey)
+        .onChange(of: presenter.state.flowState.loading) { wasLoading, loading in
+            if wasLoading, !loading, actionActivity == .pending {
+                actionActivity = presenter.state.flowState.error == nil ? .succeeded : .failed
+            }
+        }
+        .onChange(of: presenter.state.flowState.error) { _, error in
+            if error != nil, actionActivity == .pending { actionActivity = .failed }
+        }
         .task {
             await collectEffects()
         }
@@ -453,6 +475,7 @@ private struct LoginFlowView: View {
 
     private func collectEffects() async {
         for await effect in presenter.state.effects {
+            if actionActivity == .pending { actionActivity = .succeeded }
             switch onEnum(of: effect) {
             case .openUrl(let openUrl):
                 await authenticate(url: openUrl.url)
@@ -483,16 +506,11 @@ private struct LoginFlowView: View {
         webLogin = nil
     }
 
-    private func progressButtonLabel(title: String, isLoading: Bool) -> some View {
-        HStack(spacing: 8) {
-            if isLoading {
-                ProgressView()
-                    .controlSize(.small)
-                    .transition(ServiceSelectionAnimation.inline)
-            }
-            Text(title)
-        }
-        .frame(maxWidth: .infinity)
+    private func perform(_ id: String) {
+        guard actionActivity != .pending, !presenter.state.flowState.loading else { return }
+        activeAction = id
+        actionActivity = .pending
+        presenter.state.perform(actionId: id)
     }
 
     private var flowAnimationKey: String {

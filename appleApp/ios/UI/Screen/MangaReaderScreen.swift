@@ -480,16 +480,13 @@ struct MangaReaderContentView: View {
 
     private func topHudBar(isWideViewport: Bool) -> some View {
         let hasChapterDirectory = state.chapterGroups.contains { !$0.chapters.isEmpty }
-        return HStack(spacing: 8) {
-            Button(action: goBack) {
-                Image(systemName: "chevron.backward")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+        return FlareGlassCohesionRow {
+            FlareGlassButtonGroup(material: .clear) {
+                FlareGlassReveal(String(localized: "Back"), action: goBack) {
+                    Image(systemName: "chevron.backward")
+                }
+                .accessibilityIdentifier("manga_reader_back")
             }
-            .accessibilityIdentifier("manga_reader_back")
-            .accessibilityLabel(Text("Back"))
-            .flareGlassOverlaySurface()
 
             Button {
                 if hasChapterDirectory {
@@ -525,7 +522,7 @@ struct MangaReaderContentView: View {
             }
             .disabled(!hasChapterDirectory)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .flareGlassOverlaySurface()
+            .flareGlassButton()
             .accessibilityIdentifier("manga_reader_chapters_button")
             .accessibilityLabel(
                 Text(
@@ -548,7 +545,7 @@ struct MangaReaderContentView: View {
                 .preferredColorScheme(.dark)
             }
 
-            HStack(spacing: 0) {
+            FlareGlassButtonGroup(material: .clear) {
                 if let ready = currentReadyPage {
                     let item = state.imageTranslation.item(media: ready.original)
                     if state.imageTranslation.canToggle(media: ready.original) {
@@ -608,11 +605,7 @@ struct MangaReaderContentView: View {
                     )
                 }
             }
-            .padding(.horizontal, 4)
-            .flareGlassOverlaySurface()
         }
-        .flareGlassContainer()
-        .buttonStyle(.plain)
         .foregroundStyle(.white)
         .safeAreaPadding([.top, .horizontal])
         .preference(key: IOSMangaReaderShareButtonVisiblePreferenceKey.self, value: canShareAnyVisiblePage)

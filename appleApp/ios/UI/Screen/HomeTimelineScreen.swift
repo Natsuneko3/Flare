@@ -84,15 +84,18 @@ struct HomeTimelineScreen: View {
                         )
                         .toolbar {
                             leadingToolbarContent
-                            ToolbarItemGroup(placement: .topBarTrailing) {
-                                Button {
-                                    toTabSetting()
-                                } label: {
-                                    Image(fontAwesome: .sliders)
+                            ToolbarItem(placement: .topBarTrailing) {
+                                FlareGlassButtonGroup(material: .clear, size: .sm) {
+                                    Button {
+                                        toTabSetting()
+                                    } label: {
+                                        Image(fontAwesome: .sliders)
+                                    }
+                                    .accessibilityLabel(Text("tab_settings_customize"))
+                                    composeToolbarButton
                                 }
-                                .accessibilityLabel(Text("tab_settings_customize"))
-                                composeToolbarButton
                             }
+                            .flareGlassToolbarItem()
                         }
                     } else {
                         let tab = (selectedTabId ?? presenter.state.initialSelectedTabId).flatMap { id in
@@ -213,18 +216,21 @@ struct HomeTimelineScreen: View {
                                 if #available(iOS 26.0, *) {
                                     ToolbarSpacer()
                                 }
-                                ToolbarItem(placement: .primaryAction) {
-                                    Button {
-                                        toTabSetting()
-                                    } label: {
-                                        Image(fontAwesome: .sliders)
-                                    }
-                                    .accessibilityLabel(Text("tab_settings_customize"))
-                                }
                             }
                             ToolbarItem(placement: .primaryAction) {
-                                composeToolbarButton
+                                FlareGlassButtonGroup(material: .clear, size: .sm) {
+                                    if horizontalSizeClass != .compact {
+                                        Button {
+                                            toTabSetting()
+                                        } label: {
+                                            Image(fontAwesome: .sliders)
+                                        }
+                                        .accessibilityLabel(Text("tab_settings_customize"))
+                                    }
+                                    composeToolbarButton
+                                }
                             }
+                            .flareGlassToolbarItem()
                         }
                         .navigationBarTitleDisplayMode(.inline)
                         .modifier(ScrollMinimizingNavigationBar())

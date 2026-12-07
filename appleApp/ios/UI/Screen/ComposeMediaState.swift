@@ -30,7 +30,9 @@ class MediaViewModel {
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var importError: Error?
     private var submission: Task<Void, Never>?
-    private var submitting = false
+    private var submissionID: UUID?
+    private var submissionCompletion: ((Bool) -> Void)?
+    private var submissionCancellation: (() -> Void)?
     private var generation = 0
     var hasPendingImports: Bool { !pending.isEmpty }
 
@@ -109,33 +111,49 @@ class MediaViewModel {
         _ dispatch: @escaping (@escaping (Bool) -> Void) -> Void,
         completion: @escaping (Bool) -> Void
     ) {
-        guard !submitting else { return }
-        submitting = true
-        let generation = self.generation
+        _ = startSubmission(dispatch, completion: completion)
+    }
+
+    func dispatchWhenReady(_ dispatch: @escaping (@escaping (Bool) -> Void) -> Void) async -> Bool {
+        await withCheckedContinuation { continuation in
+            let started = startSubmission(dispatch, completion: { continuation.resume(returning: $0) },
+                                          onCancel: { continuation.resume(returning: false) })
+            if !started { continuation.resume(returning: false) }
+        }
+    }
+
+    private func startSubmission(
+        _ dispatch: @escaping (@escaping (Bool) -> Void) -> Void,
+        completion: @escaping (Bool) -> Void,
+        onCancel: (() -> Void)? = nil
+    ) -> Bool {
+        guard submissionID == nil else { return false }
+        submissionCompletion = completion
+        submissionCancellation = onCancel
+        let id = UUID()
+        submissionID = id
         submission = Task {
             while !pending.isEmpty {
                 await withCheckedContinuation { waiters.append($0) }
             }
-            guard !Task.isCancelled, generation == self.generation else { return }
+            guard !Task.isCancelled, submissionID == id else { return }
             guard importError == nil, items.allSatisfy(\.isReady) else {
-                submitting = false
-                completion(false)
+                finishSubmission(false)
                 return
             }
             let files = items.compactMap(\.file)
             dispatch { success in
                 defer { withExtendedLifetime(files) {} }
-                guard generation == self.generation else { return }
-                self.submitting = false
-                completion(success)
+                guard self.submissionID == id else { return }
+                self.finishSubmission(success)
             }
         }
+        return true
     }
 
     func cancelImports() {
         generation += 1
         submission?.cancel()
-        submission = nil
         progress.values.forEach { $0.cancel() }
         progress.removeAll()
         textOrder.removeAll()
@@ -143,8 +161,23 @@ class MediaViewModel {
         pending.removeAll()
         slots.removeAll { $0.item == nil }
         importError = nil
-        submitting = false
+        let onCancel = submissionCancellation
+        clearSubmission()
         resumeWaiters()
+        onCancel?()
+    }
+
+    private func finishSubmission(_ dispatched: Bool) {
+        let completion = submissionCompletion
+        clearSubmission()
+        completion?(dispatched)
+    }
+
+    private func clearSubmission() {
+        submissionCompletion = nil
+        submissionCancellation = nil
+        submissionID = nil
+        submission = nil
     }
 
     private func finish(_ id: UUID) {
