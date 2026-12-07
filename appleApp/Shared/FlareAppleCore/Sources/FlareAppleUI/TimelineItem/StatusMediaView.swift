@@ -87,8 +87,10 @@ struct StatusMediaView: View {
                                     bundle: FlareAppleUILocalization.bundle,
                                     comment: "Button to show sensitive media"
                                 )
+                                .foregroundStyle(.tint)
                             } icon: {
                                 Image(fontAwesome: .eye)
+                                    .foregroundStyle(.tint)
                             }
                         }
                         .flareProminentGlassButton(badge: .labelIcon)
@@ -104,6 +106,7 @@ struct StatusMediaView: View {
                             }
                         } label: {
                             Image(fontAwesome: .eyeSlash)
+                                .foregroundStyle(.tint)
                         }
                         .flareGlassButton()
                         .accessibilityLabel(
@@ -456,6 +459,7 @@ struct AltTextOverlay: View {
             showAltText = true
         } label: {
             Text("ALT", bundle: FlareAppleUILocalization.bundle)
+                .foregroundStyle(.tint)
         }
         .flareGlassButton()
         .fixedSize()

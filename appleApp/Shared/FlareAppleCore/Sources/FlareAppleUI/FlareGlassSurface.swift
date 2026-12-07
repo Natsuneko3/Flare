@@ -272,7 +272,9 @@ struct FlareGlassSurface<Label: View>: View {
             }
         }
         .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
+            // ButtonStyle handles stationary presses and taps. Start tracking only movement
+            // so the surface does not recognize a drag on the same touch as a button tap.
+            DragGesture(minimumDistance: 3)
                 .updating($touchAnchor) { value, anchor, _ in anchor = value.startLocation }
                 .onChanged { value in
                     guard enabled, !reducedMotion else { return }
