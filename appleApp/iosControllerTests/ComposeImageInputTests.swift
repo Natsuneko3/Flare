@@ -35,7 +35,7 @@ final class ComposeImageInputTests: XCTestCase {
             callback(true)
         }
         model.dispatchWhenReady(dispatch) { _ in dispatched.fulfill() }
-        model.dispatchWhenReady(dispatch) { _ in XCTFail("duplicate submission") }
+        model.dispatchWhenReady(dispatch) { XCTAssertFalse($0) }
         await fulfillment(of: [dispatched], timeout: 5)
         XCTAssertEqual(dispatchCount, 1)
         let file = try XCTUnwrap(model.items.first?.file)
@@ -72,8 +72,7 @@ final class ComposeImageInputTests: XCTestCase {
         }
         await fulfillment(of: [blocked], timeout: 5)
         XCTAssertEqual(errors, 1)
-        model.importImage(provider())
-        let retried = expectation(description: "retry")
+        let retried = expectation(description: "retry without the failed attachment")
         model.dispatchWhenReady({ $0(true) }) { success in
             XCTAssertTrue(success)
             retried.fulfill()
@@ -224,7 +223,9 @@ final class ComposeImageInputTests: XCTestCase {
         model.dispatchWhenReady({ second = $0; secondReady.fulfill() }) { _ in dismissals += 1 }
         await fulfillment(of: [secondReady], timeout: 5)
         first?(true)
-        model.dispatchWhenReady({ _ in XCTFail("duplicate submission") }) { _ in }
+        var duplicateResult: Bool?
+        model.dispatchWhenReady({ _ in XCTFail("duplicate submission") }) { duplicateResult = $0 }
+        XCTAssertEqual(duplicateResult, false)
         await Task.yield()
         XCTAssertEqual(dismissals, 0)
         second?(true)

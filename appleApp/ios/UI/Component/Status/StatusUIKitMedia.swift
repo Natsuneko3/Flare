@@ -543,6 +543,7 @@ final class StatusMediaUIView: UIView, TimelineHeightProviding, UICollectionView
         blurView.isHidden = true
         addSubview(blurView)
 
+        toggleButton.applyFlareGlassPressInteraction()
         toggleButton.addTarget(self, action: #selector(toggleBlur), for: .touchUpInside)
         addSubview(toggleButton)
 
@@ -1448,6 +1449,7 @@ private final class AltTextButton: UIButton {
         var cfg = UIButton.Configuration.flareGlass(.regular)
         cfg.title = "ALT"
         configuration = cfg
+        applyFlareGlassPressInteraction()
         accessibilityLabel = String(
             localized: "media_view_alt_text",
             defaultValue: "View alternative text"

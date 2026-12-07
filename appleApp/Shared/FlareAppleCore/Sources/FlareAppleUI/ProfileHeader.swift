@@ -163,7 +163,6 @@ public struct CommonProfileHeader: View {
                                             .multilineTextAlignment(.center)
                                     }
                                 }
-                                .flareGlassContainer()
                                 .animation(.spring(response: 0.25, dampingFraction: 0.86), value: buttonState.data.id)
                             case .loading:
                                 Button(action: {}, label: {
@@ -443,23 +442,23 @@ public struct MatrixView: View {
     }
 
     public var body: some View {
-        HStack {
-            HStack {
-                Text(followCount)
-                Text("matrix_following", bundle: FlareAppleUILocalization.bundle)
+        FlareGlassButtonGroup(material: .clear, size: .sm) {
+            Button(action: onFollowingClick) {
+                HStack(spacing: 4) {
+                    Text(followCount)
+                    Text("matrix_following", bundle: FlareAppleUILocalization.bundle)
+                }
+                .font(.caption)
             }
-            .onTapGesture {
-                onFollowingClick()
-            }
-            HStack {
-                Text(fansCount)
-                Text("matrix_followers", bundle: FlareAppleUILocalization.bundle)
-            }
-            .onTapGesture {
-                onFansClick()
+            FlareGlassButtonGroupSeparator()
+            Button(action: onFansClick) {
+                HStack(spacing: 4) {
+                    Text(fansCount)
+                    Text("matrix_followers", bundle: FlareAppleUILocalization.bundle)
+                }
+                .font(.caption)
             }
         }
-        .font(.caption)
         .flareSecondaryText()
     }
 }

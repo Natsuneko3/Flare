@@ -84,15 +84,18 @@ struct HomeTimelineScreen: View {
                         )
                         .toolbar {
                             leadingToolbarContent
-                            ToolbarItemGroup(placement: .topBarTrailing) {
-                                Button {
-                                    toTabSetting()
-                                } label: {
-                                    Image(fontAwesome: .sliders)
+                            ToolbarItem(placement: .topBarTrailing) {
+                                FlareGlassButtonGroup(material: .clear, size: .sm) {
+                                    Button {
+                                        toTabSetting()
+                                    } label: {
+                                        Image(fontAwesome: .sliders)
+                                    }
+                                    .accessibilityLabel(Text("tab_settings_customize"))
+                                    composeToolbarButton
                                 }
-                                .accessibilityLabel(Text("tab_settings_customize"))
-                                composeToolbarButton
                             }
+                            .flareGlassToolbarItem()
                         }
                     } else {
                         let tab = (selectedTabId ?? presenter.state.initialSelectedTabId).flatMap { id in
@@ -213,17 +216,22 @@ struct HomeTimelineScreen: View {
                                 if #available(iOS 26.0, *) {
                                     ToolbarSpacer()
                                 }
-                                ToolbarItem(placement: .primaryAction) {
-                                    Button {
-                                        toTabSetting()
-                                    } label: {
-                                        Image(fontAwesome: .sliders)
-                                    }
-                                    .accessibilityLabel(Text("tab_settings_customize"))
-                                }
                             }
-                            ToolbarItem(placement: .primaryAction) {
-                                composeToolbarButton
+                            if horizontalSizeClass != .compact || showsComposeToolbarButton {
+                                ToolbarItem(placement: .primaryAction) {
+                                    FlareGlassButtonGroup(material: .clear, size: .sm) {
+                                        if horizontalSizeClass != .compact {
+                                            Button {
+                                                toTabSetting()
+                                            } label: {
+                                                Image(fontAwesome: .sliders)
+                                            }
+                                            .accessibilityLabel(Text("tab_settings_customize"))
+                                        }
+                                        composeToolbarButton
+                                    }
+                                }
+                                .flareGlassToolbarItem()
                             }
                         }
                         .navigationBarTitleDisplayMode(.inline)
@@ -280,15 +288,31 @@ struct HomeTimelineScreen: View {
         }
     }
 
+    private var showsLoginToolbarButton: Bool {
+        if case .success(let isLoggedIn) = onEnum(of: loggedInPresenter.state.isLoggedIn) {
+            return !isLoggedIn.data.boolValue
+        }
+        return false
+    }
+
+    private var allowsCompose: Bool {
+        if case .success(let canCompose) = onEnum(of: canComposePresenter.state.canCompose) {
+            return canCompose.data.boolValue
+        }
+        return false
+    }
+
+    private var showsComposeToolbarButton: Bool { showsLoginToolbarButton || allowsCompose }
+
     @ViewBuilder
     private var composeToolbarButton: some View {
-        if case .success(let isLoggedIn) = onEnum(of: loggedInPresenter.state.isLoggedIn), !isLoggedIn.data.boolValue {
+        if showsLoginToolbarButton {
             Button {
                 toServiceSelect()
             } label: {
                 Text("Login")
             }
-        } else if case .success(let canCompose) = onEnum(of: canComposePresenter.state.canCompose), canCompose.data.boolValue {
+        } else if allowsCompose {
             Button {
                 toCompose()
             } label: {

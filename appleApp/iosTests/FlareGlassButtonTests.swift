@@ -4,6 +4,10 @@ import XCTest
 
 @MainActor
 final class FlareGlassButtonTests: XCTestCase {
+    func testResourceBundleLoadsStitchableMetalFunctions() {
+        XCTAssertNotNil(FlareGlassShaders.library)
+    }
+
     func testPolicyResolvesRenderModesAndClearLiquidGlassV2VisualSpec() {
         XCTAssertEqual(
             FlareGlassButtonPolicy.resolveRenderMode(
@@ -236,6 +240,15 @@ final class FlareGlassButtonTests: XCTestCase {
         }
     }
 
+    func testActionButtonExpandsItsLensToTheOfferedWidth() {
+        let proposal = CGSize(width: 320, height: 100)
+        let button = FlareGlassActionButton("Sign in", pendingLabel: "Signing in…", successLabel: "Continue",
+                                          fillsWidth: true) {}
+        let size = measuredSize(of: button, in: proposal)
+        XCTAssertEqual(size.width, proposal.width, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(size.height, FlareGlassSize.md.height)
+    }
+
     func testFallbackStyleScalesWithControlSizeAndPreservesTouchTargets() {
         for variant in [FlareGlassButtonVariant.prominent, .regular, .destructive] {
             let miniSize = measuredSize(
@@ -382,7 +395,7 @@ final class FlareGlassButtonTests: XCTestCase {
         XCTAssertEqual(customReducedProminent.baseBackgroundColor, .systemTeal)
     }
 
-    func testUIButtonPressInteractionSkipsNativeIOS26IsIdempotentAndExpandsOnFallback() throws {
+    func testUIButtonPressInteractionSkipsNativeIOS26IsIdempotentAndExpandsOnFallback() async throws {
         // UIKit calls the handler after its configuration update. Drive the handler
         // directly in this test so each assertion observes one synchronous update.
         func invokeConfigurationHandler(_ button: UIButton) throws {
@@ -390,7 +403,7 @@ final class FlareGlassButtonTests: XCTestCase {
             handler(button)
         }
 
-        // 1. Fallback (< iOS 26) expands to 1.04x on highlight and resets on release.
+        // The press spring composes with the scale already set by layout.
         let fallbackButton = UIButton(
             configuration: .flareGlass(
                 .prominent,
@@ -398,6 +411,9 @@ final class FlareGlassButtonTests: XCTestCase {
                 supportsNativeLiquidGlass: false
             )
         )
+        fallbackButton.bounds.size = CGSize(width: 90, height: 40)
+        let layoutTransform = CGAffineTransform(scaleX: 0.7, y: 0.8)
+        fallbackButton.transform = layoutTransform
         var baseHandlerInvocations = 0
         fallbackButton.configurationUpdateHandler = { _ in
             baseHandlerInvocations += 1
@@ -415,12 +431,14 @@ final class FlareGlassButtonTests: XCTestCase {
         baseHandlerInvocations = 0
         try invokeConfigurationHandler(fallbackButton)
         XCTAssertEqual(baseHandlerInvocations, 1, "Base handler must run once without closure chaining")
-        XCTAssertEqual(fallbackButton.transform.a, 1.04, accuracy: 0.001)
-        XCTAssertEqual(fallbackButton.transform.d, 1.04, accuracy: 0.001)
+        try await Task.sleep(for: .milliseconds(950))
+        XCTAssertEqual(fallbackButton.transform.a, layoutTransform.a * 1.08, accuracy: 0.001)
+        XCTAssertEqual(fallbackButton.transform.d, layoutTransform.d * 1.08, accuracy: 0.001)
 
         fallbackButton.isHighlighted = false
         try invokeConfigurationHandler(fallbackButton)
-        XCTAssertEqual(fallbackButton.transform, .identity)
+        try await Task.sleep(for: .milliseconds(950))
+        XCTAssertEqual(fallbackButton.transform, layoutTransform)
 
         // 2. Native iOS 26+ skips custom transform scaling because UIGlassEffect.isInteractive handles bounce.
         let nativeButton = UIButton(
@@ -438,7 +456,7 @@ final class FlareGlassButtonTests: XCTestCase {
         )
         nativeButton.isHighlighted = true
         try invokeConfigurationHandler(nativeButton)
-        XCTAssertEqual(nativeButton.transform, .identity)
+        XCTAssertEqual(nativeButton.transform, CGAffineTransform(scaleX: 1.04, y: 1.04))
 
         // 3. Reduce Motion & Reduce Transparency keep identity transform even on fallback.
         let reducedMotionButton = UIButton(

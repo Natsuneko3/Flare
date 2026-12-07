@@ -228,18 +228,22 @@ private struct AgentChatInputBar: View {
                 .onSubmit {
                     onSend()
                 }
-                .flareClearGlassSurface(in: Capsule(style: .continuous), interactive: true)
+                .flareClearGlassSurface(in: RoundedRectangle(cornerRadius: 22, style: .continuous), interactive: true)
 
-            Button(action: onSend) {
-                Image(systemName: "paperplane.fill")
-                    .font(.body.weight(.semibold))
+            FlareGlassActionButton(
+                FlareAppleUILocalization.string("agent_chat_send", fallback: "Send"),
+                pendingLabel: FlareAppleUILocalization.string("Sending…", fallback: "Sending…"),
+                successLabel: FlareAppleUILocalization.string("Sent", fallback: "Sent"),
+                errorLabel: FlareAppleUILocalization.string("Retry", fallback: "Retry"),
+                symbol: "paperplane.fill", size: .sm, tempo: .quick,
+                resetAfter: .milliseconds(1250)
+            ) {
+                onSend()
             }
-            .flareProminentGlassButton(badge: .iconOnly)
             .disabled(!canSend)
             .help(String(localized: "agent_chat_send", bundle: .main))
             .accessibilityLabel(Text("agent_chat_send", bundle: .main))
         }
-        .flareGlassContainer(spacing: 8)
         .padding(.horizontal)
         .padding(.bottom)
         .onChange(of: draft) { _, value in

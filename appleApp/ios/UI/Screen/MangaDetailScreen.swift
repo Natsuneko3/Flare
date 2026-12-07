@@ -894,7 +894,7 @@ private struct IOSMangaHeroHeaderView: View {
             }
 
             if primaryReadTarget != nil || showsBookmarkFallback {
-                HStack(spacing: 10) {
+                FlareGlassCohesionRow {
                     if let target = primaryReadTarget {
                         Button {
                             onOpenReader(target.chapterId, Int(target.initialPage))
@@ -922,7 +922,7 @@ private struct IOSMangaHeroHeaderView: View {
                                 .frame(width: 34, height: 34)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .flareGlassButton()
                         .disabled(isBookmarkDisabled)
                         .opacity(isBookmarkDisabled ? 0.45 : 1.0)
                         .foregroundStyle(detail.isBookmarked ? Color.red : Color.secondary)

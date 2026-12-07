@@ -281,6 +281,7 @@ struct MediaViewerScreen: View {
         }
         .imageTranslationErrorAlert(state: imageTranslation.state, media: selectedMedia, enabled: !postSheetPresented)
         .background(.black.opacity(opacity))
+        .preferredColorScheme(.dark)
         .background(ClearFullScreenBackground())
         .toolbar(.hidden, for: .navigationBar)
         .alert(
@@ -330,19 +331,20 @@ struct MediaViewerScreen: View {
     }
 
     private var topOverlay: some View {
-        HStack(spacing: 8) {
-            topOverlayButton(width: 44, action: {
-                if postExpanded { collapsePost() } else { dismiss() }
-            }) {
-                Image(fontAwesome: .xmark)
+        FlareGlassCohesionRow {
+            FlareGlassButtonGroup(material: .clear) {
+                topOverlayButton(width: 44, action: {
+                    if postExpanded { collapsePost() } else { dismiss() }
+                }) {
+                    Image(fontAwesome: .xmark)
+                }
+                .accessibilityLabel("Close")
             }
-            .accessibilityLabel("Close")
-            .flareGlassOverlaySurface()
 
             Spacer()
 
             if !medias.isEmpty {
-                HStack(spacing: 0) {
+                FlareGlassButtonGroup(material: .clear) {
                     topOverlayButton {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             isLandscapeViewing.toggle()
@@ -391,12 +393,8 @@ struct MediaViewerScreen: View {
                         )
                     }
                 }
-                .padding(.horizontal, 4)
-                .flareGlassOverlaySurface()
             }
         }
-        .flareGlassContainer()
-        .buttonStyle(.plain)
         .foregroundStyle(.white)
         .safeAreaPadding([.top, .horizontal])
     }

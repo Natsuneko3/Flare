@@ -54,6 +54,7 @@ struct ComposeScreen: View {
     @State private var prefillApplied = false
     @State private var defaultFocusRequested = false
     @State private var showDraftSheet = false
+    @State private var queuedForPublishing = false
     @State private var showDraftConfirmation = false
     @State private var showAccountPicker = false
 
@@ -154,6 +155,11 @@ struct ComposeScreen: View {
             
         }
         .flareTextBackground(.flareSystemBackground)
+        .task(id: queuedForPublishing) {
+            guard queuedForPublishing else { return }
+            try? await Task.sleep(for: .milliseconds(540))
+            if !Task.isCancelled { dismiss() }
+        }
         .onAppear {
             let currentPresenter = presenter
             let content = viewModel
@@ -237,6 +243,7 @@ struct ComposeScreen: View {
                         Image(systemName: "xmark")
                     }
                 }
+                .disabled(queuedForPublishing)
                 .confirmationDialog("Draft", isPresented: $showDraftConfirmation, titleVisibility: .visible) {
                     if #available(iOS 26.0, *) {
                         Button("Save Draft", role: .confirm) {
@@ -264,21 +271,24 @@ struct ComposeScreen: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button {
-                    send()
-                } label: {
-                    Label {
-                        Text("agent_chat_send")
-                    } icon: {
-                        Image(systemName: "paperplane.fill")
-                    }
-                }
+                FlareGlassActionButton(
+                    String(localized: "agent_chat_send"),
+                    pendingLabel: String(localized: "Sending…"),
+                    successLabel: String(localized: "Queued"),
+                    errorLabel: String(localized: "Retry"),
+                    symbol: "paperplane.fill",
+                    size: .sm,
+                    tempo: .quick,
+                    onSuccess: { queuedForPublishing = true },
+                    action: send
+                )
                 .disabled(
                     !presenter.state.canSend ||
                     !viewModel.pollViewModel.canSend(config: presenter.state.pollConfig, hasMedia: !mediaViewModel.items.isEmpty) ||
                     mediaViewModel.items.contains { !$0.isReady }
                 )
             }
+            .flareGlassToolbarItem()
         }
     }
 
@@ -581,12 +591,13 @@ struct ComposeScreen: View {
         !mediaViewModel.items.isEmpty || mediaViewModel.hasPendingImports
     }
     
-    private func send() {
-        mediaViewModel.dispatchWhenReady({ completed in
+    private enum SendError: Error { case notQueued }
+
+    private func send() async throws {
+        let dispatched = await mediaViewModel.dispatchWhenReady { completed in
             presenter.state.send(data: getComposeData()) { completed($0.boolValue) }
-        }) { dispatched in
-            if dispatched { dismiss() }
         }
+        if !dispatched { throw SendError.notQueued }
     }
 
     private func saveDraft(shouldDismiss: Bool = false) {

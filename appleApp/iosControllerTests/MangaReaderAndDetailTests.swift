@@ -1330,30 +1330,32 @@ final class MangaReaderAndDetailTests: XCTestCase {
             "Expected regular-width split layout with hero (\(regularHero)) to the left of chapters (\(regularChapters))"
         )
 
-        // Verify vector text of rendered detail components
-        let detailStack = VStack(alignment: .leading, spacing: 12) {
-            MangaHeroCardView(
-                detail: detail,
-                translation: nil,
-                primaryReadTarget: primaryTarget,
-                onOpenCover: { _ in },
-                onOpenProfile: { _, _ in },
-                onOpenReader: { _, _ in }
-            )
-            MangaSynopsisAndTagsCardView(detail: detail)
-            MangaChapterListSection(
-                chapterGroups: detail.chapterGroups,
-                selectedGroupId: "main",
-                chapterSortDescending: false,
-                chapters: chapterItems,
-                onSelectGroup: { _ in },
-                onToggleSort: {},
-                onChapterTap: { _ in },
-                onLockedChapterTap: { _ in },
-                onSetChapterRead: { _, _ in }
-            )
-        }
-        let renderedText = try renderPDFText(detailStack, width: 390, height: 900)
+        // Render each card separately so the live glass action does not flatten sibling text.
+        let hero = MangaHeroCardView(
+            detail: detail,
+            translation: nil,
+            primaryReadTarget: nil,
+            onOpenCover: { _ in },
+            onOpenProfile: { _, _ in },
+            onOpenReader: { _, _ in }
+        )
+        let synopsis = MangaSynopsisAndTagsCardView(detail: detail)
+        let chapters = MangaChapterListSection(
+            chapterGroups: detail.chapterGroups,
+            selectedGroupId: "main",
+            chapterSortDescending: false,
+            chapters: chapterItems,
+            onSelectGroup: { _ in },
+            onToggleSort: {},
+            onChapterTap: { _ in },
+            onLockedChapterTap: { _ in },
+            onSetChapterRead: { _, _ in }
+        )
+        let renderedText = try [
+            renderPDFText(hero, width: 390, height: 300),
+            renderPDFText(synopsis, width: 390, height: 300),
+            renderPDFText(chapters, width: 390, height: 550),
+        ].joined(separator: "\n")
         let showMoreLabel = FlareAppleUILocalization.string("mastodon_item_show_more", fallback: "Show more")
         XCTAssertTrue(renderedText.contains("Starlight Odyssey"), renderedText)
         XCTAssertTrue(renderedText.contains("A journey across star seas."), renderedText)

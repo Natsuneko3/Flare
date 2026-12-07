@@ -1,7 +1,8 @@
+import CoreGraphics
 import SwiftUI
-import SwiftUIBackports
 #if os(iOS)
 import ObjectiveC
+import QuartzCore
 import UIKit
 #endif
 
@@ -40,7 +41,7 @@ nonisolated public struct FlareGlassVisualSpec: Equatable, Sendable {
 
 public enum FlareGlassButtonPolicy {
     public nonisolated static let fallbackPressScale: CGFloat = 1.045
-    public nonisolated static let uikitPressScale: CGFloat = 1.04
+    public nonisolated static let uikitPressScale: CGFloat = 1.08
     public nonisolated static let fallbackBorderLineWidth: CGFloat = 0.8
 
     public nonisolated static var defaultSupportsNativeLiquidGlass: Bool {
@@ -443,7 +444,6 @@ public struct FlareLiquidGlassFallbackButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlSize) private var controlSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         variant: FlareGlassButtonVariant = .regular,
@@ -454,120 +454,29 @@ public struct FlareLiquidGlassFallbackButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        let isPressed = configuration.isPressed && isEnabled
-        let resolvedBadge: FlareGlassBadgeStyle? = variant == .regular ? nil : badge
-        let isCircular = resolvedBadge == .iconOnly
+        let pressed = configuration.isPressed && isEnabled
+        let resolvedBadge = variant == .regular ? nil : badge
+        let material: FlareGlassMaterial = .clear
 
-        FlareGlassButtonInnerContent(
-            variant: variant,
-            badge: badge,
-            controlSize: controlSize,
-            colorScheme: colorScheme,
-            isPressed: isPressed
-        ) {
-            configuration.label
-        }
-        .padding(FlareGlassMetrics.contentInsets(for: controlSize, badge: resolvedBadge))
-        .background {
-            if isCircular {
-                glassSurface(in: Circle(), isPressed: isPressed)
-            } else {
-                glassSurface(in: Capsule(style: .continuous), isPressed: isPressed)
+        FlareGlassSurface(material: material, tint: variant == .destructive ? 0.14 : 0,
+                          pull: true, tempo: .default, pressed: pressed,
+                          clearTint: variant == .destructive ? .red : .white) { geometry in
+            FlareGlassButtonInnerContent(
+                variant: variant,
+                badge: badge,
+                controlSize: controlSize,
+                colorScheme: colorScheme,
+                isPressed: pressed
+            ) {
+                configuration.label
             }
+            .padding(FlareGlassMetrics.contentInsets(for: controlSize, badge: resolvedBadge))
+            .scaleEffect(geometry.labelScale)
+            .offset(x: geometry.translation.x, y: geometry.translation.y)
+            .contentShape(Capsule())
         }
-        .overlay {
-            if isCircular {
-                causticBorder(in: Circle(), isPressed: isPressed)
-            } else {
-                causticBorder(in: Capsule(style: .continuous), isPressed: isPressed)
-            }
-        }
-        .shadow(
-            color: ambientShadowColor,
-            radius: isPressed ? 8 : 5,
-            x: 0,
-            y: isPressed ? 2 : 2.5
-        )
-        .contentShape(isCircular ? AnyShape(Circle()) : AnyShape(Capsule(style: .continuous)))
-        .scaleEffect(isPressed && !reduceMotion ? FlareGlassButtonPolicy.fallbackPressScale : 1.0)
-        .opacity(isEnabled ? 1.0 : 0.48)
-        .saturation(isEnabled ? 1.0 : 0.55)
-        .animation(
-            reduceMotion
-                ? .easeOut(duration: 0.12)
-                : .spring(response: 0.26, dampingFraction: 0.58),
-            value: isPressed
-        )
-    }
-
-    @ViewBuilder
-    private func glassSurface<S: Shape>(in shape: S, isPressed: Bool) -> some View {
-        ZStack {
-            shape.fill(.ultraThinMaterial)
-
-            // Ultra-light 0.04~0.08 refractive specular sheen (zero solid block tint)
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(colorScheme == .dark ? 0.08 : 0.07),
-                        Color.white.opacity(0.02),
-                        Color.white.opacity(colorScheme == .dark ? 0.04 : 0.05),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-
-            if variant == .destructive {
-                shape.fill(Color.red.opacity(colorScheme == .dark ? 0.10 : 0.08))
-            }
-
-            if isPressed {
-                shape.fill(
-                    RadialGradient(
-                        colors: [
-                            Color.white.opacity(colorScheme == .dark ? 0.24 : 0.30),
-                            Color.white.opacity(colorScheme == .dark ? 0.08 : 0.10),
-                            Color.clear,
-                        ],
-                        center: .center,
-                        startRadius: 2,
-                        endRadius: 88
-                    )
-                )
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func causticBorder<S: InsettableShape>(in shape: S, isPressed: Bool) -> some View {
-        shape
-            .strokeBorder(
-                LinearGradient(
-                    colors: FlareGlassMetrics.causticBorderColors(
-                        variant: variant,
-                        colorScheme: colorScheme,
-                        isPressed: isPressed
-                    ),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: FlareGlassButtonPolicy.fallbackBorderLineWidth
-            )
-            .allowsHitTesting(false)
-    }
-
-    private var ambientShadowColor: Color {
-        switch (variant, colorScheme) {
-        case (.destructive, .dark):
-            Color.red.opacity(0.18)
-        case (.destructive, _):
-            Color.red.opacity(0.12)
-        case (_, .dark):
-            Color.black.opacity(0.28)
-        default:
-            Color.black.opacity(0.10)
-        }
+        .opacity(isEnabled ? 1 : 0.48)
+        .saturation(isEnabled ? 1 : 0.55)
     }
 }
 
@@ -596,7 +505,7 @@ public struct FlareGlassButtonModifier: ViewModifier {
     public func body(content: Content) -> some View {
         let mode = FlareGlassButtonPolicy.resolveRenderMode(
             reduceTransparency: reduceTransparencyOverride ?? reduceTransparency,
-            supportsNativeLiquidGlass: supportsNativeLiquidGlassOverride ?? FlareGlassButtonPolicy.defaultSupportsNativeLiquidGlass
+            supportsNativeLiquidGlass: supportsNativeLiquidGlassOverride ?? false
         )
 
         switch mode {
@@ -805,6 +714,22 @@ private final class FlareGlassPressInteractionBox {
     var reduceMotion: @MainActor () -> Bool
     var supportsNativeLiquidGlass: @MainActor () -> Bool
     let baseHandler: UIButton.ConfigurationUpdateHandler?
+    private weak var button: UIButton?
+    private var spring = FlareGlassSpring()
+    private var target = 0.0
+    private var lastTime: CFTimeInterval?
+    private var displayLink: CADisplayLink?
+    private var layoutTransform = CGAffineTransform.identity
+    private var appliedTransform: CGAffineTransform?
+
+    @MainActor private final class DisplayTarget: NSObject {
+        weak var owner: FlareGlassPressInteractionBox?
+
+        @objc func step(_ link: CADisplayLink) {
+            if let owner { owner.step(link) }
+            else { link.invalidate() }
+        }
+    }
 
     init(
         reduceTransparency: @escaping @MainActor () -> Bool,
@@ -816,6 +741,48 @@ private final class FlareGlassPressInteractionBox {
         self.reduceMotion = reduceMotion
         self.supportsNativeLiquidGlass = supportsNativeLiquidGlass
         self.baseHandler = baseHandler
+    }
+
+    func update(_ button: UIButton) {
+        self.button = button
+        if supportsNativeLiquidGlass() || reduceTransparency() || reduceMotion() {
+            stop()
+            spring = FlareGlassSpring()
+            target = 0
+            if button.transform == appliedTransform { button.transform = layoutTransform }
+            appliedTransform = nil
+            return
+        }
+
+        let next = button.isHighlighted && button.isEnabled ? 1.0 : 0.0
+        guard target != next else { return }
+        target = next
+        guard displayLink == nil else { return }
+        let proxy = DisplayTarget()
+        proxy.owner = self
+        let link = CADisplayLink(target: proxy, selector: #selector(DisplayTarget.step(_:)))
+        displayLink = link
+        link.add(to: .main, forMode: .common)
+    }
+
+    private func step(_ link: CADisplayLink) {
+        guard let button else { stop(); return }
+        let dt = max(0, link.timestamp - (lastTime ?? link.timestamp - link.duration))
+        lastTime = link.timestamp
+        let active = spring.step(toward: target, tuning: FlareGlassSpring.press, dt: dt)
+        let limit = min(FlareGlassButtonPolicy.uikitPressScale - 1, 12 / max(1, button.bounds.width))
+        let scale = 1 + limit * spring.value
+        if button.transform != appliedTransform { layoutTransform = button.transform }
+        let transform = layoutTransform.scaledBy(x: scale, y: scale)
+        button.transform = transform
+        appliedTransform = active || target != 0 ? transform : nil
+        if !active { stop() }
+    }
+
+    private func stop() {
+        displayLink?.invalidate()
+        displayLink = nil
+        lastTime = nil
     }
 }
 
@@ -908,7 +875,7 @@ public extension UIButton.Configuration {
         _ variant: FlareGlassButtonVariant = .regular,
         tintColor: UIColor? = nil,
         reduceTransparency: Bool = UIAccessibility.isReduceTransparencyEnabled,
-        supportsNativeLiquidGlass: Bool = FlareGlassButtonPolicy.defaultSupportsNativeLiquidGlass
+        supportsNativeLiquidGlass: Bool = false
     ) -> UIButton.Configuration {
         let mode = FlareGlassButtonPolicy.resolveRenderMode(
             reduceTransparency: reduceTransparency,
@@ -1009,12 +976,12 @@ public extension UIButton.Configuration {
 }
 
 public extension UIButton {
-    /// Installs the `< iOS 26` fallback `1.04x` spring micro-expansion idempotently while skipping on iOS 26+ native interactive glass.
+    /// Installs the closed-form press spring once, including on reused cells.
     @MainActor
     func applyFlareGlassPressInteraction(
         reduceTransparency: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceTransparencyEnabled },
         reduceMotion: @escaping @MainActor () -> Bool = { UIAccessibility.isReduceMotionEnabled },
-        supportsNativeLiquidGlass: @escaping @MainActor () -> Bool = { FlareGlassButtonPolicy.defaultSupportsNativeLiquidGlass }
+        supportsNativeLiquidGlass: @escaping @MainActor () -> Bool = { false }
     ) {
         if let existingBox = objc_getAssociatedObject(self, &flareGlassPressInteractionBoxKey) as? FlareGlassPressInteractionBox {
             existingBox.reduceTransparency = reduceTransparency
@@ -1038,30 +1005,7 @@ public extension UIButton {
 
         configurationUpdateHandler = { button in
             box.baseHandler?(button)
-
-            // iOS 26+ UIGlassEffect.isInteractive already provides native liquid bounce; avoid double-scaling.
-            if box.supportsNativeLiquidGlass() || box.reduceTransparency() || box.reduceMotion() {
-                if button.transform != .identity {
-                    button.transform = .identity
-                }
-                return
-            }
-
-            let shouldExpand = button.isHighlighted && button.isEnabled
-            let scale = FlareGlassButtonPolicy.uikitPressScale
-            let targetTransform = shouldExpand
-                ? CGAffineTransform(scaleX: scale, y: scale)
-                : .identity
-            guard button.transform != targetTransform else { return }
-            UIView.animate(
-                withDuration: 0.26,
-                delay: 0,
-                usingSpringWithDamping: 0.58,
-                initialSpringVelocity: 0,
-                options: [.beginFromCurrentState, .allowUserInteraction]
-            ) {
-                button.transform = targetTransform
-            }
+            box.update(button)
         }
     }
 }

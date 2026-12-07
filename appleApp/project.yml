@@ -249,6 +249,9 @@ targets:
       - path: ios/UI/Component/TimelineHostedAccessoryView.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/AdaptiveSplitLayout.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassButton.swift
+      - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassSpring.swift
+      - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassSurface.swift
+      - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassControls.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/TimelineAutoplayPolicy.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/TimelinePlaybackCoordinator.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/VideoPlaybackArbiter.swift
@@ -287,6 +290,12 @@ targets:
     platform: iOS
     sources:
       - path: iosUnitTestHost
+    dependencies:
+      - target: FlareAppleResource
+        embed: true
+        link: false
+        copy:
+          destination: resources
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
