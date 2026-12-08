@@ -329,7 +329,7 @@ public struct MangaHeroCardView: View {
 
             if let translation {
                 if translation.isTranslating {
-                    ProgressView()
+                    FlareGlassLoadingView(style: .ring, size: 22)
                         .frame(maxWidth: .infinity)
                 }
                 if translation.error != nil {

@@ -106,7 +106,7 @@ struct SearchResultProfileView: View {
 
 struct SearchSectionProgress: View {
     var body: some View {
-        ProgressView()
+        FlareGlassLoadingView(style: .ring, size: 24)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
     }

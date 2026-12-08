@@ -163,6 +163,6 @@ struct AdaptiveKFImage: View {
                      onImageSize: { measuredImageSize = $0 },
                      keepsCurrentImage: true)
             .originalImage()
-            .overlay { if isLoading, !data.isRemote { ProgressView() } }
+            .overlay { if isLoading, !data.isRemote { FlareGlassLoadingView(style: .contained) } }
     }
 }

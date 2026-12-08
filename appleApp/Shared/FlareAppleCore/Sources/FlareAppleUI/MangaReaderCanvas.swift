@@ -432,8 +432,7 @@ public struct MangaReaderCanvas: View {
                             onToggleHud()
                         }
                         .overlay {
-                            ProgressView()
-                                .tint(.white)
+                            FlareGlassLoadingView(style: .contained)
                         }
                         .onAppear {
                             controller.clearPagerStatus()
@@ -2971,8 +2970,7 @@ private struct ReaderPageCell: View {
                         Rectangle()
                             .fill(Color.white.opacity(0.06))
                     }
-                    ProgressView()
-                        .tint(.white)
+                    FlareGlassLoadingView(style: .contained)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -2997,8 +2995,7 @@ private struct ReaderPageCell: View {
                             .id("\(page.id)|\(ready.displayed.url)|\(retryNonce)")
 
                         if translating || (!imageLoaded && ready.displayed.isRemote && !(ready.displayed is UiMediaUgoira)) {
-                            ProgressView()
-                                .tint(.white)
+                            FlareGlassLoadingView(style: .contained)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }

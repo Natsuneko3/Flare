@@ -62,9 +62,7 @@ public struct PluginManagementView: View {
                     .refreshable { try? await facade.refreshMarketplace() }
                     .overlay {
                         if presenter.state.busy {
-                            ProgressView()
-                                .padding()
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            FlareGlassLoadingView(style: .contained)
                         }
                     }
                     #if os(macOS)
@@ -234,8 +232,7 @@ public struct PluginManagementView: View {
         #if os(macOS)
         let issues = state.issues.filter { !state.canRebuildIndex || $0.code != "index.corrupt" }
         if isRefreshing {
-            ProgressView()
-                .controlSize(.small)
+            FlareGlassLoadingView(style: .ring, size: 18)
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -387,7 +384,12 @@ public struct PluginManagementView: View {
                             marketplaceRetryButton.flareProminentGlassButton()
                         }
                     } else if catalog.loading || !catalog.loaded {
-                        ProgressView("plugin_marketplace_loading")
+                        VStack(spacing: 12) {
+                            FlareGlassLoadingView(style: .contained)
+                            Text("plugin_marketplace_loading")
+                                .font(.subheadline)
+                                .flareSecondaryText()
+                        }
                     } else {
                         ListEmptyView("plugin_marketplace_empty", icon: .puzzlePiece)
                     }
@@ -678,7 +680,10 @@ public struct PluginManagementView: View {
                 Text("\(state.name ?? pluginId) (\(pluginId))")
             }
             if state.validating {
-                ProgressView("plugin_development_validating")
+                HStack(spacing: 8) {
+                    FlareGlassLoadingView(style: .ring, size: 18)
+                    Text("plugin_development_validating")
+                }
             } else if state.candidateHash != nil {
                 Text(state.active && state.candidateHash == state.runningHash
                      ? "plugin_development_current" : "plugin_development_ready")
@@ -704,7 +709,7 @@ public struct PluginManagementView: View {
                     }
                     .disabled(state.busy)
                 }
-                if state.busy { ProgressView().controlSize(.small) }
+                if state.busy { FlareGlassLoadingView(style: .ring, size: 18) }
             }
             if !state.messages.isEmpty {
                 DisclosureGroup("plugin_development_diagnostics") {
@@ -800,7 +805,7 @@ public struct PluginManagementView: View {
                     .disabled(busy)
                 }
             }
-            .overlay { if busy { ProgressView() } }
+            .overlay { if busy { FlareGlassLoadingView(style: .contained) } }
         }
         .interactiveDismissDisabled(busy)
         #if os(macOS)
@@ -914,7 +919,7 @@ public struct PluginManagementView: View {
                     .disabled(busy || (presenter.state.pendingInstall == nil && gitHubURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                 }
             }
-            .overlay { if busy { ProgressView() } }
+            .overlay { if busy { FlareGlassLoadingView(style: .contained) } }
         }
         .interactiveDismissDisabled(busy || presenter.state.pendingInstall != nil)
         .alert(

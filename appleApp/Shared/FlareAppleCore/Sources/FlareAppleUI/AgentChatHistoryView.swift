@@ -78,14 +78,7 @@ public struct AgentChatHistoryRow: View {
 
     @ViewBuilder
     private var runningIndicator: some View {
-        #if os(macOS)
-        ProgressView()
-            .progressViewStyle(.circular)
-            .scaleEffect(0.5)
-        #else
-        ProgressView()
-            .controlSize(.small)
-        #endif
+        FlareGlassLoadingView(style: .ring, size: 16)
     }
 
     private var updatedAtDate: Date {

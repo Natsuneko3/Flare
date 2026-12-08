@@ -130,7 +130,7 @@ public struct TimelineGapView: View {
             }
         } label: {
             HStack {
-                if gap.loading { ProgressView().controlSize(.small) }
+                if gap.loading { FlareGlassLoadingView(style: .ring, size: 18) }
                 Text(LocalizedStringKey(gap.loading ? "timeline_loading_missing_posts" :
                     gap.failed ? "timeline_retry_missing_posts" : "timeline_load_missing_posts"))
             }

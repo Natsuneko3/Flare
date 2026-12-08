@@ -349,17 +349,9 @@ public struct ProfileHeader: View {
         case .error:
             Text("error", bundle: FlareAppleUILocalization.bundle)
         case .loading:
-            CommonProfileHeader(
-                user: createSampleUser(),
-                relation: relation,
-                followButtonState: followButtonState,
-                isMe: isMe,
-                bannerTopInset: bannerTopInset,
-                onFollowClick: { _ in },
-                onFollowingClick: {},
-                onFansClick: {}
-            )
-            .redacted(reason: .placeholder)
+            FlareGlassProfileSkeleton()
+                .padding(.horizontal, 16)
+                .padding(.top, max(bannerTopInset, 12))
         case .success(let data):
             ProfileHeaderSuccess(
                 user: data.data,

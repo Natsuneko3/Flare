@@ -172,7 +172,7 @@ private struct ArticleContentView: View {
 
                     if let translation {
                         if translation.isTranslating {
-                            ProgressView()
+                            FlareGlassLoadingView(style: .ring, size: 22)
                                 .frame(maxWidth: .infinity)
                         }
                         if translation.error != nil {
@@ -659,38 +659,9 @@ private struct ArticleRemoteImage: View {
 private struct ArticleLoadingView: View {
     var body: some View {
         ScrollView {
-            LazyVStack {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    Rectangle()
-                        .fill(.placeholder)
-                        .frame(height: 32)
-                        .clipShape(.rect(cornerRadius: 8))
-                    HStack(spacing: 12) {
-                        Circle()
-                            .fill(.placeholder)
-                            .frame(width: 44, height: 44)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Rectangle()
-                                .fill(.placeholder)
-                                .frame(width: 160, height: 14)
-                            Rectangle()
-                                .fill(.placeholder)
-                                .frame(width: 96, height: 12)
-                        }
-                    }
-                    Divider()
-                    ForEach(0..<6, id: \.self) { index in
-                        Rectangle()
-                            .fill(.placeholder)
-                            .frame(height: index == 5 ? 80 : 16)
-                            .clipShape(.rect(cornerRadius: 8))
-                    }
-                }
-                .redacted(reason: .placeholder)
-                .frame(maxWidth: 680, alignment: .leading)
-                .padding()
-            }
-            .frame(maxWidth: .infinity)
+            FlareGlassDetailSkeleton()
+                .frame(maxWidth: 680)
+                .frame(maxWidth: .infinity)
         }
     }
 }
