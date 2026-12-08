@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -40,6 +39,7 @@ import dev.dimension.flare.ui.component.BackButton
 import dev.dimension.flare.ui.component.ErrorContent
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.presenter.login.LoginCookieSnapshot
 import dev.dimension.flare.ui.presenter.login.LoginEffect
 import dev.dimension.flare.ui.presenter.login.parseRawCookieHeaderForProbe
@@ -142,7 +142,7 @@ internal fun WebCookieLoginScreen(
                     )
                 }
             } else {
-                CircularProgressIndicator()
+                LiquidGlassLoadingIndicator(contained = true)
             }
         }
     }

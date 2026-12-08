@@ -32,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -97,6 +96,7 @@ import dev.dimension.flare.common.AndroidDownloadManager
 import dev.dimension.flare.common.MediaFileNamePolicy
 import dev.dimension.flare.common.ShareUrlPolicy
 import dev.dimension.flare.ui.component.FAIcon
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.LocalNetworkImageAllowHardware
 import dev.dimension.flare.ui.component.LocalShareImageLoading
 import dev.dimension.flare.ui.component.ShareImageLoading
@@ -363,9 +363,9 @@ internal fun ShareCardSheet(
                 },
             ) {
                 if (isCrossPosting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
+                    LiquidGlassLoadingIndicator(
+                        contained = false,
+                        size = 18.dp,
                     )
                 } else {
                     FAIcon(

@@ -45,8 +45,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -55,7 +53,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -153,6 +150,7 @@ import dev.dimension.flare.ui.component.GlassButtonGroup
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.GlassMaterial
 import dev.dimension.flare.ui.component.Glassify
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalInsideGlassButtonGroup
 import dev.dimension.flare.ui.component.LocalSurfaceHazeState
@@ -1501,30 +1499,20 @@ internal fun ImageLoadingIndicator(
         exit = fadeOut(),
     ) {
         val description = stringResource(R.string.media_image_loading)
-        val colors = IconButtonDefaults.filledTonalIconButtonColors()
-        val shape = IconButtonDefaults.filledShape
         val fraction = progress()
+        val indicatorSize = IconButtonDefaults.smallContainerSize()
         Box(
-            Modifier.size(IconButtonDefaults.smallContainerSize()).clearAndSetSemantics {
+            Modifier.size(indicatorSize).clearAndSetSemantics {
                 contentDescription = description
                 progressBarRangeInfo = fraction?.let { ProgressBarRangeInfo(it, 0f..1f) } ?: ProgressBarRangeInfo.Indeterminate
             },
         ) {
-            if (fraction == null) {
-                ContainedLoadingIndicator(
-                    modifier = Modifier.matchParentSize(),
-                    containerColor = colors.containerColor,
-                    indicatorColor = colors.contentColor,
-                    containerShape = shape,
-                )
-            } else {
-                CircularWavyProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.matchParentSize().background(colors.containerColor, shape).padding(7.dp),
-                    color = colors.contentColor,
-                    trackColor = colors.contentColor.copy(alpha = 0.25f),
-                )
-            }
+            LiquidGlassLoadingIndicator(
+                modifier = Modifier.matchParentSize(),
+                contained = true,
+                size = indicatorSize.width,
+                progress = fraction?.let { { it } },
+            )
         }
     }
 }
@@ -1636,7 +1624,8 @@ internal fun ImageItem(
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
         ) {
-            LoadingIndicator(
+            LiquidGlassLoadingIndicator(
+                contained = true,
                 modifier = if (translating) Modifier.semantics { contentDescription = loadingDescription } else Modifier,
             )
         }

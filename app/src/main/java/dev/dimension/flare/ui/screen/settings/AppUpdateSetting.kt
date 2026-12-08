@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
@@ -43,6 +42,7 @@ import dev.dimension.flare.common.AppUpdateInstaller
 import dev.dimension.flare.data.update.AppUpdateException
 import dev.dimension.flare.data.update.AppUpdateFailure
 import dev.dimension.flare.data.update.AppUpdateRepository
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.ThemeIconData
 import dev.dimension.flare.ui.component.ThemedIcon
 import dev.dimension.flare.ui.theme.single
@@ -170,7 +170,7 @@ internal fun AppUpdateSettingContent(
                     AppUpdateState.Idle -> {}
 
                     AppUpdateState.Checking -> {
-                        CircularProgressIndicator()
+                        LiquidGlassLoadingIndicator(contained = false, size = 28.dp)
                         Text(stringResource(R.string.app_update_checking))
                     }
 
@@ -195,7 +195,7 @@ internal fun AppUpdateSettingContent(
 
                     is AppUpdateState.Ready -> {
                         Text(stringResource(R.string.app_update_ready, state.release.versionName))
-                        if (preparingInstall) CircularProgressIndicator()
+                        if (preparingInstall) LiquidGlassLoadingIndicator(contained = false, size = 28.dp)
                     }
 
                     is AppUpdateState.Error -> {

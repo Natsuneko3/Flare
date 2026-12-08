@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -27,6 +25,7 @@ import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
 import compose.icons.fontawesomeicons.solid.Rss
 import dev.dimension.flare.R
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.model.UiState
@@ -40,7 +39,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.tlaster.precompose.molecule.producePresenter
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun OPMLImportSheet(
     uri: Uri,
@@ -66,7 +64,8 @@ internal fun OPMLImportSheet(
                 Box(
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularWavyProgressIndicator(
+                    LiquidGlassLoadingIndicator(
+                        contained = true,
                         modifier = Modifier.padding(horizontal = screenHorizontalPadding),
                     )
                 }

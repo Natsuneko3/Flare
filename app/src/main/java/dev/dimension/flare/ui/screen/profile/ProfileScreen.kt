@@ -83,10 +83,11 @@ import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GlassButtonGroup
 import dev.dimension.flare.ui.component.GlassButtonGroupItem
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassProfileHeaderSkeleton
+import dev.dimension.flare.ui.component.GlassTimelineSkeletonList
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.PillTab
 import dev.dimension.flare.ui.component.ProfileHeader
-import dev.dimension.flare.ui.component.ProfileHeaderLoading
 import dev.dimension.flare.ui.component.ProfileMenu
 import dev.dimension.flare.ui.component.ProfileTabsLoadingPlaceholder
 import dev.dimension.flare.ui.component.RefreshContainer
@@ -104,8 +105,6 @@ import dev.dimension.flare.ui.component.status.AdaptiveCard
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.component.status.MediaItem
-import dev.dimension.flare.ui.component.status.StatusComponentDefaults
-import dev.dimension.flare.ui.component.status.StatusPlaceholder
 import dev.dimension.flare.ui.component.status.status
 import dev.dimension.flare.ui.component.status.statusLoadingPlaceholders
 import dev.dimension.flare.ui.model.ClickContext
@@ -218,24 +217,20 @@ private fun ProfileErrorScreen(onBack: () -> Unit) {
 
 @Composable
 private fun ProfileLoadingScreen(onBack: () -> Unit) {
-    val isCompact = !isBigScreen()
-    val isPlain = LocalTimelineAppearance.current.timelineDisplayMode == TimelineDisplayMode.Plain
-    val headerBackground = profileHeaderBackground(plainProfile = isCompact && isPlain)
     FlareScaffold {
         LazyColumn(
             contentPadding = it,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                ProfileHeaderLoading(
-                    withStatusBarHeight = false,
-                    modifier = Modifier.background(headerBackground),
-                    cardBelowBanner = isCompact && !isPlain,
+                GlassProfileHeaderSkeleton(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            items(5) {
-                StatusPlaceholder(
-                    modifier = Modifier.padding(horizontal = StatusComponentDefaults.horizontalPadding),
+            item {
+                GlassTimelineSkeletonList(
+                    itemCount = 4,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                 )
             }
         }

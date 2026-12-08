@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItem
@@ -51,6 +49,7 @@ import dev.dimension.flare.ui.component.DateTimeText
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.resolveText
 import dev.dimension.flare.ui.component.status.ListEmptyView
@@ -176,7 +175,14 @@ internal fun PluginExtensionContent(
                 }
             }
             if (state.loading) {
-                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() } }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        LiquidGlassLoadingIndicator(contained = true)
+                    }
+                }
             } else if (state.accounts.isEmpty()) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -242,7 +248,7 @@ internal fun PluginExtensionContent(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                        LiquidGlassLoadingIndicator(contained = false, size = 16.dp)
                                         Text(stringResource(R.string.plugin_extension_running), style = MaterialTheme.typography.labelSmall)
                                         TextButton(onClick = { onCancel(id) }) { Text(stringResource(android.R.string.cancel)) }
                                     }
@@ -332,7 +338,7 @@ internal fun PluginExtensionContent(
                     },
                     leadingContent = {
                         if (running) {
-                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            LiquidGlassLoadingIndicator(contained = false, size = 20.dp)
                         } else {
                             FAIcon(
                                 when (status) {

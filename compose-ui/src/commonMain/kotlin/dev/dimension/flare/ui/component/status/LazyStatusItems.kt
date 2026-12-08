@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,12 +38,13 @@ import dev.dimension.flare.data.model.TimelineDisplayMode
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.ErrorContent
 import dev.dimension.flare.ui.component.FAIcon
+import dev.dimension.flare.ui.component.GlassTimelineSkeletonItem
+import dev.dimension.flare.ui.component.GlassTimelineSkeletonList
 import dev.dimension.flare.ui.component.placeholder
-import dev.dimension.flare.ui.component.platform.PlatformLinearProgressIndicator
+import dev.dimension.flare.ui.component.platform.PlatformCircularProgressIndicator
 import dev.dimension.flare.ui.component.platform.PlatformText
-import dev.dimension.flare.ui.component.platform.PlatformTextStyle
+import dev.dimension.flare.ui.component.rememberGlassShimmerPhase
 import dev.dimension.flare.ui.model.UiTimelineV2
-import dev.dimension.flare.ui.theme.PlatformContentColor
 import dev.dimension.flare.ui.theme.PlatformTheme
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
 import org.jetbrains.compose.resources.stringResource
@@ -152,15 +152,9 @@ public fun <T : Any> LazyStaggeredGridScope.pagingError(state: PagingState<T>) {
 }
 
 public fun LazyStaggeredGridScope.statusLoadingPlaceholders() {
-    val placeholderCount = 10
-    items(placeholderCount) { index ->
-        AdaptiveCard(
-            index = index,
-            totalCount = placeholderCount,
-            respectTimelineMode = true,
-            content = {
-                OnLoading()
-            },
+    item(span = StaggeredGridItemSpan.FullLine) {
+        GlassTimelineSkeletonList(
+            itemCount = 5,
         )
     }
 }
@@ -184,12 +178,17 @@ public fun <T : Any> LazyStaggeredGridScope.appendStateUI(
             item(
                 span = StaggeredGridItemSpan.FullLine,
             ) {
-                PlatformLinearProgressIndicator(
+                Box(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = screenHorizontalPadding, vertical = 8.dp),
-                )
+                            .padding(horizontal = screenHorizontalPadding, vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PlatformCircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }.onEndOfList {
             if (!showEndOfList) return@onEndOfList
@@ -237,22 +236,6 @@ public fun ListEmptyView(
 }
 
 @Composable
-private fun OnLoading(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-    ) {
-        StatusPlaceholder(
-            modifier =
-                Modifier
-                    .padding(
-                        horizontal = StatusComponentDefaults.horizontalPadding,
-                        vertical = 8.dp,
-                    ),
-        )
-    }
-}
-
-@Composable
 private fun OnError(
     error: Throwable,
     onRetry: () -> Unit,
@@ -293,27 +276,13 @@ public fun StatusItem(
 }
 
 @Composable
-public fun StatusPlaceholder(modifier: Modifier = Modifier): Unit =
-    CompositionLocalProvider(
-        PlatformTextStyle provides PlatformTheme.typography.postBody,
-        PlatformContentColor provides StatusComponentDefaults.contentColor,
-    ) {
-        Column(
-            modifier = modifier,
-        ) {
-            Spacer(modifier = Modifier.height(4.dp))
-            UserPlaceholder(isPost = true)
-            Spacer(modifier = Modifier.height(8.dp))
-            PlatformText(
-                text =
-                    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec euismod, nisl eget ultricies" +
-                        " ultrices, nisl nisl aliquet nisl, nec aliquam nisl nisl nec.",
-                modifier =
-                    Modifier
-                        .placeholder(true),
-            )
-        }
-    }
+public fun StatusPlaceholder(modifier: Modifier = Modifier) {
+    val phase = rememberGlassShimmerPhase()
+    GlassTimelineSkeletonItem(
+        modifier = modifier,
+        phase = { phase.value },
+    )
+}
 
 @Composable
 public fun UserPlaceholder(

@@ -8,7 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +58,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -83,12 +86,14 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDividerDefaults
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassSkeletonBox
 import dev.dimension.flare.ui.component.LocalBottomBarHeight
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.ProxyMarkdown
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformIconButton
 import dev.dimension.flare.ui.component.platform.PlatformOutlinedButton
+import dev.dimension.flare.ui.component.rememberGlassShimmerPhase
 import dev.dimension.flare.ui.component.status.CommonStatusComponent
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.component.status.LocalStatusBackgroundColor
@@ -391,6 +396,11 @@ private const val AGENT_CHAT_MESSAGE_LOADING_COUNT = 3
 
 @Composable
 internal fun AgentChatMessageSkeleton(isUser: Boolean) {
+    val phaseState = rememberGlassShimmerPhase()
+    val phase = { phaseState.value }
+    val isDark = isSystemInDarkTheme()
+    val bubbleFill = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.54f)
+    val bubbleBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement =
@@ -405,31 +415,38 @@ internal fun AgentChatMessageSkeleton(isUser: Boolean) {
                 if (isUser) {
                     Modifier
                         .fillMaxWidth(0.72f)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, CardDefaults.shape)
+                        .clip(CardDefaults.shape)
+                        .background(bubbleFill)
+                        .border(BorderStroke(1.dp, bubbleBorder), CardDefaults.shape)
                         .padding(12.dp)
                 } else {
                     Modifier.fillMaxWidth().padding(vertical = 4.dp)
                 },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Surface(
+            GlassSkeletonBox(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .height(14.dp),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
-                content = {},
+                phase = phase,
             )
-            Surface(
+            GlassSkeletonBox(
                 modifier =
                     Modifier
-                        .fillMaxWidth(0.62f)
+                        .fillMaxWidth(if (isUser) 0.62f else 0.84f)
                         .height(14.dp),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                content = {},
+                phase = phase,
             )
+            if (!isUser) {
+                GlassSkeletonBox(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth(0.56f)
+                            .height(14.dp),
+                    phase = phase,
+                )
+            }
         }
     }
 }
