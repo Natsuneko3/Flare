@@ -102,7 +102,7 @@ struct MediaViewerScreen: View {
                             }
                             .zoomable(min: 1, max: 5, doubleTapGesture: .scale(2))
                         } else {
-                            ProgressView()
+                            FlareGlassLoadingView(style: .contained)
                         }
                     }
                 } else {
@@ -114,7 +114,7 @@ struct MediaViewerScreen: View {
                                 .blur(radius: translating ? 8 : 0)
                                 .overlay {
                                     if translating {
-                                        ProgressView()
+                                        FlareGlassLoadingView(style: .contained)
                                             .accessibilityLabel(Text("Translating image", bundle: .main))
                                             .transition(.opacity)
                                     }

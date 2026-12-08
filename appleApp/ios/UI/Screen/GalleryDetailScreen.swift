@@ -598,7 +598,7 @@ private struct GalleryRecommendationsGrid: View {
     private func appendFooter(_ success: PagingStateSuccess<UiTimelineV2>) -> some View {
         switch onEnum(of: success.appendState) {
         case .loading:
-            ProgressView()
+            FlareGlassLoadingView(style: .ring, size: 24)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
         case .error:
@@ -747,16 +747,9 @@ private struct GallerySectionTitle: View {
 
 private struct GalleryDetailLoadingView: View {
     var body: some View {
-        VStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.placeholder)
-                .frame(height: 420)
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.placeholder)
-                .frame(height: 72)
+        ScrollView {
+            FlareGlassDetailSkeleton()
         }
-        .padding(16)
-        .redacted(reason: .placeholder)
     }
 }
 

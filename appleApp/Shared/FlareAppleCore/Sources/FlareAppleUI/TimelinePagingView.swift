@@ -47,10 +47,8 @@ public struct TimelinePagingContent: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
         case .loading:
-            ForEach(0..<loadingCount, id: \.self) { index in
-                contentLayout {
-                    loadingRow(index: index, totalCount: loadingCount)
-                }
+            contentLayout {
+                FlareGlassTimelineSkeletonList(itemCount: loadingCount)
             }
         case .success(let success):
             successContent(success)
@@ -84,7 +82,7 @@ public struct TimelinePagingContent: View {
             }
         case .loading:
             contentLayout {
-                ProgressView()
+                FlareGlassLoadingView(style: .ring, size: 24)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)

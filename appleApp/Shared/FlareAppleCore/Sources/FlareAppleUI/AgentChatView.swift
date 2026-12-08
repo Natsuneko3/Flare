@@ -77,7 +77,8 @@ public struct AgentChatView: View {
                                             .frame(maxWidth: .infinity, alignment: .center)
                                     },
                                     loadingContent: { _, _ in
-                                        ProgressView()
+                                        FlareGlassLoadingView(style: .ring, size: 22)
+                                            .frame(maxWidth: .infinity)
                                     },
                                     successContent: { message, _, _ in
                                         AgentChatMessageBubble(
@@ -173,14 +174,17 @@ private struct AgentChatEmptyPlaceholder: View {
 private struct AgentChatMessagesSkeleton: View {
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(0..<3, id: \.self) { index in
-                    AgentChatMessageSkeletonBubble(isUser: index == 0)
+            FlareGlassShimmerScope {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(0..<3, id: \.self) { index in
+                        AgentChatMessageSkeletonBubble(isUser: index == 0)
+                    }
                 }
+                .padding()
             }
-            .padding()
         }
         .defaultScrollAnchor(.bottom)
+        .accessibilityHidden(true)
     }
 }
 
@@ -188,23 +192,31 @@ private struct AgentChatMessageSkeletonBubble: View {
     let isUser: Bool
 
     var body: some View {
-        ZStack(alignment: isUser ? .trailing : .leading) {
-            VStack(alignment: .leading, spacing: 8) {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(.quaternary)
-                    .frame(width: isUser ? 280 : nil, height: 14)
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(.quaternary)
-                    .frame(width: isUser ? 180 : nil, height: 14)
-                    .padding(.trailing, isUser ? 0 : 80)
+        HStack {
+            if isUser {
+                Spacer(minLength: 64)
             }
-            .padding(isUser ? 12 : 0)
-            .padding(.vertical, isUser ? 0 : 4)
-            .background(isUser ? Color.flareSecondarySystemGroupedBackground : .clear, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(isUser ? Color.flareSeparator.opacity(0.35) : .clear, lineWidth: 1)
-            )
+            FlareGlassSkeletonCard(
+                padding: EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)
+            ) {
+                VStack(alignment: .leading, spacing: 8) {
+                    FlareGlassSkeletonBlock(cornerRadius: 6)
+                        .frame(maxWidth: isUser ? 220 : .infinity)
+                        .frame(height: 13)
+                    FlareGlassSkeletonBlock(cornerRadius: 6)
+                        .frame(maxWidth: isUser ? 148 : 260)
+                        .frame(height: 13)
+                    if !isUser {
+                        FlareGlassSkeletonBlock(cornerRadius: 6)
+                            .frame(maxWidth: 180)
+                            .frame(height: 13)
+                    }
+                }
+            }
+            .frame(maxWidth: isUser ? 260 : .infinity, alignment: isUser ? .trailing : .leading)
+            if !isUser {
+                Spacer(minLength: 32)
+            }
         }
         .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
     }

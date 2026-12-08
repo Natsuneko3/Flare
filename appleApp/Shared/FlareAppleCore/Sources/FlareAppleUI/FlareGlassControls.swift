@@ -342,17 +342,8 @@ private struct FlareGlassActionStyle: ButtonStyle {
 }
 
 private struct FlareGlassSpinner: View {
-    @Environment(\.accessibilityReduceMotion) private var reducedMotion
-    @State private var started = Date.now
-
     var body: some View {
-        SwiftUI.TimelineView(.animation(paused: reducedMotion)) { frame in
-            let angle = reducedMotion ? 0 : frame.date.timeIntervalSince(started) * 360 / 0.78
-            Circle().trim(from: 0, to: 0.72)
-                .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                .frame(width: 15, height: 15)
-                .rotationEffect(.degrees(angle))
-        }
+        FlareGlassLoadingView(style: .ring, size: 16)
     }
 }
 

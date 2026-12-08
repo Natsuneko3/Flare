@@ -238,6 +238,10 @@ struct HomeTimelineScreen: View {
                         .modifier(ScrollMinimizingNavigationBar())
                     }
                 }
+            } loadingContent: {
+                ScrollView {
+                    FlareGlassTimelineSkeletonList(itemCount: 5)
+                }
             }
         }
     }

@@ -1929,7 +1929,14 @@ struct ProfileWithUserNameAndHostScreen: View {
                 onProfileShare: onProfileShare
             )
         } loadingContent: {
-            ProgressView()
+            ScrollView {
+                VStack(spacing: 12) {
+                    FlareGlassProfileSkeleton()
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                    FlareGlassTimelineSkeletonList(itemCount: 3)
+                }
+            }
         }
     }
 }

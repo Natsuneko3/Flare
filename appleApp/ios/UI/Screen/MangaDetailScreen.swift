@@ -273,7 +273,7 @@ struct MangaDetailContentView: View {
                         translation.toggleTranslation()
                     } label: {
                         if translation.isTranslating {
-                            ProgressView().controlSize(.small)
+                            FlareGlassLoadingView(style: .ring, size: 18)
                         } else {
                             Image(fontAwesome: .language)
                         }
@@ -874,7 +874,7 @@ private struct IOSMangaHeroHeaderView: View {
 
             if let translation {
                 if translation.isTranslating {
-                    ProgressView()
+                    FlareGlassLoadingView(style: .ring, size: 22)
                         .frame(maxWidth: .infinity)
                 }
                 if translation.error != nil {
@@ -1149,20 +1149,9 @@ private struct IOSMangaRecommendationsSection: View {
 
 private struct IOSMangaDetailLoadingView: View {
     var body: some View {
-        VStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(.placeholder)
-                .frame(height: 210)
-            RoundedRectangle(cornerRadius: 14)
-                .fill(.placeholder)
-                .frame(height: 120)
-            RoundedRectangle(cornerRadius: 14)
-                .fill(.placeholder)
-                .frame(height: 180)
-            Spacer()
+        ScrollView {
+            FlareGlassDetailSkeleton()
         }
-        .padding(16)
-        .redacted(reason: .placeholder)
     }
 }
 
