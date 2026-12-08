@@ -14,6 +14,7 @@ import dev.dimension.flare.data.model.appearance.TimelineAppearance
 import dev.dimension.flare.feature.plugin.management.ProvidePluginTextResolverV1
 import dev.dimension.flare.ui.common.AppUriHandler
 import dev.dimension.flare.ui.common.BindAmberSignerLauncher
+import dev.dimension.flare.ui.component.FloatingVideoMiniPlayerHost
 import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalPostLineSpacing
@@ -31,9 +32,11 @@ fun AppContainer(afterInit: () -> Unit) {
     ProvidePluginTextResolverV1 {
         FlareApp {
             FlareTheme {
-                HomeScreen(
-                    afterInit = afterInit,
-                )
+                FloatingVideoMiniPlayerHost {
+                    HomeScreen(
+                        afterInit = afterInit,
+                    )
+                }
             }
         }
     }

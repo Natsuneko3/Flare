@@ -769,6 +769,11 @@
     <string name="media_page_position">媒体位置</string>
     <string name="media_pause">暂停</string>
     <string name="media_play">播放</string>
+    <string name="media_mute">静音</string>
+    <string name="media_unmute">取消静音</string>
+    <string name="media_mini_player">小屏播放</string>
+    <string name="media_mini_player_expand">放大回全屏</string>
+    <string name="media_mini_player_close">关闭小屏播放</string>
     <string name="media_playback_position">播放位置</string>
     <string name="notification_error">错误</string>
     <string name="notification_success">成功</string>

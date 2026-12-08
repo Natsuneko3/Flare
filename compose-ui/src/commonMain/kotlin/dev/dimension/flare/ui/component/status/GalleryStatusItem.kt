@@ -22,8 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -208,6 +208,9 @@ private fun GalleryPostTile(
 private fun GalleryFeedTile(
     feed: UiTimelineV2.Feed,
     modifier: Modifier = Modifier,
+) = CompositionLocalProvider(
+    LocalStatusBackgroundColor provides
+        PlatformTheme.colorScheme.card.compositeOver(LocalStatusBackgroundColor.current ?: PlatformTheme.colorScheme.background),
 ) {
     val uriHandler = LocalUriHandler.current
     val appearance = LocalTimelineAppearance.current
@@ -228,8 +231,9 @@ private fun GalleryFeedTile(
         if (media != null && appearance.showMedia) {
             MediaItem(
                 media = media,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clip(GalleryTileShape),
                 keepAspectRatio = true,
+                contentScale = ContentScale.Crop,
             )
         } else {
             Column(
@@ -243,6 +247,7 @@ private fun GalleryFeedTile(
                     PlatformText(
                         text = it,
                         fontWeight = FontWeight.SemiBold,
+                        color = StatusComponentDefaults.contentColor,
                         maxLines = GALLERY_FEED_TITLE_MAX_LINES,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -251,7 +256,7 @@ private fun GalleryFeedTile(
                     PlatformText(
                         text = it,
                         style = PlatformTheme.typography.caption,
-                        color = PlatformTheme.colorScheme.caption,
+                        color = StatusComponentDefaults.secondaryColor,
                         maxLines = GALLERY_FEED_DESC_MAX_LINES,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -290,6 +295,7 @@ private fun GalleryBottomRow(
             NetworkImage(
                 model = avatar,
                 contentDescription = null,
+                contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
                         .size(GalleryAvatarSize)
@@ -301,7 +307,7 @@ private fun GalleryBottomRow(
             text = name,
             style = if (isCircle) PlatformTheme.typography.postBody else PlatformTheme.typography.caption,
             fontWeight = if (isCircle) FontWeight.Bold else null,
-            color = if (isCircle) StatusComponentDefaults.contentColor else Color.Unspecified,
+            color = StatusComponentDefaults.contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

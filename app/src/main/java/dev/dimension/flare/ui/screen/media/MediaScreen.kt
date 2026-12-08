@@ -50,6 +50,7 @@ internal fun RawMediaScreen(
     onDismiss: () -> Unit,
     toAltText: (UiMedia) -> Unit,
     uriHandler: UriHandler,
+    onExpandToFullScreen: ((Int) -> Unit)? = null,
 ) {
     MediaViewerScreen(
         medias = UiState.Success(medias),
@@ -61,5 +62,6 @@ internal fun RawMediaScreen(
         uriHandler = uriHandler,
         fileName = MediaFileNamePolicy::rawMediaFileName,
         fileNames = MediaFileNamePolicy::rawMediaFileNames,
+        onExpandToFullScreen = onExpandToFullScreen,
     )
 }
