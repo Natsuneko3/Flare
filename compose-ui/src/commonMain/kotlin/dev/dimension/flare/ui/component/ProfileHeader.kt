@@ -3,17 +3,14 @@ package dev.dimension.flare.ui.component
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -73,7 +69,6 @@ import dev.dimension.flare.ui.route.DeeplinkRoute
 import dev.dimension.flare.ui.route.toUri
 import dev.dimension.flare.ui.theme.PlatformContentColor
 import dev.dimension.flare.ui.theme.PlatformTheme
-import dev.dimension.flare.ui.theme.profileName
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
 import org.jetbrains.compose.resources.stringResource
 
@@ -429,85 +424,18 @@ public fun ProfileHeaderLoading(
         with(LocalDensity.current) {
             WindowInsets.statusBars.getTop(this).toDp()
         }
-    val actualBannerHeight =
-        remember(
-            statusBarHeight,
-            withStatusBarHeight,
-        ) {
-            ProfileHeaderConstants.BANNER_HEIGHT.dp + if (withStatusBarHeight) statusBarHeight else 0.dp
-        }
-    Box(
+    Column(
         modifier =
             modifier
-//                .background(MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp))
-                .padding(bottom = if (cardBelowBanner) 0.dp else 8.dp),
+                .fillMaxWidth()
+                .padding(
+                    start = screenHorizontalPadding,
+                    top = if (withStatusBarHeight) statusBarHeight + 8.dp else 8.dp,
+                    end = screenHorizontalPadding,
+                    bottom = if (cardBelowBanner) 0.dp else 8.dp,
+                ),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(actualBannerHeight)
-                    .placeholder(true),
-        )
-        if (cardBelowBanner) {
-            ProfileHeaderBodyCard(bannerHeight = actualBannerHeight)
-        }
-        // avatar
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .profileHeaderBodyInset(cardBelowBanner),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = screenHorizontalPadding),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .padding(
-                                top = (actualBannerHeight - ProfileHeaderConstants.AVATAR_SIZE.dp / 2),
-                            ),
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(ProfileHeaderConstants.AVATAR_SIZE.dp)
-                                .clip(CircleShape)
-                                .placeholder(true),
-                    )
-                }
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .padding(top = actualBannerHeight),
-                ) {
-                    PlatformText(
-                        text = "Loading user",
-                        style = PlatformTheme.typography.profileName,
-                        modifier = Modifier.placeholder(true),
-                    )
-                    PlatformText(
-                        text = "Loading",
-                        style = PlatformTheme.typography.caption,
-                        modifier = Modifier.placeholder(true),
-                    )
-                }
-                Row(modifier = Modifier.padding(top = actualBannerHeight), content = menu)
-            }
-            PlatformText(
-                text = "Lorem Ipsum is simply dummy text",
-                modifier =
-                    Modifier
-                        .placeholder(true)
-                        .padding(horizontal = screenHorizontalPadding),
-            )
-        }
+        GlassProfileHeaderSkeleton()
+        Row(content = menu)
     }
 }

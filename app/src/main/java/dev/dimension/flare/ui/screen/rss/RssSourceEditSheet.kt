@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -55,6 +54,7 @@ import dev.dimension.flare.data.database.app.model.RssDisplayMode
 import dev.dimension.flare.data.database.app.model.SubscriptionType
 import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.ui.component.FAIcon
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.model.UiRssSource
@@ -506,13 +506,13 @@ private fun RssCheckStateIndicator(state: UiState<CheckRssSourcePresenter.State.
         }
 
         is UiState.Loading -> {
-            CircularProgressIndicator(
+            LiquidGlassLoadingIndicator(
+                contained = false,
+                size = 24.dp,
                 modifier =
-                    Modifier
-                        .size(24.dp)
-                        .semantics {
-                            contentDescription = checkingDescription
-                        },
+                    Modifier.semantics {
+                        contentDescription = checkingDescription
+                    },
             )
         }
     }

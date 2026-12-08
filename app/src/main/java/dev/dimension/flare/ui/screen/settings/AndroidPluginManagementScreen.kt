@@ -25,7 +25,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExpandedFullScreenSearchBar
@@ -97,6 +96,7 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareLargeFlexibleTopAppBar
 import dev.dimension.flare.ui.component.FlareScaffold
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
 import dev.dimension.flare.ui.component.platform.PlatformButton
@@ -254,7 +254,10 @@ internal fun AndroidPluginManagementScreen(
                 onIcon = presenter::marketplaceIcon,
             )
             if (state.busy) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                LiquidGlassLoadingIndicator(
+                    contained = true,
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
         }
     } else {

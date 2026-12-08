@@ -1,13 +1,12 @@
 package dev.dimension.flare.ui.component.platform
 
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -35,28 +34,29 @@ internal actual fun PlatformLinearProgressIndicator(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal actual fun PlatformCircularProgressIndicator(
     progress: () -> Float,
     modifier: Modifier,
     color: Color?,
 ) {
-    ContainedLoadingIndicator(
-        progress = progress,
+    LiquidGlassLoadingIndicator(
         modifier = modifier,
-        indicatorColor = color ?: ProgressIndicatorDefaults.circularColor,
+        contained = true,
+        progress = progress,
+        color = color,
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal actual fun PlatformCircularProgressIndicator(
     modifier: Modifier,
     color: Color?,
 ) {
-    LoadingIndicator(
+    LiquidGlassLoadingIndicator(
         modifier = modifier,
-        color = color ?: ProgressIndicatorDefaults.circularColor,
+        contained = false,
+        progress = null,
+        color = color,
     )
 }

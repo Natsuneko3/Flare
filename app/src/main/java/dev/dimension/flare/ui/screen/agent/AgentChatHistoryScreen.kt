@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +46,7 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareLargeFlexibleTopAppBar
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.GlassFloatingActionButton
+import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.presenter.invoke
 import dev.dimension.flare.ui.render.toUi
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
@@ -195,10 +194,10 @@ private fun AgentHistoryConversationItem(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (room.isRunning) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(12.dp),
+                                LiquidGlassLoadingIndicator(
+                                    contained = false,
+                                    size = 12.dp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    strokeWidth = 2.dp,
                                 )
                             }
                             DateTimeText(
