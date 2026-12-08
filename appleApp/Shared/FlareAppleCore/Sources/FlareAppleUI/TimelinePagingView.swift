@@ -48,7 +48,7 @@ public struct TimelinePagingContent: View {
             }
         case .loading:
             contentLayout {
-                FlareGlassTimelineSkeletonList(itemCount: loadingCount)
+                FlareGlassTimelineSkeletonList(itemCount: loadingCount, topPadding: 6)
             }
         case .success(let success):
             successContent(success)
@@ -84,7 +84,8 @@ public struct TimelinePagingContent: View {
             contentLayout {
                 FlareGlassLoadingView(style: .ring, size: 24)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.top, 4)
+                    .padding(.bottom, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
         case .notLoading:
@@ -161,11 +162,12 @@ private struct TimelinePagingRowView: View {
     var body: some View {
         Group {
             if let item = row.item {
+                let isFeed = item is UiTimelineV2.Feed
                 AdaptiveTimelineCard(index: row.index, totalCount: totalCount) {
                     TimelineView(data: item, detailStatusKey: detailStatusKey)
                         .padding(.horizontal, TimelineHorizontalInsets.content)
-                        .padding(.top, item.timelineContentPost == nil ? 8 : 12)
-                        .padding(.bottom, item.timelineContentPost == nil ? 8 : timelinePostBottomPadding)
+                        .padding(.top, (item.timelineContentPost != nil || isFeed) ? 12 : 8)
+                        .padding(.bottom, isFeed ? 12 : (item.timelineContentPost == nil ? 8 : timelinePostBottomPadding))
                 }
             } else {
                 AdaptiveTimelineCard(index: row.index, totalCount: totalCount) {

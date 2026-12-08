@@ -172,7 +172,8 @@ final class TimelineCollectionView: UICollectionView {
         }
         guard pendingRefreshReveal else { return }
         pendingRefreshReveal = false
-        let target = -restingAdjustedTopInset - max(refreshInset, refreshControl.bounds.height)
+        let revealHeight = refreshInset > 0 ? refreshInset : refreshControl.bounds.height
+        let target = -restingAdjustedTopInset - revealHeight
         guard target < contentOffset.y else { return }
         resetReadingPosition()
         isRevealingRefresh = true

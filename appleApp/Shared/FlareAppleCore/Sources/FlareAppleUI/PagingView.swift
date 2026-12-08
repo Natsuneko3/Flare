@@ -147,7 +147,8 @@ public struct PagingView<
                 .frame(maxWidth: .infinity, alignment: .center)
             case .loading:
                 FlareGlassLoadingView(style: .ring, size: 24)
-                    .padding()
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .center)
             case .notLoading:
                 EmptyView()

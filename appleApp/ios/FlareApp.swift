@@ -30,6 +30,9 @@ struct FlareApp: App {
             FlareTheme {
                 root
             }
+            .overlay {
+                FloatingVideoMiniPlayerOverlay()
+            }
             .modifier(IOSTimelineListEnvironment())
         .ugoiraExportStatus()
             .onChange(of: scenePhase, initial: true) { _, phase in

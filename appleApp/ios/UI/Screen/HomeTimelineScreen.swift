@@ -240,8 +240,9 @@ struct HomeTimelineScreen: View {
                 }
             } loadingContent: {
                 ScrollView {
-                    FlareGlassTimelineSkeletonList(itemCount: 5)
+                    FlareGlassTimelineSkeletonList(itemCount: 5, topPadding: 4)
                 }
+                .navigationBarTitleDisplayMode(.inline)
             }
         }
     }

@@ -276,6 +276,13 @@ final class SharedVideoPlayer {
         player.preventsDisplaySleepDuringVideoPlayback = true
     }
 
+    func setMuted(_ session: VideoPlaybackSession, muted: Bool) {
+        guard owner === session else { return }
+        updateAudioSession(active: !muted)
+        player.isMuted = muted
+        player.preventsDisplaySleepDuringVideoPlayback = !muted
+    }
+
     func position(_ session: VideoPlaybackSession) -> Double {
         guard owner === session else { return session.position }
         if let pendingPosition { return pendingPosition }
@@ -444,7 +451,7 @@ public final class VideoPlaybackSession {
     private struct PlaybackRequest {
         let media: any UiMedia
         var position: Double?
-        let muted: Bool
+        var muted: Bool
         var rate: Float
         var playing: Bool
     }
@@ -461,6 +468,9 @@ public final class VideoPlaybackSession {
             if playing, media.isRemote, case .error = state {
                 reloadInvalidatedSource()
             } else {
+                if allowsAudio != !muted {
+                    setMuted(muted)
+                }
                 setPlaying(playing, rate: rate)
             }
             return
@@ -555,10 +565,17 @@ public final class VideoPlaybackSession {
         updateSubject.send()
     }
 
-    func surfaceReady() {
+    public func surfaceReady() {
         guard player != nil, hasRestoredPosition else { return }
         hasDisplayedFrame = true
         if allowsAudio { SharedVideoPlayer.shared.unmute(self) }
+    }
+
+    public func setMuted(_ muted: Bool) {
+        allowsAudio = !muted
+        request?.muted = muted
+        SharedVideoPlayer.shared.setMuted(self, muted: muted)
+        updateSubject.send()
     }
 
     public func setPlaying(_ playing: Bool, rate: Float = 1) {
