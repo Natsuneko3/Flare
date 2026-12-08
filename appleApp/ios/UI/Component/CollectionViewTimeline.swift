@@ -974,6 +974,8 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
 
     private func setupRefreshControl() {
         refreshControl.addTarget(self, action: #selector(handleRefresh), for: .valueChanged)
+        // Visually lift the native spinner closer to the navigation bar without altering UIKit's refresh inset.
+        refreshControl.transform = CGAffineTransform(translationX: 0, y: -12)
         collectionView.refreshControl = refreshControl
     }
 
@@ -1567,7 +1569,7 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
                 // Reading it after beginRefreshing() can count the indicator height twice.
                 pendingRefreshControlOffsetY = isUserRefreshing
                     ? nil
-                    : -(collectionView.adjustedContentInset.top + max(refreshControl.bounds.height, 60))
+                    : -(collectionView.adjustedContentInset.top + max(refreshControl.bounds.height, 44))
                 refreshControl.beginRefreshing()
                 revealRefreshControlIfNeeded()
             }

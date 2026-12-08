@@ -13,15 +13,23 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
 
     private var data: UiTimelineV2.Feed?
 
-    private static let verticalSpacing: CGFloat = 4
+    private static let headerToContentSpacing: CGFloat = 8
+    private static let titleToBodySpacing: CGFloat = 6
     private static let horizontalSpacing: CGFloat = 8
+    private static let bodyHorizontalSpacing: CGFloat = 10
     private static let sourceIconSize: CGFloat = 20
-    private static let mediaSize: CGFloat = 72
+    private static let sourceIconCornerRadius: CGFloat = 4
+    private static let mediaSize: CGFloat = 80
+    private static let largeMediaCornerRadius: CGFloat = 16
+    private static let compactMediaCornerRadius: CGFloat = 12
+    private static let descriptionLineSpacing: CGFloat = 2
 
     private let sourceIcon: NetworkImageView = {
         let v = NetworkImageView()
-        v.contentMode = .scaleAspectFit
+        v.contentMode = .scaleAspectFill
         v.clipsToBounds = true
+        v.layer.cornerRadius = sourceIconCornerRadius
+        v.layer.cornerCurve = .continuous
         return v
     }()
 
@@ -29,6 +37,7 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
         let l = UILabel()
         l.textColor = .flareLabel
         l.font = .preferredFont(forTextStyle: .footnote)
+        l.adjustsFontForContentSizeCategory = true
         l.numberOfLines = 0
         l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return l
@@ -50,15 +59,17 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
     private let titleLabel: UILabel = {
         let l = UILabel()
         l.textColor = .flareLabel
-        l.font = .preferredFont(forTextStyle: .body)
+        l.font = .preferredFont(forTextStyle: .headline)
+        l.adjustsFontForContentSizeCategory = true
         l.numberOfLines = 0
         return l
     }()
 
     private let descriptionLabel: UILabel = {
         let l = UILabel()
-        l.font = .preferredFont(forTextStyle: .caption1)
-        l.textColor = .secondaryLabel
+        l.font = .preferredFont(forTextStyle: .subheadline)
+        l.adjustsFontForContentSizeCategory = true
+        l.textColor = .flarePostSecondaryLabel
         l.numberOfLines = 5
         l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return l
@@ -68,7 +79,9 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
         let v = NetworkImageView()
         v.contentMode = .scaleAspectFill
         v.clipsToBounds = true
-        v.layer.cornerRadius = 8
+        v.layer.cornerRadius = largeMediaCornerRadius
+        v.layer.cornerCurve = .continuous
+        v.useSeparatorBorderColor()
         return v
     }()
 
@@ -104,6 +117,7 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        mediaView.layer.borderWidth = 1 / max(traitCollection.displayScale, 1)
         performLayout(width: bounds.width, assignFrames: true)
     }
 
@@ -192,7 +206,7 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
         y += header.height
 
         if !titleLabel.isHidden {
-            y += Self.verticalSpacing
+            y += Self.headerToContentSpacing
             let titleHeight = estimatedLabelHeight(titleLabel, width: width)
             if assignFrames {
                 titleLabel.frame = CGRect(x: 0, y: y, width: width, height: titleHeight)
@@ -201,7 +215,7 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
         }
 
         if hasVisibleBody {
-            y += Self.verticalSpacing
+            y += titleLabel.isHidden ? Self.headerToContentSpacing : Self.titleToBodySpacing
             let descriptionWidth = bodyDescriptionWidth(for: width)
             let descriptionHeight = descriptionLabel.isHidden
                 ? 0
@@ -220,6 +234,9 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
                 }
                 if !mediaView.isHidden {
                     let mediaX = descriptionLabel.isHidden ? 0 : max(width - mediaSize.width, 0)
+                    mediaView.layer.cornerRadius = descriptionLabel.isHidden
+                        ? Self.largeMediaCornerRadius
+                        : Self.compactMediaCornerRadius
                     mediaView.frame = CGRect(
                         x: mediaX,
                         y: y,
@@ -310,7 +327,7 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
         if descriptionLabel.isHidden {
             return width
         }
-        return max(width - bodyMediaSize(for: width).width - Self.horizontalSpacing, 1)
+        return max(width - bodyMediaSize(for: width).width - Self.bodyHorizontalSpacing, 1)
     }
 
     private func bodyMediaSize(for width: CGFloat) -> CGSize {
@@ -322,14 +339,17 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
     }
 
     private func estimatedLabelHeight(_ label: UILabel, width: CGFloat) -> CGFloat {
-        guard !label.isHidden, width > 0, width.isFinite, label.text?.isEmpty == false else { return 0 }
+        let hasContent = (label.attributedText?.length ?? 0) > 0 || label.text?.isEmpty == false
+        guard !label.isHidden, width > 0, width.isFinite, hasContent else { return 0 }
         label.preferredMaxLayoutWidth = width
         let size = label.sizeThatFits(
             CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)
         )
         if label.numberOfLines > 0 {
-            let lineHeight = label.font.lineHeight
-            return ceil(min(size.height, lineHeight * CGFloat(label.numberOfLines)))
+            let extraLineSpacing = label === descriptionLabel ? Self.descriptionLineSpacing : 0
+            let maxLinesHeight = label.font.lineHeight * CGFloat(label.numberOfLines)
+                + extraLineSpacing * CGFloat(max(label.numberOfLines - 1, 0))
+            return ceil(min(size.height, maxLinesHeight))
         }
         return ceil(size.height)
     }
@@ -371,14 +391,28 @@ final class FeedUIView: UIView, ManualLayoutMeasurable, TimelineHeightProviding 
 
         if let description = data.description_, !description.isEmpty {
             descriptionLabel.isHidden = false
-            descriptionLabel.text = description
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineSpacing = Self.descriptionLineSpacing
+            paragraph.lineBreakMode = .byTruncatingTail
+            descriptionLabel.attributedText = NSAttributedString(
+                string: description,
+                attributes: [
+                    .font: descriptionLabel.font as Any,
+                    .foregroundColor: UIColor.flarePostSecondaryLabel,
+                    .paragraphStyle: paragraph,
+                ]
+            )
         } else {
             descriptionLabel.isHidden = true
+            descriptionLabel.attributedText = nil
             descriptionLabel.text = nil
         }
 
         if let media = data.media {
             mediaView.isHidden = false
+            mediaView.layer.cornerRadius = descriptionLabel.isHidden
+                ? Self.largeMediaCornerRadius
+                : Self.compactMediaCornerRadius
             mediaView.setImage(media: media)
         } else {
             mediaView.isHidden = true

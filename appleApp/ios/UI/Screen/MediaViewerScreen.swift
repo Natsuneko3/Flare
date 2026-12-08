@@ -221,14 +221,23 @@ struct MediaViewerScreen: View {
         .onAppear {
             applyInitialSelectionIfNeeded()
             playbackRate = selectedPlaybackSpeed?.rate ?? 1
+            if selectedMediaIsVideo || medias.contains(where: \.isVideoMedia) {
+                FloatingVideoMiniPlayerController.shared.dismissForFullScreenViewer()
+            }
         }
         .onChange(of: mediaSignature) { _, _ in
             applyInitialSelectionIfNeeded()
+            if selectedMediaIsVideo {
+                FloatingVideoMiniPlayerController.shared.dismissForFullScreenViewer()
+            }
         }
         .onChange(of: selectedIndex) { _, _ in
             isPlaying = true
             videoState = .idle
             playbackRate = selectedPlaybackSpeed?.rate ?? 1
+            if selectedMediaIsVideo {
+                FloatingVideoMiniPlayerController.shared.dismissForFullScreenViewer()
+            }
         }
         .onChange(of: isLandscapeViewing) { _, newValue in
             MediaOrientationController.setLandscape(newValue)
@@ -383,6 +392,16 @@ struct MediaViewerScreen: View {
                         .disabled(isPreparingShare)
                         .accessibilityLabel("Share image")
                     } else if let selectedMedia, selectedMedia is UiMediaVideo || selectedMedia is UiMediaUgoira {
+                        if let video = selectedMedia as? UiMediaVideo {
+                            topOverlayButton {
+                                enterFloatingMiniPlayer(video: video)
+                            } label: {
+                                Image(systemName: "pip.enter")
+                            }
+                            .accessibilityLabel(Text(verbatim: "Picture in Picture"))
+                            .accessibilityIdentifier("media_viewer_pip_button")
+                        }
+
                         topOverlayButton {
                             saveMedia(selectedMedia)
                         } label: {
@@ -723,6 +742,35 @@ struct MediaViewerScreen: View {
             dismissTransform.scale = 1
             opacity = 1
         }
+    }
+
+    private func enterFloatingMiniPlayer(video: UiMediaVideo) {
+        let currentSeconds = playbackTimes[video.url]?.seconds
+            ?? MediaPlaybackMemory.shared.position(for: video.url)
+        let safeSeconds = currentSeconds.isFinite ? max(0, currentSeconds) : 0
+        MediaPlaybackMemory.shared.save(safeSeconds, for: video.url)
+        VideoPlaybackSession.continuePlayback(to: video.url)
+
+        let payload = FloatingVideoMiniPlayerSessionPayload(
+            video: video,
+            medias: medias,
+            selectedIndex: selectedIndex,
+            preview: preview,
+            previewProxy: previewProxy,
+            previewAspectRatio: previewAspectRatio,
+            statusKey: shareContext?.statusKey,
+            userHandle: shareContext?.userHandle,
+            post: post,
+            quotes: quotes,
+            playbackRate: playbackRate
+        )
+        FloatingVideoMiniPlayerController.shared.present(
+            payload,
+            position: safeSeconds,
+            isPlaying: isPlaying,
+            isMuted: false
+        )
+        dismiss()
     }
 
     private func saveMedia(

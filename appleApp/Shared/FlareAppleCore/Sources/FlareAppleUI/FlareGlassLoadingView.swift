@@ -435,9 +435,11 @@ public struct FlareGlassSkeletonCard<Content: View>: View {
 
 public struct FlareGlassTimelineSkeletonList: View {
     private let itemCount: Int
+    private let topPadding: CGFloat
 
-    public init(itemCount: Int = 5) {
+    public init(itemCount: Int = 5, topPadding: CGFloat = 12) {
         self.itemCount = itemCount
+        self.topPadding = topPadding
     }
 
     public var body: some View {
@@ -448,7 +450,8 @@ public struct FlareGlassTimelineSkeletonList: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.top, topPadding)
+            .padding(.bottom, 12)
         }
         .accessibilityHidden(true)
     }
