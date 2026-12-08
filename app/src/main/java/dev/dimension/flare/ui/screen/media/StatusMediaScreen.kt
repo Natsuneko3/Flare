@@ -151,12 +151,14 @@ import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.GlassMaterial
 import dev.dimension.flare.ui.component.Glassify
 import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
+import dev.dimension.flare.ui.component.LocalFloatingVideoController
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalInsideGlassButtonGroup
 import dev.dimension.flare.ui.component.LocalSurfaceHazeState
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.MediaViewerPlayback
 import dev.dimension.flare.ui.component.MediaViewerSelection
+import dev.dimension.flare.ui.component.PictureInPictureIcon
 import dev.dimension.flare.ui.component.SurfaceBindingManager
 import dev.dimension.flare.ui.component.UgoiraPlayer
 import dev.dimension.flare.ui.component.VideoPlayer
@@ -226,6 +228,7 @@ internal fun StatusMediaScreen(
     onDismiss: () -> Unit,
     toAltText: (UiMedia) -> Unit,
     uriHandler: UriHandler,
+    onExpandToFullScreen: ((Int) -> Unit)? = null,
     surfaceBindingManager: SurfaceBindingManager = koinInject(),
 ) {
     val state by producePresenter {
@@ -270,6 +273,7 @@ internal fun StatusMediaScreen(
                 ?.asTimelinePostItem()
                 ?.presentation
                 ?.quotes ?: persistentListOf(),
+        onExpandToFullScreen = onExpandToFullScreen,
         surfaceBindingManager = surfaceBindingManager,
     )
 }
@@ -291,8 +295,10 @@ internal fun MediaViewerScreen(
     fileNames: (List<UiMedia>) -> Map<String, UiMedia>,
     status: UiTimelineV2.Post? = null,
     quotes: ImmutableList<UiTimelineV2.Post> = persistentListOf(),
+    onExpandToFullScreen: ((Int) -> Unit)? = null,
     surfaceBindingManager: SurfaceBindingManager = koinInject(),
 ) {
+    val floatingVideoController = LocalFloatingVideoController.current
     val showPost = LocalGlobalAppearance.current.showPostInMediaViewer
     val view = LocalView.current
     LaunchedEffect(view) {
@@ -385,6 +391,12 @@ internal fun MediaViewerScreen(
     LaunchedEffect(pagerState.currentPage) {
         state.setCurrentPage(pagerState.currentPage)
         isFastPlayback = false
+    }
+    val activePageMedia = medias.takeSuccess()?.getOrNull(pagerState.currentPage)
+    LaunchedEffect(activePageMedia?.url) {
+        if (activePageMedia is UiMedia.Video) {
+            floatingVideoController?.dismiss()
+        }
     }
     MediaViewerPlaybackTheme {
         val motionScheme = MaterialTheme.motionScheme
@@ -621,6 +633,32 @@ internal fun MediaViewerScreen(
                                         hazeState = overlayHazeState,
                                         material = GlassMaterial.Clear,
                                     ) {
+                                        if (current is UiMedia.Video && floatingVideoController != null) {
+                                            GlassIconButton(
+                                                hazeState = overlayHazeState,
+                                                onClick = {
+                                                    val player = surfaceBindingManager.playerFor(current)
+                                                    val positionMs = player?.currentPosition?.coerceAtLeast(0L) ?: 0L
+                                                    val isMuted = (player?.volume ?: 1f) <= 0f
+                                                    val pageIndex = state.currentPage
+                                                    surfaceBindingManager.rememberPlaybackPosition(current.url, positionMs)
+                                                    floatingVideoController.openMiniPlayer(
+                                                        media = current,
+                                                        initialPositionMs = positionMs,
+                                                        muted = isMuted,
+                                                        onExpandToFullScreen = {
+                                                            onExpandToFullScreen?.invoke(pageIndex)
+                                                        },
+                                                    )
+                                                    onDismiss.invoke()
+                                                },
+                                            ) {
+                                                FAIcon(
+                                                    PictureInPictureIcon,
+                                                    contentDescription = stringResource(id = R.string.media_mini_player),
+                                                )
+                                            }
+                                        }
                                         GlassIconButton(
                                             hazeState = overlayHazeState,
                                             onClick = {

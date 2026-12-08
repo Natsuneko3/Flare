@@ -515,6 +515,11 @@
     <string name="media_alt_text">Alt text</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
+    <string name="media_mute">Mute</string>
+    <string name="media_unmute">Unmute</string>
+    <string name="media_mini_player">Mini player</string>
+    <string name="media_mini_player_expand">Expand to full screen</string>
+    <string name="media_mini_player_close">Close mini player</string>
     <string name="media_playback_position">Playback position</string>
     <string name="media_playback_speed">Playback speed</string>
     <string name="media_playback_speed_save_error">Could not save playback speed. Please try again.</string>

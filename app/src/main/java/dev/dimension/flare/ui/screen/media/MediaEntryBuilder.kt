@@ -19,12 +19,14 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
     uriHandler: UriHandler,
 ) {
     entry<Route.Media.Image>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                    ),
+            ),
     ) { args ->
         MediaScreen(
             uri = args.uri,
@@ -39,15 +41,21 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
     }
 
     entry<Route.Media.RawMedia>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                    ),
+            ),
     ) { args ->
         RawMediaScreen(
-            medias = args.medias.mapIndexed { index, media -> media.withProxy(args.proxies.getOrElse(index) { ProxyRef.Global }) }.toImmutableList(),
+            medias =
+                args.medias
+                    .mapIndexed { index, media ->
+                        media.withProxy(args.proxies.getOrElse(index) { ProxyRef.Global })
+                    }.toImmutableList(),
             index = args.index,
             preview = args.preview,
             onDismiss = onBack,
@@ -55,16 +63,21 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
                 media.description?.let { navigate(Route.Status.AltText(it)) }
             },
             uriHandler = uriHandler,
+            onExpandToFullScreen = { pageIndex ->
+                navigate(args.copy(index = pageIndex))
+            },
         )
     }
 
     entry<Route.Media.StatusMedia>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                    ),
+            ),
     ) { args ->
         StatusMediaScreen(
             statusKey = args.statusKey,
@@ -75,12 +88,15 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
             toAltText = { media ->
                 media.description?.let { navigate(Route.Status.AltText(it)) }
             },
-            uriHandler = uriHandler
+            uriHandler = uriHandler,
+            onExpandToFullScreen = { pageIndex ->
+                navigate(args.copy(index = pageIndex))
+            },
         )
     }
 
     entry<Route.Media.Podcast>(
-        metadata = BottomSheetSceneStrategy.bottomSheet()
+        metadata = BottomSheetSceneStrategy.bottomSheet(),
     ) { args ->
         PodcastScreen(
             accountType = args.accountType,

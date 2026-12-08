@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -46,17 +47,35 @@ import dev.dimension.flare.ui.model.isNogizakaBlog
 import dev.dimension.flare.ui.model.nogizakaBlogMedia
 import dev.dimension.flare.ui.route.DeeplinkRoute
 import dev.dimension.flare.ui.route.toUri
+import dev.dimension.flare.ui.theme.PlatformContentColor
 import dev.dimension.flare.ui.theme.PlatformTheme
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
+
+private val FeedFaviconShape = RoundedCornerShape(4.dp)
+private val FeedMediaShape = RoundedCornerShape(12.dp)
+private val FeedContentSpacing = 8.dp
+private val FeedMediaExtraTopSpacing = (StatusComponentDefaults.attachmentSpacing - FeedContentSpacing).coerceAtLeast(0.dp)
+private const val FEED_MEDIA_MIN_ASPECT_RATIO = 0.75f
+private const val FEED_MEDIA_MAX_ASPECT_RATIO = 2.0f
+
+internal fun resolveFeedMediaAspectRatio(aspectRatio: Float): Float =
+    aspectRatio
+        .takeIf { it.isFinite() && it > 0f }
+        ?.coerceIn(FEED_MEDIA_MIN_ASPECT_RATIO, FEED_MEDIA_MAX_ASPECT_RATIO)
+        ?: 1f
 
 @Composable
 internal fun FeedComponent(
     data: UiTimelineV2.Feed,
     modifier: Modifier = Modifier,
+) = CompositionLocalProvider(
+    PlatformContentColor provides StatusComponentDefaults.contentColor,
 ) {
     val uriHandler = LocalUriHandler.current
     val openArticleLabel = stringResource(Res.string.feed_open_article)
+    val contentColor = StatusComponentDefaults.contentColor
+    val secondaryColor = StatusComponentDefaults.secondaryColor
     Column(
         modifier =
             Modifier
@@ -65,27 +84,35 @@ internal fun FeedComponent(
                         ClickContext(uriHandler::openUri),
                     )
                 }.padding(
-                    horizontal = StatusComponentDefaults.horizontalPadding,
-                    vertical = 8.dp,
+                    start = StatusComponentDefaults.horizontalPadding,
+                    top = StatusComponentDefaults.topPadding,
+                    end = StatusComponentDefaults.horizontalPadding,
+                    bottom = 12.dp,
                 ).then(modifier),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(FeedContentSpacing),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             data.source.media?.let {
                 NetworkImage(
-                    it,
+                    model = it,
                     contentDescription = data.source.name,
-                    modifier = Modifier.size(16.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier =
+                        Modifier
+                            .size(16.dp)
+                            .clip(FeedFaviconShape),
                 )
             }
             PlatformText(
                 text = data.source.name,
                 style = PlatformTheme.typography.caption,
+                color = contentColor,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             val captionIconSize =
                 with(LocalDensity.current) {
@@ -96,14 +123,14 @@ internal fun FeedComponent(
                 TranslationDisplayBadge(
                     state = data.translationDisplayState,
                     iconSize = captionIconSize,
-                    color = PlatformTheme.colorScheme.caption,
+                    color = secondaryColor,
                 )
             }
             data.actualCreatedAt?.let {
                 DateTimeText(
                     it,
                     style = PlatformTheme.typography.caption,
-                    color = PlatformTheme.colorScheme.caption,
+                    color = secondaryColor,
                 )
             }
         }
@@ -111,6 +138,7 @@ internal fun FeedComponent(
             PlatformText(
                 text = title,
                 style = PlatformTheme.typography.title,
+                color = contentColor,
             )
         }
         val isBlog = data.isNogizakaBlog
@@ -123,12 +151,17 @@ internal fun FeedComponent(
                 PlatformText(
                     text = it,
                     style = PlatformTheme.typography.caption,
-                    color = PlatformTheme.colorScheme.caption,
+                    color = secondaryColor,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (media.isNotEmpty()) FeedMediaGallery(media)
+            if (media.isNotEmpty()) {
+                FeedMediaGallery(
+                    items = media,
+                    modifier = Modifier.padding(top = FeedMediaExtraTopSpacing),
+                )
+            }
             PlatformTextButton(
                 onClick = {
                     uriHandler.openUri(
@@ -145,25 +178,42 @@ internal fun FeedComponent(
             }
         } else if (media.isNotEmpty()) {
             data.description?.takeIf { it.isNotBlank() && it != data.title }?.let {
-                PlatformText(text = it, style = PlatformTheme.typography.caption, maxLines = 5)
+                PlatformText(
+                    text = it,
+                    style = PlatformTheme.typography.caption,
+                    color = secondaryColor,
+                    maxLines = 5,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            FeedMediaGallery(media)
+            FeedMediaGallery(
+                items = media,
+                modifier = Modifier.padding(top = FeedMediaExtraTopSpacing),
+            )
         } else {
+            val hasDescription = !data.description.isNullOrBlank()
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier =
+                    if (!hasDescription && data.media != null) {
+                        Modifier.padding(top = FeedMediaExtraTopSpacing)
+                    } else {
+                        Modifier
+                    },
             ) {
-                data.description?.let {
+                data.description?.takeIf { it.isNotBlank() }?.let {
                     PlatformText(
                         text = it,
                         style = PlatformTheme.typography.caption,
                         maxLines = 5,
-                        color = PlatformTheme.colorScheme.caption,
+                        overflow = TextOverflow.Ellipsis,
+                        color = secondaryColor,
                         modifier =
-                            Modifier.let {
+                            Modifier.let { mod ->
                                 if (data.media != null) {
-                                    it.weight(1f)
+                                    mod.weight(1f)
                                 } else {
-                                    it
+                                    mod
                                 }
                             },
                     )
@@ -172,17 +222,16 @@ internal fun FeedComponent(
                     NetworkImage(
                         model = it,
                         contentDescription = it.accessibleDescription(),
+                        contentScale = ContentScale.Crop,
                         modifier =
                             Modifier
-                                .let {
-                                    if (data.description != null) {
-                                        it.size(80.dp)
+                                .let { mod ->
+                                    if (hasDescription) {
+                                        mod.size(80.dp)
                                     } else {
-                                        it.aspectRatio(16f / 9f)
+                                        mod.fillMaxWidth().aspectRatio(16f / 9f)
                                     }
-                                }.clip(
-                                    PlatformTheme.shapes.medium,
-                                ),
+                                }.clip(FeedMediaShape),
                     )
                 }
             }
@@ -193,7 +242,10 @@ internal fun FeedComponent(
 public val LocalOpenRssMedia: ProvidableCompositionLocal<((ImmutableList<UiMedia>, Int) -> Unit)?> = compositionLocalOf { null }
 
 @Composable
-private fun FeedMediaGallery(items: ImmutableList<UiMedia>) {
+private fun FeedMediaGallery(
+    items: ImmutableList<UiMedia>,
+    modifier: Modifier = Modifier,
+) {
     val uriHandler = LocalUriHandler.current
     val openGallery = LocalOpenRssMedia.current
     val ratio =
@@ -202,7 +254,11 @@ private fun FeedMediaGallery(items: ImmutableList<UiMedia>) {
             is UiMedia.Video -> first.aspectRatio
             else -> 1f
         }
-    val frame = Modifier.fillMaxWidth().aspectRatio(ratio.coerceIn(0.75f, 2.4f)).clip(PlatformTheme.shapes.medium)
+    val frame =
+        modifier
+            .fillMaxWidth()
+            .aspectRatio(resolveFeedMediaAspectRatio(ratio))
+            .clip(FeedMediaShape)
     val group = remember(items) { Any() }
     val showItem: @Composable (Int, Boolean) -> Unit = { index, selected ->
         val item = items[index]
@@ -210,17 +266,24 @@ private fun FeedMediaGallery(items: ImmutableList<UiMedia>) {
             MediaItem(
                 media = item,
                 modifier =
-                    Modifier.fillMaxSize().clickable {
-                        if (openGallery != null) {
-                            openGallery(items, index)
-                        } else if (item is UiMedia.Image) {
-                            uriHandler.openUri(DeeplinkRoute.Media.Image(item.url, item.previewUrl, item.customHeaders, item.proxy).toUri())
-                        } else {
-                            uriHandler.openUri(item.url)
-                        }
-                    },
+                    Modifier
+                        .fillMaxSize()
+                        .clip(FeedMediaShape)
+                        .clickable {
+                            if (openGallery != null) {
+                                openGallery(items, index)
+                            } else if (item is UiMedia.Image) {
+                                uriHandler.openUri(
+                                    DeeplinkRoute.Media
+                                        .Image(item.url, item.previewUrl, item.customHeaders, item.proxy)
+                                        .toUri(),
+                                )
+                            } else {
+                                uriHandler.openUri(item.url)
+                            }
+                        },
                 keepAspectRatio = false,
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Crop,
             )
         }
     }

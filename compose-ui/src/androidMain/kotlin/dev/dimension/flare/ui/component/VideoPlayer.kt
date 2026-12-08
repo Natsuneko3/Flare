@@ -237,12 +237,15 @@ private fun rememberSurfaceBinding(
     playbackSpeed: Float,
 ): Pair<ExoPlayer?, SurfaceBindingManager.Binding> {
     val manager: SurfaceBindingManager = koinInject()
-    var player by remember(request, manager, playback, muted) { mutableStateOf<ExoPlayer?>(null) }
+    var player by remember(request, manager, playback) { mutableStateOf<ExoPlayer?>(null) }
     val binding =
-        remember(request, manager, playback, muted) {
+        remember(request, manager, playback) {
             manager.register(request, playback, muted) { player = it }.apply { setPlaybackSpeed(playbackSpeed) }
         }
-    SideEffect { binding.setPlaybackSpeed(playbackSpeed) }
+    SideEffect {
+        binding.setPlaybackSpeed(playbackSpeed)
+        binding.setMuted(muted)
+    }
     DisposableEffect(binding, playback) {
         playback.register(binding, binding::setActive)
         onDispose {
@@ -290,8 +293,19 @@ public class SurfaceBindingManager(
 
     public fun playerFor(media: UiMedia): ExoPlayer? = if (activeBinding != null && activeRequest?.media == media) player else null
 
+    public fun rememberPlaybackPosition(
+        uri: String,
+        positionMs: Long,
+    ) {
+        if (positionMs >= 0L) {
+            MediaPlaybackMemory.shared.save(uri, positionMs / 1000.0)
+        }
+    }
+
     public interface Binding {
         public fun setPlaybackSpeed(speed: Float)
+
+        public fun setMuted(muted: Boolean)
 
         public fun setActive(active: Boolean)
 
@@ -309,10 +323,20 @@ public class SurfaceBindingManager(
         playback.onClose(this) { release(playback) }
         return object : Binding {
             private var playbackSpeed = 1f
+            private var isMuted = muted
+            private var isSurfaceVisible = false
 
             override fun setPlaybackSpeed(speed: Float) {
                 playbackSpeed = speed
                 if (activeBinding === this) applyPlaybackSpeed()
+            }
+
+            override fun setMuted(muted: Boolean) {
+                isMuted = muted
+                if (activeBinding === this && isSurfaceVisible) {
+                    player.volume = if (isMuted) 0f else 1f
+                    player.setAudioAttributes(audioAttributes, !isMuted)
+                }
             }
 
             private fun applyPlaybackSpeed() {
@@ -359,6 +383,7 @@ public class SurfaceBindingManager(
                     player.play()
                     callback(player)
                 } else if (activeBinding === this) {
+                    isSurfaceVisible = false
                     if (player.playbackState != Player.STATE_IDLE && player.playerError == null) {
                         playback.savePosition(request.uri, player.currentPosition / 1000.0)
                     }
@@ -385,9 +410,10 @@ public class SurfaceBindingManager(
             }
 
             override fun surfaceReady(visible: Boolean) {
+                isSurfaceVisible = visible
                 if (activeBinding !== this) return
-                player.volume = if (muted || !visible) 0f else 1f
-                player.setAudioAttributes(audioAttributes, !muted && visible)
+                player.volume = if (isMuted || !visible) 0f else 1f
+                player.setAudioAttributes(audioAttributes, !isMuted && visible)
             }
 
             override fun dispose() = setActive(false)
