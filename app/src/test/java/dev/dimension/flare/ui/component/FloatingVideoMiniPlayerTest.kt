@@ -1,5 +1,7 @@
 package dev.dimension.flare.ui.component
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import dev.dimension.flare.ui.model.UiMedia
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,6 +44,7 @@ class FloatingVideoMiniPlayerTest {
         assertEquals(12_500L, session?.initialPositionMs)
         assertTrue(controller.isMuted)
         assertFalse(controller.isPaused)
+        assertTrue(controller.controlsState.controlsVisible)
 
         controller.toggleMute()
         assertFalse(controller.isMuted)
@@ -92,6 +95,277 @@ class FloatingVideoMiniPlayerTest {
         val (invalidWidth, invalidHeight) = resolveMiniPlayerSizeDp(aspectRatio = Float.NaN)
         assertEquals(FLOATING_MINI_PLAYER_WIDTH_DP, invalidWidth, 0.001f)
         assertEquals(FLOATING_MINI_PLAYER_WIDTH_DP / FLOATING_MINI_PLAYER_MAX_ASPECT_RATIO, invalidHeight, 0.01f)
+    }
+
+    @Test
+    fun widthRangeAdaptsToPortraitLandscapeAndTinyContainers() {
+        val portraitRange =
+            calculateMiniPlayerWidthRangeDp(
+                containerWidthDp = 411f,
+                containerHeightDp = 891f,
+                aspectRatio = 16f / 9f,
+                horizontalReservedDp = 24f,
+                verticalReservedDp = 144f,
+            )
+        assertEquals(FLOATING_MINI_PLAYER_MIN_WIDTH_DP, portraitRange.start, 0.001f)
+        assertTrue(portraitRange.endInclusive > 320f)
+        assertTrue(portraitRange.endInclusive <= FLOATING_MINI_PLAYER_MAX_WIDTH_DP)
+
+        val landscapeTallVideoRange =
+            calculateMiniPlayerWidthRangeDp(
+                containerWidthDp = 891f,
+                containerHeightDp = 411f,
+                aspectRatio = 0.75f,
+                horizontalReservedDp = 48f,
+                verticalReservedDp = 120f,
+            )
+        val (_, maxTallHeightInLandscape) =
+            resolveMiniPlayerSizeDp(
+                aspectRatio = 0.75f,
+                widthDp = landscapeTallVideoRange.endInclusive,
+                widthRangeDp = landscapeTallVideoRange,
+            )
+        assertTrue(maxTallHeightInLandscape <= 411f - 120f)
+
+        val tinySplitScreenRange =
+            calculateMiniPlayerWidthRangeDp(
+                containerWidthDp = 180f,
+                containerHeightDp = 220f,
+                aspectRatio = 1f,
+                horizontalReservedDp = 24f,
+                verticalReservedDp = 96f,
+            )
+        assertTrue(tinySplitScreenRange.start <= tinySplitScreenRange.endInclusive)
+    }
+
+    @Test
+    fun pinchResizePreservesAspectRatioAnchorsCentroidAndClampsToSafeBounds() {
+        val range = 148f..350f
+        val density = 2f
+        // Mid-screen 1.4x zoom around center keeps center steady and preserves 16:9 ratio
+        val centeredZoom =
+            calculatePinchResizedMiniPlayerFrame(
+                currentWidthDp = 200f,
+                currentOffsetX = 300f,
+                currentOffsetY = 600f,
+                zoomChange = 1.4f,
+                panX = 0f,
+                panY = 0f,
+                centroidLocalX = 200f, // half of 400px
+                centroidLocalY = 112.5f, // half of 225px
+                aspectRatio = 16f / 9f,
+                widthRangeDp = range,
+                densityScale = density,
+                containerWidthPx = 1080f,
+                containerHeightPx = 2200f,
+                leftInsetPx = 0f,
+                rightInsetPx = 0f,
+                topInsetPx = 48f,
+                bottomInsetPx = 48f,
+                edgeMarginPx = 24f,
+                bottomClearancePx = 168f,
+            )
+        assertEquals(280f, centeredZoom.widthDp, 0.01f)
+        assertEquals(560f, centeredZoom.widthPx, 0.01f)
+        assertEquals(315f, centeredZoom.heightPx, 0.05f)
+        assertEquals(500f, centeredZoom.offsetX + centeredZoom.widthPx / 2f, 0.05f)
+        assertEquals(712.5f, centeredZoom.offsetY + centeredZoom.heightPx / 2f, 0.05f)
+
+        // Zoom near bottom-right corner clamps width to max and prevents overflowing right/bottom safe edges
+        val cornerZoom =
+            calculatePinchResizedMiniPlayerFrame(
+                currentWidthDp = 300f,
+                currentOffsetX = 456f,
+                currentOffsetY = 1600f,
+                zoomChange = 1.8f,
+                panX = 120f,
+                panY = 150f,
+                centroidLocalX = 300f,
+                centroidLocalY = 168f,
+                aspectRatio = 16f / 9f,
+                widthRangeDp = range,
+                densityScale = density,
+                containerWidthPx = 1080f,
+                containerHeightPx = 2200f,
+                leftInsetPx = 0f,
+                rightInsetPx = 0f,
+                topInsetPx = 48f,
+                bottomInsetPx = 48f,
+                edgeMarginPx = 24f,
+                bottomClearancePx = 168f,
+            )
+        assertEquals(350f, cornerZoom.widthDp, 0.01f)
+        assertTrue(cornerZoom.offsetX + cornerZoom.widthPx <= 1080f - 24f + 0.01f)
+        assertTrue(cornerZoom.offsetY + cornerZoom.heightPx <= 2200f - 48f - 168f + 0.01f)
+    }
+
+    @Test
+    fun handleResizeWorksFromBothBottomCornersAndClampsWithinScreen() {
+        val range = 148f..350f
+        val density = 2f
+
+        // Right-docked card uses BottomStart handle (anchorEndEdge = true): dragging left (-160px) widens by +80dp
+        // while keeping right edge pinned at 1056px.
+        val rightDockedExpanded =
+            calculateHandleResizedMiniPlayerFrame(
+                startWidthDp = 200f,
+                startOffsetX = 656f,
+                startOffsetY = 1700f,
+                totalDragDxPx = -160f,
+                anchorEndEdge = true,
+                aspectRatio = 16f / 9f,
+                widthRangeDp = range,
+                densityScale = density,
+                containerWidthPx = 1080f,
+                containerHeightPx = 2200f,
+                leftInsetPx = 0f,
+                rightInsetPx = 0f,
+                topInsetPx = 48f,
+                bottomInsetPx = 48f,
+                edgeMarginPx = 24f,
+                bottomClearancePx = 168f,
+            )
+        assertEquals(280f, rightDockedExpanded.widthDp, 0.01f)
+        assertEquals(1056f, rightDockedExpanded.offsetX + rightDockedExpanded.widthPx, 0.05f)
+
+        // Dragging right (+200px) shrinks and clamps at minWidthDp = 148dp
+        val rightDockedShrunk =
+            calculateHandleResizedMiniPlayerFrame(
+                startWidthDp = 200f,
+                startOffsetX = 656f,
+                startOffsetY = 1700f,
+                totalDragDxPx = 200f,
+                anchorEndEdge = true,
+                aspectRatio = 16f / 9f,
+                widthRangeDp = range,
+                densityScale = density,
+                containerWidthPx = 1080f,
+                containerHeightPx = 2200f,
+                leftInsetPx = 0f,
+                rightInsetPx = 0f,
+                topInsetPx = 48f,
+                bottomInsetPx = 48f,
+                edgeMarginPx = 24f,
+                bottomClearancePx = 168f,
+            )
+        assertEquals(148f, rightDockedShrunk.widthDp, 0.01f)
+        assertEquals(1056f, rightDockedShrunk.offsetX + rightDockedShrunk.widthPx, 0.05f)
+
+        // Left-docked card uses BottomEnd handle (anchorEndEdge = false): dragging right (+180px) widens by +90dp
+        // while keeping left edge pinned at 24px.
+        val leftDockedExpanded =
+            calculateHandleResizedMiniPlayerFrame(
+                startWidthDp = 200f,
+                startOffsetX = 24f,
+                startOffsetY = 900f,
+                totalDragDxPx = 180f,
+                anchorEndEdge = false,
+                aspectRatio = 16f / 9f,
+                widthRangeDp = range,
+                densityScale = density,
+                containerWidthPx = 1080f,
+                containerHeightPx = 2200f,
+                leftInsetPx = 0f,
+                rightInsetPx = 0f,
+                topInsetPx = 48f,
+                bottomInsetPx = 48f,
+                edgeMarginPx = 24f,
+                bottomClearancePx = 168f,
+            )
+        assertEquals(290f, leftDockedExpanded.widthDp, 0.01f)
+        assertEquals(24f, leftDockedExpanded.offsetX, 0.05f)
+    }
+
+    @Test
+    fun preferredWidthPersistsAcrossDismissVideoSwitchAndOrientationClamping() {
+        val controller = FloatingVideoController()
+        controller.openMiniPlayer(
+            media = sampleVideo(url = "video://v1.mp4", width = 1080f, height = 1440f),
+            onExpandToFullScreen = {},
+        )
+        controller.updatePreferredWidthDp(310f)
+        assertEquals(310f, controller.preferredWidthDp, 0.01f)
+
+        // Landscape rotation constrains effective rendered size without erasing user's preferredWidthDp
+        val landscapeRange =
+            calculateMiniPlayerWidthRangeDp(
+                containerWidthDp = 891f,
+                containerHeightDp = 411f,
+                aspectRatio = 0.75f,
+                horizontalReservedDp = 48f,
+                verticalReservedDp = 120f,
+            )
+        val (clampedLandscapeWidth, _) =
+            resolveMiniPlayerSizeDp(
+                aspectRatio = 0.75f,
+                widthDp = controller.preferredWidthDp,
+                widthRangeDp = landscapeRange,
+            )
+        assertTrue(clampedLandscapeWidth < 310f)
+        assertEquals(310f, controller.preferredWidthDp, 0.01f)
+
+        // Dismissing and opening a different video keeps preferredWidthDp intact
+        controller.dismiss()
+        controller.openMiniPlayer(
+            media = sampleVideo(url = "video://v2.mp4"),
+            onExpandToFullScreen = {},
+        )
+        assertEquals(310f, controller.preferredWidthDp, 0.01f)
+        assertTrue(controller.controlsState.controlsVisible)
+    }
+
+    @Test
+    fun controlsStateAlwaysShowsCloseOverlayWhenTappingBackAfterOutsideTouchesOrAutoHide() {
+        val controller = FloatingVideoController()
+        controller.openMiniPlayer(
+            media = sampleVideo(),
+            onExpandToFullScreen = {},
+        )
+        controller.miniPlayerBoundsInHost = Rect(left = 600f, top = 1400f, right = 1000f, bottom = 1625f)
+        val controls = controller.controlsState
+
+        assertTrue(controls.controlsVisible)
+        val initialTick = controls.interactionTick
+
+        // 1. User taps outside mini-player multiple times BEFORE auto-hide timer expires, then taps back on mini-player:
+        //    controls must STAY visible (not toggle off!) and reset the auto-hide timer tick.
+        controller.onHostPointerDown(Offset(120f, 400f))
+        controller.onHostPointerDown(Offset(200f, 800f))
+        assertTrue(controls.interactedOutside)
+        assertTrue(controls.controlsVisible)
+
+        controls.onMiniPlayerTap()
+        assertTrue(controls.controlsVisible)
+        assertFalse(controls.interactedOutside)
+        assertTrue(controls.interactionTick > initialTick)
+
+        // 2. User taps outside, waits for auto-hide timer to hide controls, then taps back on mini-player:
+        //    controls must immediately become visible again.
+        controller.onHostPointerDown(Offset(80f, 300f))
+        controls.onAutoHide()
+        assertFalse(controls.controlsVisible)
+
+        val tickBeforeReopen = controls.interactionTick
+        controls.onMiniPlayerTap()
+        assertTrue(controls.controlsVisible)
+        assertTrue(controls.interactionTick > tickBeforeReopen)
+
+        // 3. Direct second tap inside mini-player (with no outside interaction in between) toggles controls hidden,
+        //    and another tap brings them right back.
+        controls.onMiniPlayerTap()
+        assertFalse(controls.controlsVisible)
+        controls.onMiniPlayerTap()
+        assertTrue(controls.controlsVisible)
+
+        // 4. Auto-hide pauses while video is paused, being dragged, or being resized, and control actions bump tick.
+        assertTrue(controls.shouldScheduleAutoHide(isPaused = false, isDragging = false, isResizing = false))
+        assertFalse(controls.shouldScheduleAutoHide(isPaused = true, isDragging = false, isResizing = false))
+        assertFalse(controls.shouldScheduleAutoHide(isPaused = false, isDragging = true, isResizing = false))
+        assertFalse(controls.shouldScheduleAutoHide(isPaused = false, isDragging = false, isResizing = true))
+
+        val tickBeforeMute = controls.interactionTick
+        controller.toggleMute()
+        assertTrue(controls.interactionTick > tickBeforeMute)
     }
 
     @Test
