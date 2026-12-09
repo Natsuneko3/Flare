@@ -211,6 +211,9 @@ public fun CommonStatusComponent(
     forceHideActions: Boolean = false,
     showReplyTo: Boolean = true,
     replyPreview: UiTimelineV2.ReplyPreview? = null,
+    mediaClickOverride: ((Int) -> Unit)? = null,
+    fullTextAction: (() -> Unit)? = null,
+    showInsight: Boolean = true,
 ): Unit =
     CompositionLocalProvider(
         PlatformTextStyle provides PlatformTheme.typography.postBody,
@@ -381,14 +384,14 @@ public fun CommonStatusComponent(
                                         color = StatusComponentDefaults.secondaryColor,
                                     )
                                 }
-                                if (!isDetail) {
+                                if (!isDetail && item.createdAt.value.toEpochMilliseconds() > 0L) {
                                     DateTimeText(
                                         item.createdAt,
                                         style = postBody,
                                         color = StatusComponentDefaults.secondaryColor,
                                     )
                                 }
-                                if (appearanceSettings.aiConfig.agent) {
+                                if (appearanceSettings.aiConfig.agent && showInsight) {
                                     val insightHitSize = maxOf(24.dp, iconSize + 4.dp)
                                     Box(
                                         modifier = Modifier.size(iconSize),
@@ -516,6 +519,7 @@ public fun CommonStatusComponent(
                             poll = item.poll,
                             maxLines = if (isDetail) Int.MAX_VALUE else maxLines,
                             showExpandButton = showExpandButton,
+                            fullTextAction = fullTextAction,
                             topSpacing = if (replyToHandle == null && item.user != null) headerSpacing else 0.dp,
                         )
                     }
@@ -557,10 +561,14 @@ public fun CommonStatusComponent(
                         carouselLeadingPadding = carouselLeadingPadding,
                         carouselTrailingPadding = carouselEdgePadding,
                         onMediaClick = { index ->
-                            item.openMedia(
-                                index = index,
-                                launcher = uriHandler::openUri,
-                            )
+                            if (mediaClickOverride != null) {
+                                mediaClickOverride(index)
+                            } else {
+                                item.openMedia(
+                                    index = index,
+                                    launcher = uriHandler::openUri,
+                                )
+                            }
                         },
                     )
                 }
@@ -1568,6 +1576,7 @@ private fun StatusContentComponent(
     poll: UiPoll?,
     maxLines: Int?,
     showExpandButton: Boolean,
+    fullTextAction: (() -> Unit)? = null,
     topSpacing: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
@@ -1653,9 +1662,9 @@ private fun StatusContentComponent(
                     }
                 }
                 if (visibleContent.any { !it.isEmpty }) {
-                    if (overflowingTextIndexes.isNotEmpty() && showExpandButton) {
+                    if ((overflowingTextIndexes.isNotEmpty() || fullTextAction != null) && showExpandButton) {
                         PlatformTextButton(
-                            onClick = { onExpandedChange(true) },
+                            onClick = { fullTextAction?.invoke() ?: onExpandedChange(true) },
                         ) {
                             PlatformText(
                                 stringResource(Res.string.post_show_full_text),

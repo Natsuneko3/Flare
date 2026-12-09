@@ -1127,11 +1127,9 @@ class StatusHeaderSpacingTest {
         var translationState by mutableStateOf(TranslationDisplayState.Translated)
         val openedUris = mutableListOf<String>()
         lateinit var postBodyStyle: TextStyle
-        lateinit var captionStyle: TextStyle
         compose.setContent {
             FluentTheme(colors = darkColors()) {
                 postBodyStyle = PlatformTheme.typography.postBody
-                captionStyle = PlatformTheme.typography.caption
                 CompositionLocalProvider(
                     LocalTimelineAppearance provides
                         TimelineAppearance(
@@ -1168,7 +1166,7 @@ class StatusHeaderSpacingTest {
             )) {
                 compose.runOnIdle { translationState = state }
                 val expectedPostIcon = postBodyStyle.fontSize.value * scale
-                val expectedFeedIcon = captionStyle.fontSize.value * scale
+                val expectedFeedIcon = expectedPostIcon
                 val timestamps = compose.onAllNodesWithText("5m", useUnmergedTree = true).fetchSemanticsNodes()
                 val postTimestamp = timestamps.first().boundsInRoot
                 for (description in listOf("Public", "Platform: X", "View post insight")) {

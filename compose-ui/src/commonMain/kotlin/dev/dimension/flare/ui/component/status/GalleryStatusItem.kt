@@ -1,7 +1,6 @@
 package dev.dimension.flare.ui.component.status
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +27,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.dimension.flare.compose.ui.Res
-import dev.dimension.flare.compose.ui.feed_open_article
 import dev.dimension.flare.data.model.TimelineDisplayMode
 import dev.dimension.flare.data.model.VideoAutoplay
 import dev.dimension.flare.ui.component.AvatarComponent
@@ -44,12 +41,9 @@ import dev.dimension.flare.ui.model.TranslationDisplayState
 import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.theme.PlatformTheme
-import org.jetbrains.compose.resources.stringResource
 
 private val GalleryTileShape = RoundedCornerShape(12.dp)
 private const val GALLERY_TEXT_MAX_LINES = 5
-private const val GALLERY_FEED_TITLE_MAX_LINES = 2
-private const val GALLERY_FEED_DESC_MAX_LINES = 3
 private val GalleryAvatarSize = 24.dp
 
 @Composable
@@ -204,75 +198,16 @@ private fun GalleryPostTile(
     }
 }
 
+/**
+ * Feeds (RSS / blog / RSSHub) reuse the post tile so gallery mode stays visually identical to posts.
+ */
 @Composable
 private fun GalleryFeedTile(
     feed: UiTimelineV2.Feed,
     modifier: Modifier = Modifier,
-) = CompositionLocalProvider(
-    LocalStatusBackgroundColor provides
-        PlatformTheme.colorScheme.card.compositeOver(LocalStatusBackgroundColor.current ?: PlatformTheme.colorScheme.background),
 ) {
-    val uriHandler = LocalUriHandler.current
-    val appearance = LocalTimelineAppearance.current
-    val openArticleLabel = stringResource(Res.string.feed_open_article)
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(GalleryTileShape)
-                .background(PlatformTheme.colorScheme.card)
-                .clickable(onClickLabel = openArticleLabel) {
-                    feed.onClicked.invoke(
-                        ClickContext(launcher = { uriHandler.openUri(it) }),
-                    )
-                },
-    ) {
-        val media = feed.media
-        if (media != null && appearance.showMedia) {
-            MediaItem(
-                media = media,
-                modifier = Modifier.fillMaxWidth().clip(GalleryTileShape),
-                keepAspectRatio = true,
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                feed.title?.takeIf { it.isNotBlank() }?.let {
-                    PlatformText(
-                        text = it,
-                        fontWeight = FontWeight.SemiBold,
-                        color = StatusComponentDefaults.contentColor,
-                        maxLines = GALLERY_FEED_TITLE_MAX_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                feed.description?.takeIf { it.isNotBlank() }?.let {
-                    PlatformText(
-                        text = it,
-                        style = PlatformTheme.typography.caption,
-                        color = StatusComponentDefaults.secondaryColor,
-                        maxLines = GALLERY_FEED_DESC_MAX_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        GalleryBottomRow(
-            avatar = feed.source.media,
-            name = feed.source.name,
-            isCircle = false,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
-        )
-    }
+    val post = remember(feed) { feed.toDisplayPost() }
+    GalleryPostTile(post = post, modifier = modifier)
 }
 
 @Composable
