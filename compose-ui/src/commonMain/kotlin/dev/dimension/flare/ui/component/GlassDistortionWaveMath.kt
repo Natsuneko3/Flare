@@ -430,13 +430,14 @@ public fun defaultDistortionWaveSource(
     heightDp: Float,
 ): GlassDistortionWaveRect =
     when (type) {
-        GlassDistortionWaveType.Center ->
+        GlassDistortionWaveType.Center -> {
             GlassDistortionWaveRect(
                 x = widthDp * 0.5f - 29f,
                 y = heightDp * 0.5f - 29f,
                 width = 58f,
                 height = 58f,
             )
+        }
 
         GlassDistortionWaveType.Horizontal -> {
             val len = min(heightDp * 0.5f, 240f).coerceAtLeast(40f)
