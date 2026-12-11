@@ -105,7 +105,7 @@ public struct FlareVoiceWaveGlow<Content: View>: View {
         level: Double? = nil,
         height: CGFloat = 76,
         primaryColor: Color = .accentColor,
-        secondaryColor: Color = FlareSpectralPalette.violet,
+        secondaryColor: Color = Color(red: 0x8B / 255.0, green: 0x5C / 255.0, blue: 0xF6 / 255.0),
         reduceMotionOverride: Bool? = nil,
         phaseOverride: TimeInterval? = nil,
         @ViewBuilder content: () -> Content
@@ -296,7 +296,7 @@ public struct FlareDistortionWaveOverlay<Trigger: Equatable, Content: View>: Vie
         direction: FlareGlassWaveDirection = .center,
         duration: TimeInterval = FlareGlassWaveMetrics.distortionDuration,
         primaryColor: Color = .accentColor,
-        secondaryColor: Color = FlareSpectralPalette.violet,
+        secondaryColor: Color = Color(red: 0x8B / 255.0, green: 0x5C / 255.0, blue: 0xF6 / 255.0),
         playOnAppear: Bool = false,
         reduceMotionOverride: Bool? = nil,
         progressOverride: Double? = nil,
