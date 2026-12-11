@@ -26,6 +26,8 @@ struct UITimelineCollectionView: UIViewControllerRepresentable {
     // Changing a non-nil key replaces the list while retaining its scroll position.
     let contentKey: AnyHashable?
     let onIsAtTopChanged: (Bool) -> Void
+    let externalRefreshWaveTick: Int
+    let onUserRefresh: ((UIImage?) -> Void)?
     @Environment(\.timelineAppearance) private var timelineAppearance
     @Environment(\.globalAppearance) private var globalAppearance
     @Environment(\.aiConfig) private var aiConfig
@@ -48,7 +50,9 @@ struct UITimelineCollectionView: UIViewControllerRepresentable {
         accessoryItems: [UITimelineCollectionViewAccessoryItem] = [],
         suppressInitialRefreshIndicator: Bool = false,
         contentKey: AnyHashable? = nil,
-        onIsAtTopChanged: @escaping (Bool) -> Void = { _ in }
+        onIsAtTopChanged: @escaping (Bool) -> Void = { _ in },
+        externalRefreshWaveTick: Int = 0,
+        onUserRefresh: ((UIImage?) -> Void)? = nil
     ) {
         self.data = data
         self.headerState = headerState
@@ -61,6 +65,8 @@ struct UITimelineCollectionView: UIViewControllerRepresentable {
         self.suppressInitialRefreshIndicator = suppressInitialRefreshIndicator
         self.contentKey = contentKey
         self.onIsAtTopChanged = onIsAtTopChanged
+        self.externalRefreshWaveTick = externalRefreshWaveTick
+        self.onUserRefresh = onUserRefresh
     }
 
     func makeCoordinator() -> TabBarScrollToTopObserver { TabBarScrollToTopObserver() }
@@ -82,6 +88,8 @@ struct UITimelineCollectionView: UIViewControllerRepresentable {
         controller.refreshCallback = refreshAction.map { action in
             { await action() }
         }
+        controller.onUserRefresh = onUserRefresh
+        controller.observeExternalRefreshWaveTick(externalRefreshWaveTick)
         controller.onIsAtTopChanged = onIsAtTopChanged
         controller.reading = reading
         controller.topContentInset = topContentInset
@@ -242,6 +250,8 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
     }
 
     var refreshCallback: (() async -> Void)?
+    var onUserRefresh: ((UIImage?) -> Void)?
+    private var lastExternalRefreshWaveTick: Int?
     var onIsAtTopChanged: ((Bool) -> Void)?
     var onContentOffsetChanged: ((CGFloat) -> Void)?
     var onScrollInteractionBegan: (() -> Void)?
@@ -1257,7 +1267,18 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
 
     // MARK: - Refresh
 
+    func observeExternalRefreshWaveTick(_ tick: Int) {
+        guard let previous = lastExternalRefreshWaveTick else {
+            lastExternalRefreshWaveTick = tick
+            return
+        }
+        guard tick != previous else { return }
+        lastExternalRefreshWaveTick = tick
+        onUserRefresh?(FlareDistortionWaveCapture.snapshot(of: viewIfLoaded))
+    }
+
     @objc private func handleRefresh() {
+        onUserRefresh?(FlareDistortionWaveCapture.snapshot(of: viewIfLoaded))
         isUserRefreshing = true
         if collectionView.preservesReadingPosition {
             collectionView.beginRefreshing(revealingIndicator: false)

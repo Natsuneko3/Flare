@@ -16,6 +16,10 @@ struct UITimelinePagingView: View {
     let suppressInitialRefreshIndicator: Bool
     let columnPolicy: TimelineColumnPolicy
     let onIsAtTopChanged: (Bool) -> Void
+    let refreshWaveTrigger: Int
+
+    @State private var waveTrigger = 0
+    @State private var waveSnapshot: UIImage?
 
     init(
         data: PagingState<UiTimelineV2>,
@@ -26,7 +30,8 @@ struct UITimelinePagingView: View {
         accessoryItems: [UITimelineCollectionViewAccessoryItem] = [],
         suppressInitialRefreshIndicator: Bool = false,
         columnPolicy: TimelineColumnPolicy = .adaptive,
-        onIsAtTopChanged: @escaping (Bool) -> Void = { _ in }
+        onIsAtTopChanged: @escaping (Bool) -> Void = { _ in },
+        refreshWaveTrigger: Int = 0
     ) {
         self.data = data
         self.detailStatusKey = detailStatusKey
@@ -37,32 +42,50 @@ struct UITimelinePagingView: View {
         self.suppressInitialRefreshIndicator = suppressInitialRefreshIndicator
         self.columnPolicy = columnPolicy
         self.onIsAtTopChanged = onIsAtTopChanged
+        self.refreshWaveTrigger = refreshWaveTrigger
     }
 
     var body: some View {
-        if allowGalleryMode && timelineDisplayMode == .gallery {
-            UIGalleryTimelinePagingView(
-                data: data,
-                suppressInitialRefreshIndicator: suppressInitialRefreshIndicator,
-                onIsAtTopChanged: onIsAtTopChanged
-            )
-                .id("\(accountID):\(key)")
-                .ignoresSafeArea(edges: .vertical)
-        } else {
-            GeometryReader { proxy in
-                UITimelineCollectionView(
+        Group {
+            if allowGalleryMode && timelineDisplayMode == .gallery {
+                UIGalleryTimelinePagingView(
                     data: data,
-                    detailStatusKey: detailStatusKey,
-                    topContentInset: topContentInset,
-                    columnCount: columnPolicy.columnCount(for: proxy.size.width),
-                    accessoryItems: accessoryItems,
                     suppressInitialRefreshIndicator: suppressInitialRefreshIndicator,
-                    onIsAtTopChanged: onIsAtTopChanged
+                    onIsAtTopChanged: onIsAtTopChanged,
+                    externalRefreshWaveTick: refreshWaveTrigger,
+                    onUserRefresh: triggerRefreshWave
                 )
                 .id("\(accountID):\(key)")
                 .ignoresSafeArea(edges: .vertical)
+            } else {
+                GeometryReader { proxy in
+                    UITimelineCollectionView(
+                        data: data,
+                        detailStatusKey: detailStatusKey,
+                        topContentInset: topContentInset,
+                        columnCount: columnPolicy.columnCount(for: proxy.size.width),
+                        accessoryItems: accessoryItems,
+                        suppressInitialRefreshIndicator: suppressInitialRefreshIndicator,
+                        onIsAtTopChanged: onIsAtTopChanged,
+                        externalRefreshWaveTick: refreshWaveTrigger,
+                        onUserRefresh: triggerRefreshWave
+                    )
+                    .id("\(accountID):\(key)")
+                    .ignoresSafeArea(edges: .vertical)
+                }
+                .modifier(TimelineListBackground(columnPolicy: columnPolicy))
             }
-            .modifier(TimelineListBackground(columnPolicy: columnPolicy))
         }
+        .flareLibrariesDistortionWave(
+            trigger: waveTrigger,
+            snapshot: waveSnapshot,
+            style: .vertical,
+            isEnabled: refreshAction != nil || refreshWaveTrigger > 0
+        )
+    }
+
+    private func triggerRefreshWave(_ snapshot: UIImage?) {
+        waveSnapshot = snapshot
+        waveTrigger += 1
     }
 }

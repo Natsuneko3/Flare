@@ -15,6 +15,7 @@ struct NotificationScreen: View {
     @State private var filterSegmentsHeight: CGFloat = 0
     @State private var isAtTop = true
     @State private var isTabRefreshInFlight = false
+    @State private var refreshWaveTrigger = 0
 
     private var notificationItems: [NotificationAccountItem] {
         presenter.state.notifications
@@ -84,7 +85,8 @@ struct NotificationScreen: View {
             detailStatusKey: nil,
             key: timelineKey,
             topContentInset: horizontalSizeClass == .compact && !isSyncingAccountSelection ? filterSegmentsHeight + 8 : 0,
-            onIsAtTopChanged: { isAtTop = $0 }
+            onIsAtTopChanged: { isAtTop = $0 },
+            refreshWaveTrigger: refreshWaveTrigger
         )
             .id(timelineKey)
             .refreshable {
@@ -95,6 +97,7 @@ struct NotificationScreen: View {
                       case .success(let timeline) = onEnum(of: presenter.state.timeline),
                       isAtTop, !isTabRefreshInFlight, !timeline.isRefreshing else { return }
                 isTabRefreshInFlight = true
+                refreshWaveTrigger += 1
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 Task {
                     defer { isTabRefreshInFlight = false }

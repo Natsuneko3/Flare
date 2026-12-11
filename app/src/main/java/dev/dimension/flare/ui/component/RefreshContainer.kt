@@ -11,7 +11,12 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -28,6 +34,7 @@ internal val PullToRefreshRestingOffset = 14.dp
 internal val PullToRefreshMaxOverpullOffset = 14.dp
 internal const val PULL_TO_REFRESH_VISIBILITY_THRESHOLD = 0.01f
 private const val PULL_TO_REFRESH_OVERPULL_DAMPING = 0.6f
+private const val REFRESH_WAVE_MOUNT_SETTLE_MS = 600L
 
 internal fun calculatePullToRefreshTranslationY(
     distanceFraction: Float,
@@ -57,10 +64,44 @@ fun RefreshContainer(
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.TopStart,
     indicatorPadding: PaddingValues = PaddingValues(0.dp),
+    enableDistortionWave: Boolean = true,
+    refreshWaveTrigger: Int = 0,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val refreshState = rememberPullToRefreshState()
+    var waveTrigger by remember { mutableIntStateOf(0) }
+    var lastExternalWaveTrigger by remember { mutableIntStateOf(refreshWaveTrigger) }
+    var settledAfterMount by remember { mutableStateOf(false) }
+    var previousRefreshing by remember { mutableStateOf(isRefreshing) }
+    var suppressNextRefreshingRise by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        delay(REFRESH_WAVE_MOUNT_SETTLE_MS)
+        settledAfterMount = true
+    }
+    LaunchedEffect(refreshWaveTrigger, enableDistortionWave) {
+        if (refreshWaveTrigger != lastExternalWaveTrigger) {
+            lastExternalWaveTrigger = refreshWaveTrigger
+            if (enableDistortionWave) {
+                suppressNextRefreshingRise = true
+                waveTrigger++
+            }
+        }
+    }
+    LaunchedEffect(isRefreshing, enableDistortionWave) {
+        if (!isRefreshing) {
+            suppressNextRefreshingRise = false
+        } else if (!previousRefreshing && settledAfterMount && enableDistortionWave) {
+            if (suppressNextRefreshingRise) {
+                suppressNextRefreshingRise = false
+            } else {
+                waveTrigger++
+            }
+        }
+        previousRefreshing = isRefreshing
+    }
+
     // workaround for https://issuetracker.google.com/issues/248274004
     SideEffect {
         if (!isRefreshing && refreshState.distanceFraction == 1f) {
@@ -80,24 +121,36 @@ fun RefreshContainer(
                 )
             }
     }
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
+    GlassDistortionWaveBox(
+        trigger = waveTrigger,
         modifier = modifier,
-        content = content,
-        state = refreshState,
-        contentAlignment = contentAlignment,
-        indicator = {
-            LiquidGlassPullToRefreshIndicator(
-                state = refreshState,
-                isRefreshing = isRefreshing,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(indicatorPadding),
-            )
-        },
-    )
+        style = GlassDistortionWaveStyle.Vertical,
+        enabled = enableDistortionWave,
+    ) {
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                if (enableDistortionWave) {
+                    suppressNextRefreshingRise = true
+                    waveTrigger++
+                }
+                onRefresh()
+            },
+            content = content,
+            state = refreshState,
+            contentAlignment = contentAlignment,
+            indicator = {
+                LiquidGlassPullToRefreshIndicator(
+                    state = refreshState,
+                    isRefreshing = isRefreshing,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(indicatorPadding),
+                )
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

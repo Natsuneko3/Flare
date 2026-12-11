@@ -19,6 +19,7 @@ struct TimelineScreen: View {
     @State var presenter: KotlinPresenter<TimelineItemPresenterState>
     @State private var isAtTop = true
     @State private var isTabRefreshInFlight = false
+    @State private var refreshWaveTrigger = 0
     init(
         tabItem: UiTimelineTabItem,
         allowGalleryMode: Bool = true,
@@ -45,7 +46,8 @@ struct TimelineScreen: View {
             key: "timeline:\(tabItem.id):\(tabItem.loaderKey)",
             allowGalleryMode: allowGalleryMode,
             accessoryItems: accessoryItems,
-            onIsAtTopChanged: { isAtTop = $0 }
+            onIsAtTopChanged: { isAtTop = $0 },
+            refreshWaveTrigger: refreshWaveTrigger
         )
             .environment(\.timelineAppearance, tabItem.resolveTimelineAppearance(base: timelineAppearance))
         .environment(\.timelineReading, presenter.state.reading)
@@ -85,6 +87,7 @@ struct TimelineScreen: View {
                       isHomeTimeline, isAtTop, !isTabRefreshInFlight,
                       !presenter.state.isRefreshing else { return }
                 isTabRefreshInFlight = true
+                refreshWaveTrigger += 1
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 Task {
                     defer { isTabRefreshInFlight = false }
@@ -102,6 +105,7 @@ struct TimelineScreen: View {
         while true {
             try await Task.sleep(for: .seconds(minutes * 60))
             if !presenter.state.isRefreshing {
+                refreshWaveTrigger += 1
                 try? await presenter.state.refreshSuspend()
             }
         }

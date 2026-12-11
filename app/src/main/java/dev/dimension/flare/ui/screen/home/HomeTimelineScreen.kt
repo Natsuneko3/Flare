@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -661,6 +662,7 @@ internal fun TimelineItemContent(
     LaunchedEffect(isCurrentlyVisible) {
         if (!isCurrentlyVisible) latestState.reading?.savePosition()
     }
+    var refreshWaveTrigger by remember { mutableIntStateOf(0) }
     LaunchedEffect(isHomeTimeline, autoRefreshInterval, isCurrentlyVisible, lifecycleOwner) {
         if (!isHomeTimeline || !isCurrentlyVisible || autoRefreshInterval == TimelineAutoRefreshInterval.DISABLED) {
             return@LaunchedEffect
@@ -669,6 +671,7 @@ internal fun TimelineItemContent(
             while (true) {
                 delay(autoRefreshInterval.minutes * 60_000L)
                 if (!latestState.isRefreshing) {
+                    refreshWaveTrigger++
                     latestState.refreshSuspend()
                 }
             }
@@ -680,6 +683,7 @@ internal fun TimelineItemContent(
             onScrollToTop = state.reading?.let { { it.showLatest() } },
             canRefreshAtTop = state.reading?.isAtLatest != false,
             onRefresh = {
+                refreshWaveTrigger++
                 state.refreshSync()
                 changeLogState?.dismissChangeLog()
             },
@@ -689,6 +693,7 @@ internal fun TimelineItemContent(
     val context = LocalContext.current
     RefreshContainer(
         modifier = modifier,
+        refreshWaveTrigger = refreshWaveTrigger,
         onRefresh = {
             val sourceKey = item.id to item.contentSourceKey
             scope.launch {

@@ -11,6 +11,8 @@ struct UIGalleryTimelinePagingView: UIViewControllerRepresentable {
     let data: PagingState<UiTimelineV2>?
     var suppressInitialRefreshIndicator = false
     var onIsAtTopChanged: (Bool) -> Void = { _ in }
+    var externalRefreshWaveTick: Int = 0
+    var onUserRefresh: ((UIImage?) -> Void)? = nil
     @Environment(\.timelineAppearance) private var timelineAppearance
     @Environment(\.globalAppearance.postLineSpacing) private var postLineSpacing
     @Environment(\.translateConfig) private var translateConfig
@@ -35,6 +37,8 @@ struct UIGalleryTimelinePagingView: UIViewControllerRepresentable {
         controller.refreshCallback = refreshAction.map { action in
             { await action() }
         }
+        controller.onUserRefresh = onUserRefresh
+        controller.observeExternalRefreshWaveTick(externalRefreshWaveTick)
         controller.openURL = { url in openURL.callAsFunction(url) }
         controller.onSessionChallenge = launchSessionChallenge
         controller.onIsAtTopChanged = onIsAtTopChanged
@@ -59,6 +63,8 @@ struct UIGalleryTimelinePagingView: UIViewControllerRepresentable {
         controller.refreshCallback = refreshAction.map { action in
             { await action() }
         }
+        controller.onUserRefresh = onUserRefresh
+        controller.observeExternalRefreshWaveTick(externalRefreshWaveTick)
         controller.appearance = GalleryUIKitAppearance(
             timeline: timelineAppearance,
             postLineSpacing: postLineSpacing,
@@ -190,6 +196,8 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
     }
 
     var refreshCallback: (() async -> Void)?
+    var onUserRefresh: ((UIImage?) -> Void)?
+    private var lastExternalRefreshWaveTick: Int?
     var suppressInitialRefreshIndicator = false
     var openURL: ((URL) -> Void)?
     var onSessionChallenge: ((SessionChallengeException, @escaping () -> Void) -> Void)?
@@ -372,7 +380,18 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
 
     // MARK: - Refresh
 
+    func observeExternalRefreshWaveTick(_ tick: Int) {
+        guard let previous = lastExternalRefreshWaveTick else {
+            lastExternalRefreshWaveTick = tick
+            return
+        }
+        guard tick != previous else { return }
+        lastExternalRefreshWaveTick = tick
+        onUserRefresh?(FlareDistortionWaveCapture.snapshot(of: viewIfLoaded))
+    }
+
     @objc private func handleRefresh() {
+        onUserRefresh?(FlareDistortionWaveCapture.snapshot(of: viewIfLoaded))
         isUserRefreshing = true
         collectionView.beginRefreshing(revealingIndicator: false)
         Task { @MainActor in
