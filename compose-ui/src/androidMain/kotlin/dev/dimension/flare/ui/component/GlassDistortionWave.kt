@@ -133,7 +133,7 @@ public fun GlassDistortionWaveBox(
 
     val lensActive = live && front != null && (front.energy > 0.0005 || front.gravity > 0.01)
     val contentModifier =
-        if (Build.VERSION.SDK_INT >= 33 && lensActive && front != null && agslHolder != null) {
+        if (Build.VERSION.SDK_INT >= 33 && lensActive && agslHolder != null) {
             Modifier.applyDistortionWaveLens(
                 holder = agslHolder,
                 front = front,
