@@ -87,11 +87,11 @@ struct TimelineScreen: View {
                       isHomeTimeline, isAtTop, !isTabRefreshInFlight,
                       !presenter.state.isRefreshing else { return }
                 isTabRefreshInFlight = true
-                refreshWaveTrigger += 1
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 Task {
                     defer { isTabRefreshInFlight = false }
                     try? await presenter.state.refreshSuspend()
+                    refreshWaveTrigger += 1
                 }
             }
             .task(id: "\(isHomeTimeline)-\(appSettings.homeTimelineAutoRefreshInterval.minutes)-\(scenePhase)") {
@@ -105,8 +105,8 @@ struct TimelineScreen: View {
         while true {
             try await Task.sleep(for: .seconds(minutes * 60))
             if !presenter.state.isRefreshing {
-                refreshWaveTrigger += 1
                 try? await presenter.state.refreshSuspend()
+                refreshWaveTrigger += 1
             }
         }
     }

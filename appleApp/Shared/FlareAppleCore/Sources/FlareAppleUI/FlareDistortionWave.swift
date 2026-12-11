@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Metal
+import Observation
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -17,6 +18,7 @@ import FlareAppleCore
 
 nonisolated public enum FlareDistortionWaveType: String, CaseIterable, Equatable, Sendable {
     case vertical
+    case verticalDown
     case horizontal
     case center
 }
@@ -280,53 +282,54 @@ nonisolated public struct FlareDistortionWavePalette: Equatable, Sendable {
 
 nonisolated public struct FlareDistortionWaveStyle: Equatable, Sendable {
     public var type: FlareDistortionWaveType = .vertical
-    public var anticipation: Double = 0.5
+    public var anticipation: Double = 0.45
     public var travel: Double = 2.28
     public var launchGap: Double = 0.0
-    public var linger: Double = -0.35
-    public var rimFade: Double = 3.03
+    public var linger: Double = 0.22
+    public var rimFade: Double = 2.55
     public var rimEasing = FlareDistortionWaveEasing(0.42, 0, 0.58, 1)
     public var returnSpeed: Double = 1.45
     public var easing = FlareDistortionWaveEasing(0.22, 1, 0.36, 1)
 
     public var pull: Double = 24.0
     public var inhale: Double = 56.0
-    public var gatherGlow: Double = 0.33
+    public var gatherGlow: Double = 0.38
     public var gatherDots: Double = 1.0
 
-    public var amplitude: Double = 34.0
+    public var amplitude: Double = 36.0
     public var lensWidth: Double = 150.0
-    public var aberration: Double = 0.78
-    public var swell: Double = 22.0
+    public var aberration: Double = 0.82
+    public var swell: Double = 24.0
 
     public var blur: Double = 18.0
     public var blurAhead: Double = 90.0
     public var blurBehind: Double = 240.0
 
     public var lead: Double = 130.0
-    public var tail: Double = 300.0
-    public var strength: Double = 0.92
+    public var tail: Double = 305.0
+    public var strength: Double = 0.94
 
-    public var rimWidth: Double = 14.0
-    public var rimUnevenness: Double = 1.0
-    public var rimStrength: Double = 0.82
-    public var rimSoftness: Double = 343.0
+    public var rimWidth: Double = 16.0
+    public var rimUnevenness: Double = 1.15
+    public var rimStrength: Double = 0.90
+    public var rimSoftness: Double = 330.0
     public var cornerRadius: Double = 55.0
-    public var rimPulse: Double = 0.6
+    public var rimPulse: Double = 0.65
     public var hairlineWidth: Double = 1.5
-    public var hairlineOpacity: Double = 0.9
+    public var hairlineOpacity: Double = 0.92
     public var hairlineWhite: Double = 0.95
-    public var hairlineLinger: Double = 0.47
-    public var hairlineFade: Double = 3.0
+    public var hairlineLinger: Double = 0.48
+    public var hairlineFade: Double = 2.50
 
     public var orientation: Double = 0.5
+    public var defaultLean: Double = -0.14
 
-    public var particleCount: Int = 64
-    public var particleSize: Double = 1.8
+    public var particleCount: Int = 68
+    public var particleSize: Double = 2.25
     public var particleReach: Double = 150.0
     public var particleFlight: Double = 30.0
     public var particleGap: Double = 24.0
-    public var particleLife: Double = 2.19
+    public var particleLife: Double = 2.25
     public var particleSpread: Double = 1.0
 
     public var palette: FlareDistortionWavePalette = .colorful
@@ -342,9 +345,16 @@ nonisolated public struct FlareDistortionWaveStyle: Equatable, Sendable {
 
     public init(type: FlareDistortionWaveType = .vertical) {
         self.type = type
+        if type == .verticalDown {
+            anticipation = 0.24
+            inhale = 48.0
+            defaultLean = 0.14
+            return
+        }
         guard type == .center else { return }
         anticipation = 0.25
         travel = 3.43
+        linger = -0.35
         rimFade = 2.51
         hairlineLinger = 0.96
         strength = 0.6
@@ -352,7 +362,9 @@ nonisolated public struct FlareDistortionWaveStyle: Equatable, Sendable {
         aberration = 0
         gatherGlow = 0
         gatherDots = 0
+        defaultLean = 0
         particleCount = 89
+        particleSize = 1.8
         particleLife = 3.93
         particleSpread = 0.64
         palette = .green
@@ -374,6 +386,7 @@ nonisolated public struct FlareDistortionWaveStyle: Equatable, Sendable {
     }
 
     public static let vertical = FlareDistortionWaveStyle(type: .vertical)
+    public static let verticalDown = FlareDistortionWaveStyle(type: .verticalDown)
     public static let horizontal = FlareDistortionWaveStyle(type: .horizontal)
     public static let center = FlareDistortionWaveStyle(type: .center)
 
@@ -409,9 +422,18 @@ nonisolated public func flareDefaultDistortionWaveSource(
     case .horizontal:
         let len = max(min(h * 0.5, 240), 40)
         return CGRect(x: -20, y: (h - len) * 0.5, width: 40, height: len)
+    case .verticalDown:
+        let diameter: CGFloat = 44
+        let centerY = min(114, max(h * 0.16, diameter * 0.5))
+        return CGRect(
+            x: w * 0.5 - diameter * 0.5,
+            y: max(centerY - diameter * 0.5, 0),
+            width: diameter,
+            height: diameter
+        )
     case .vertical:
-        let len = min(max(w - 48, 58), 345)
-        return CGRect(x: (w - len) * 0.5, y: max(h - 82, 0), width: len, height: 58)
+        let len = min(max(w - 44, 58), 360)
+        return CGRect(x: (w - len) * 0.5, y: max(h - 80, 0), width: len, height: 54)
     }
 }
 
@@ -438,16 +460,21 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
     public var hasCleared: Bool
     public var ring: Bool
     public var sideways: Bool
+    public var downward: Bool
     public var hold: Double
 
     public static let coverZone = 60.0
-    private static let arcSquash = 1.4
+    private static let baseArcSquash = 1.4
+    private static let showcaseCardAspect = 1.33
+    private static let downwardCardAspect = 1.42
+    private static let maxAspectSquash = 1.68
+    private static let maxDownwardAspectSquash = 1.52
     private static let release = 0.22
     private static let gatheredGlow = 0.5
     private static let overshoot = 100.0
     private static let maxTilt = 0.45
-    private static let settleStart = 0.2
-    private static let settleEnd = 0.55
+    private static let settleStart = 0.22
+    private static let settleEnd = 0.58
 
     public init(
         progress: Double,
@@ -465,30 +492,46 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
 
         let ring = style.type == .center
         let sideways = style.type == .horizontal
-        let fullSquash = ring ? 1.0 : Self.arcSquash
+        let downward = style.type == .verticalDown
+        let w = max(Double(size.width), 1.0)
+        let h = max(Double(size.height), 1.0)
+        let aspectRatio = sideways ? (w / h) : (h / w)
+        let aspectSquash: Double = if downward {
+            min(max(aspectRatio / Self.downwardCardAspect, 1.0), Self.maxDownwardAspectSquash)
+        } else {
+            min(max(aspectRatio / Self.showcaseCardAspect, 1.0), Self.maxAspectSquash)
+        }
+        let fullSquash = ring ? 1.0 : Self.baseArcSquash * aspectSquash
         let startRadius = Double(min(source.width, source.height)) * 0.5
         let length = Double(sideways ? source.height : source.width)
         let startSpine = ring ? 0.0 : max(0, length * 0.5 - startRadius)
-        let turned = sideways ? Double.pi * 0.5 : 0.0
+        let turned: Double = sideways ? Double.pi * 0.5 : (downward ? Double.pi : 0.0)
         let spineAxis = CGVector(dx: cos(turned), dy: sin(turned))
 
-        let lean: Double = ring ? 0 : (focus.map { touch in
-            let off = sideways ? Double(touch.y - source.midY) : Double(touch.x - source.midX)
-            return min(max(off / max(length * 0.5, 1), -1), 1)
-        } ?? 0)
-        let fullShift = lean * length * 0.5 * style.orientation
+        let lean: Double
+        if ring {
+            lean = 0
+        } else if let touch = focus {
+            let rawOff = sideways ? Double(touch.y - source.midY) : Double(touch.x - source.midX)
+            let off = downward ? -rawOff : rawOff
+            lean = min(max(off / max(length * 0.5, 1), -1), 1)
+        } else {
+            lean = style.defaultLean
+        }
+        let pinOrigin = downward || length <= 64.0
+        let fullShift = pinOrigin ? 0.0 : lean * length * 0.5 * style.orientation
         let fullLean = lean * style.orientation * Self.maxTilt
         let fullTilt = turned + fullLean
-        let opening = Self.smooth(0, 0.45, moved)
+        let opening = Self.smooth(0, 0.24, moved)
 
         let cs = cos(fullTilt)
         let sn = sin(fullTilt)
         var reach = 0.0
         let corners = [
             CGPoint.zero,
-            CGPoint(x: size.width, y: 0),
-            CGPoint(x: 0, y: size.height),
-            CGPoint(x: size.width, y: size.height),
+            CGPoint(x: w, y: 0),
+            CGPoint(x: 0, y: h),
+            CGPoint(x: w, y: h),
         ]
         for corner in corners {
             let dx = Double(corner.x - source.midX) - fullShift * Double(spineAxis.dx)
@@ -511,11 +554,12 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
             ? launchRadius + style.inhale * (1.0 - gathered)
             : launchRadius + (crossed + Self.overshoot - launchRadius) * moved
         self.moved = moved
-        self.squash = 1.0 + (fullSquash - 1.0) * Self.smooth(0, 0.5, moved)
+        let squashEnd = downward ? 0.30 : 0.28
+        self.squash = 1.0 + (fullSquash - 1.0) * Self.smooth(0, squashEnd, moved)
         self.time = t
         self.energy = Self.smooth(0, 0.05, x) * settling
-        self.swell = style.swell * Self.smooth(0, 0.3, moved)
-        self.size = size
+        self.swell = style.swell * Self.smooth(0, 0.24, moved)
+        self.size = CGSize(width: w, height: h)
         self.gravity = style.pull * gathered * (1.0 - Self.smooth(0, Self.release, sinceLaunch))
         let gatheredPeak = min(Self.gatheredGlow * max(style.gatherGlow, 0), 1)
         self.glow = sinceLaunch < 0
@@ -528,7 +572,7 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
             style.rimEasing.evaluate((sinceLaunch - style.linger) / max(style.rimFade, 0.01))
         self.hairClearRadius = clearStart + (clearEnd - clearStart) *
             style.rimEasing.evaluate((sinceLaunch - style.linger - style.hairlineLinger) / max(style.hairlineFade, 0.01))
-        self.rim = style.rimStrength * Self.smooth(0, 0.1, x) * (1.0 - Self.smooth(0.9, 1.0, t / max(total, 0.001)))
+        self.rim = style.rimStrength * Self.smooth(0, 0.09, x) * (1.0 - Self.smooth(0.91, 1.0, t / max(total, 0.001)))
 
         let falling = min(t / max(style.anticipation, 0.001), 1)
         self.fallen = falling * falling
@@ -538,6 +582,7 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
         self.hasCleared = radius > crossed
         self.ring = ring
         self.sideways = sideways
+        self.downward = downward
         self.hold = ring ? startRadius : 0
     }
 
@@ -638,7 +683,7 @@ nonisolated public struct FlareDistortionWaveParticle: Sendable {
         life = style.particleLife * (0.4 + 0.6 * scatter(0.6457513111))
         let small = scatter(0.5497004779)
         size = style.particleSize * (0.55 + 0.45 * small * small)
-        brightness = 0.3 + 0.7 * scatter(0.6055512755)
+        brightness = 0.34 + 0.66 * scatter(0.6055512755)
         hop = 0.16 + 0.14 * scatter(0.1231056256)
         hopOffset = scatter(0.4721359550)
         reach = style.particleReach
@@ -653,6 +698,9 @@ nonisolated public struct FlareDistortionWaveParticle: Sendable {
         if front.ring {
             return front.launched ? ringOutflow(front, source: source) : ringInflow(front, source: source)
         }
+        if front.downward {
+            return front.launched ? outflow(front, source: source) : ringInflow(front, source: source)
+        }
         return front.launched ? outflow(front, source: source) : inflow(front, source: source)
     }
 
@@ -661,7 +709,8 @@ nonisolated public struct FlareDistortionWaveParticle: Sendable {
         let glint = brightness * (0.7 + 0.3 * twinkle)
         if !front.launched {
             let along = hopAt(front.time).along
-            let hopping = FlareDistortionWaveFront.smooth(0, 0.25, along) * (1.0 - FlareDistortionWaveFront.smooth(0.55, 1.0, along))
+            let hopping = FlareDistortionWaveFront.smooth(0, 0.25, along)
+                * (1.0 - FlareDistortionWaveFront.smooth(0.55, 1.0, along))
             let ending = 1.0 - FlareDistortionWaveFront.smooth(anticipation * 0.75, anticipation, front.time)
             return min(max(front.sparkle * hopping * ending * glint * gatherDots, 0), 1)
         }
@@ -690,7 +739,12 @@ nonisolated public struct FlareDistortionWaveParticle: Sendable {
         let away = nearest + max(reach - nearest, 0) * Self.hash(index, count, 2)
         let start = onSource(source, sideways: front.sideways, along: x, out: face + away)
         let corner = Double(min(source.width, source.height)) * 0.5
-        let target = onSource(source, sideways: front.sideways, along: min(max(x, -half + corner), half - corner), out: face)
+        let target = onSource(
+            source,
+            sideways: front.sideways,
+            along: min(max(x, -half + corner), half - corner),
+            out: face
+        )
         let dx = Double(target.x - start.x)
         let dy = Double(target.y - start.y)
         let length = max(hypot(dx, dy), 1)
@@ -702,8 +756,13 @@ nonisolated public struct FlareDistortionWaveParticle: Sendable {
         let start = Double(min(source.width, source.height)) * 0.5
         let widening = 1.0 + Self.fan * front.moved * pace * spread
         let swaying = sway * sin(swayRate * front.flying + phase) * min(front.flying / 0.25, 1)
-        let x = column * Double(front.sideways ? source.height : source.width) * 0.5 * widening + swaying
-        let height = (start + (front.radius - start) * pace * spread) * (1.0 - Self.bow * column * column)
+        let sourceHalf = Double(front.sideways ? source.height : source.width) * 0.5
+        let screenHalf = max(Double(front.sideways ? front.size.height : front.size.width) * 0.46, sourceHalf)
+        let radialExpand = min(max((front.radius - start) / max(screenHalf, 1.0), 0.0), 1.0)
+        let baseHalf = sourceHalf + (screenHalf - sourceHalf) * radialExpand
+        let x = column * baseHalf * widening + swaying
+        let bow = Self.bow + 0.12 * min(max((front.squash - 1.4) / 0.9, 0.0), 1.0)
+        let height = (start + (front.radius - start) * pace * spread) * (1.0 - bow * column * column)
             + drift * front.flying * spread
         let cs = cos(front.tilt)
         let sn = sin(front.tilt)
@@ -736,6 +795,8 @@ nonisolated public struct FlareDistortionWaveParticle: Sendable {
 
 @MainActor
 enum FlareDistortionWaveShaders {
+    static let nearBlur: Double = 7.0
+
     static let library: ShaderLibrary? = {
         guard let device = MTLCreateSystemDefaultDevice() else { return nil }
         var bundles: [Bundle] = []
@@ -760,254 +821,15 @@ enum FlareDistortionWaveShaders {
         }
         return nil
     }()
-}
-
-struct FlareDistortionWaveParticlesView: View {
-    let front: FlareDistortionWaveFront
-    let source: CGRect
-    let style: FlareDistortionWaveStyle
-    let light: Bool
-    let on: Bool
-
-    private static let ink = Color(.sRGB, white: 0.05, opacity: 1)
-
-    var body: some View {
-        Canvas { context, _ in
-            guard on else { return }
-            let color = light ? Self.ink : .white
-            for index in 0..<style.particleCount {
-                let particle = FlareDistortionWaveParticle(index: index, style: style)
-                let opacity = particle.opacity(on: front)
-                guard opacity > 0.002 else { continue }
-                let center = particle.point(on: front, source: source)
-                let radius = particle.size * 0.5
-                context.opacity = opacity
-                context.fill(
-                    Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                    with: .color(color)
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-#if os(iOS)
-public typealias FlareDistortionWaveSnapshot = UIImage
-#else
-public typealias FlareDistortionWaveSnapshot = Never
-#endif
-
-/// Live-view overlay distortion wave that sweeps over an active timeline or screen
-/// (including UIKit-backed `UITimelinePagingView` via an optional live snapshot for
-/// the refractive swell & progressive blur, plus Metal OKLab colour band, continuous
-/// corner rim lumps, glass hairline and 64 particles).
-public struct FlareLibrariesDistortionWaveOverlay: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
-
-    private let trigger: Int
-    private let snapshot: FlareDistortionWaveSnapshot?
-    private let style: FlareDistortionWaveStyle
-    private let source: CGRect?
-    private let focus: CGPoint?
-    private let appearance: FlareDistortionWaveAppearance
-    private let isEnabled: Bool
-
-    @State private var progress: Double = 0
-    @State private var runID: Int = 0
-    @State private var isRunning = false
-    @State private var heldLight = false
-
-    public init(
-        trigger: Int,
-        snapshot: FlareDistortionWaveSnapshot? = nil,
-        style: FlareDistortionWaveStyle = .vertical,
-        source: CGRect? = nil,
-        focus: CGPoint? = nil,
-        appearance: FlareDistortionWaveAppearance = .automatic,
-        isEnabled: Bool = true
-    ) {
-        self.trigger = trigger
-        self.snapshot = snapshot
-        self.style = style
-        self.source = source
-        self.focus = focus
-        self.appearance = appearance
-        self.isEnabled = isEnabled
-    }
-
-    public var body: some View {
-        FlareDistortionWaveOverlayStage(
-            progress: progress,
-            snapshot: snapshot,
-            style: style,
-            source: source,
-            focus: focus,
-            light: isRunning ? heldLight : appearance.isLight(in: colorScheme),
-            active: isRunning && !reduceMotion && isEnabled
-        )
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .onChange(of: trigger) { _, _ in
-            startWave()
-        }
-    }
-
-    private func startWave() {
-        guard isEnabled, !reduceMotion else {
-            isRunning = false
-            progress = 0
-            return
-        }
-        heldLight = appearance.isLight(in: colorScheme)
-        runID += 1
-        let currentRun = runID
-        isRunning = true
-        progress = 0
-        withAnimation(.linear(duration: style.duration), completionCriteria: .logicallyComplete) {
-            progress = 1
-        } completion: {
-            if runID == currentRun {
-                isRunning = false
-                progress = 0
-            }
-        }
-    }
-}
-
-private struct FlareDistortionWaveOverlayStage: View, Animatable {
-    var progress: Double
-    let snapshot: FlareDistortionWaveSnapshot?
-    let style: FlareDistortionWaveStyle
-    let source: CGRect?
-    let focus: CGPoint?
-    let light: Bool
-    let active: Bool
-
-    nonisolated var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    private static let nearBlur: Double = 7.0
-
-    var body: some View {
-        let shownStyle = light ? style.light() : style
-        GeometryReader { geo in
-            let live = active && progress > 0 && progress < 1 && geo.size.width > 1 && geo.size.height > 1
-            if live {
-                let resolvedSource = source ?? flareDefaultDistortionWaveSource(type: shownStyle.type, in: geo.size)
-                let front = FlareDistortionWaveFront(
-                    progress: progress,
-                    source: resolvedSource,
-                    size: geo.size,
-                    style: shownStyle,
-                    focus: focus
-                )
-                let field = front.packed
-                let lumps = FlareDistortionWaveRim.lumps(
-                    time: front.time,
-                    size: geo.size,
-                    cornerRadius: shownStyle.cornerRadius,
-                    pulse: shownStyle.rimPulse
-                )
-                let lensActing = front.energy > 0.0005 || front.gravity > 0.01
-                ZStack {
-                    #if os(iOS)
-                    if let snapshot, lensActing, let library = FlareDistortionWaveShaders.library {
-                        snapshotLensLayer(
-                            snapshot: snapshot,
-                            size: geo.size,
-                            library: library,
-                            field: field,
-                            style: shownStyle,
-                            blurred: front.energy > 0.0005
-                        )
-                    }
-                    #endif
-                    bandLayer(library: FlareDistortionWaveShaders.library, front: front, field: field, lumps: lumps, style: shownStyle)
-                    FlareDistortionWaveParticlesView(
-                        front: front,
-                        source: resolvedSource,
-                        style: shownStyle,
-                        light: light,
-                        on: true
-                    )
-                }
-            }
-        }
-    }
-
-    #if os(iOS)
-    @ViewBuilder
-    private func snapshotLensLayer(
-        snapshot: UIImage,
-        size: CGSize,
-        library: ShaderLibrary,
-        field: [Float],
-        style: FlareDistortionWaveStyle,
-        blurred: Bool
-    ) -> some View {
-        let base = Image(uiImage: snapshot)
-            .resizable()
-            .frame(width: size.width, height: size.height)
-        ZStack {
-            base
-            if blurred {
-                base
-                    .compositingGroup()
-                    .blur(radius: Self.nearBlur)
-                    .colorEffect(
-                        library.flareDistortionWaveBlurMask(
-                            .floatArray(field),
-                            .float(style.blur),
-                            .float(style.blurAhead),
-                            .float(style.blurBehind),
-                            .float(0),
-                            .float(Self.nearBlur)
-                        )
-                    )
-                base
-                    .compositingGroup()
-                    .blur(radius: style.blur)
-                    .colorEffect(
-                        library.flareDistortionWaveBlurMask(
-                            .floatArray(field),
-                            .float(style.blur),
-                            .float(style.blurAhead),
-                            .float(style.blurBehind),
-                            .float(Self.nearBlur),
-                            .float(style.blur)
-                        )
-                    )
-            }
-        }
-        .compositingGroup()
-        .layerEffect(
-            library.flareDistortionWaveLens(
-                .floatArray(field),
-                .float(style.amplitude),
-                .float(style.lensWidth),
-                .float(style.aberration),
-                .float(0),
-                .float(style.blur),
-                .float(style.blurAhead),
-                .float(style.blurBehind)
-            ),
-            maxSampleOffset: CGSize(width: 64, height: 64)
-        )
-    }
-    #endif
 
     @ViewBuilder
-    private func bandLayer(
+    static func bandLayer(
         library: ShaderLibrary?,
         front: FlareDistortionWaveFront,
         field: [Float],
         lumps: [Float],
-        style: FlareDistortionWaveStyle
+        style: FlareDistortionWaveStyle,
+        light: Bool
     ) -> some View {
         if let library {
             Rectangle()
@@ -1040,7 +862,8 @@ private struct FlareDistortionWaveOverlayStage: View, Animatable {
                     let alpha = min(max(front.glow * style.strength, 0), 1)
                     let gradient = Gradient(colors: [
                         .clear,
-                        colors[1 % colors.count].opacity(alpha * 0.65),
+                        colors[1 % colors.count].opacity(alpha * 0.68),
+                        Color.white.opacity(alpha * 0.72),
                         colors[3 % colors.count].opacity(alpha),
                         .clear,
                     ])
@@ -1055,11 +878,15 @@ private struct FlareDistortionWaveOverlayStage: View, Animatable {
                     )
                 }
                 if front.rim > 0.01 {
-                    let rect = CGRect(origin: .zero, size: size).insetBy(dx: style.rimWidth * 0.5, dy: style.rimWidth * 0.5)
+                    let rect = CGRect(origin: .zero, size: size)
+                        .insetBy(dx: style.rimWidth * 0.5, dy: style.rimWidth * 0.5)
                     let path = Path(roundedRect: rect, cornerRadius: style.cornerRadius, style: .continuous)
                     context.stroke(
                         path,
-                        with: .conicGradient(Gradient(colors: colors + [colors[0]]), center: CGPoint(x: size.width * 0.5, y: size.height * 0.5)),
+                        with: .conicGradient(
+                            Gradient(colors: colors + [colors[0]]),
+                            center: CGPoint(x: size.width * 0.5, y: size.height * 0.5)
+                        ),
                         lineWidth: style.rimWidth
                     )
                 }
@@ -1068,14 +895,578 @@ private struct FlareDistortionWaveOverlayStage: View, Animatable {
     }
 }
 
+@MainActor
+struct FlareDistortionWaveParticlesView: View {
+    let front: FlareDistortionWaveFront
+    let source: CGRect
+    let particles: [FlareDistortionWaveParticle]
+    let light: Bool
+
+    private static let darkCore = Color.white
+    private static let darkHalo = Color(.sRGB, red: 1.0, green: 0.96, blue: 1.0, opacity: 0.26)
+    private static let lightCore = Color(.sRGB, white: 0.05, opacity: 1)
+    private static let lightHalo = Color(.sRGB, white: 0.05, opacity: 0.22)
+
+    var body: some View {
+        Canvas { context, size in
+            let core = light ? Self.lightCore : Self.darkCore
+            let halo = light ? Self.lightHalo : Self.darkHalo
+            for particle in particles {
+                let opacity = particle.opacity(on: front)
+                guard opacity > 0.002 else { continue }
+                let center = particle.point(on: front, source: source)
+                guard center.x > -10, center.x < size.width + 10,
+                      center.y > -10, center.y < size.height + 10 else { continue }
+                let radius = max(particle.size * 0.5, 0.9)
+                let haloRadius = radius * 1.85
+                context.opacity = opacity
+                context.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: center.x - haloRadius,
+                            y: center.y - haloRadius,
+                            width: haloRadius * 2,
+                            height: haloRadius * 2
+                        )
+                    ),
+                    with: .color(halo)
+                )
+                context.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: center.x - radius,
+                            y: center.y - radius,
+                            width: radius * 2,
+                            height: radius * 2
+                        )
+                    ),
+                    with: .color(core)
+                )
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+#if os(iOS)
+public typealias FlareDistortionWaveSnapshot = UIImage
+#else
+public typealias FlareDistortionWaveSnapshot = Never
+#endif
+
+/// Global coordinator hosting the unobstructed full-window refresh distortion wave
+/// above navigation and tab bars so all four screen edges display the full rim lumps & hairline.
+@MainActor
+@Observable
+public final class FlareDistortionWaveCoordinator {
+    public static let shared = FlareDistortionWaveCoordinator()
+
+    public private(set) var trigger: Int = 0
+    public private(set) var snapshot: FlareDistortionWaveSnapshot?
+    public private(set) var sourceRectInWindow: CGRect?
+    public private(set) var cornerRadiusOverride: Double?
+    public fileprivate(set) var isAnimating: Bool = false
+
+    private init() {}
+
+    #if os(iOS)
+    public func triggerRefreshWave(
+        from view: UIView? = nil,
+        sourceRectInWindow: CGRect? = nil,
+        preCapturedSnapshot: UIImage? = nil
+    ) {
+        let window = view?.window ?? FlareDistortionWaveCapture.activeKeyWindow()
+        self.sourceRectInWindow = sourceRectInWindow
+        if !isAnimating {
+            if let window {
+                snapshot = FlareDistortionWaveCapture.snapshot(of: window)
+                cornerRadiusOverride = FlareDistortionWaveCapture.displayCornerRadius(for: window)
+            } else {
+                snapshot = preCapturedSnapshot ?? FlareDistortionWaveCapture.snapshot(of: view)
+                cornerRadiusOverride = nil
+            }
+        } else if snapshot == nil {
+            snapshot = preCapturedSnapshot ?? FlareDistortionWaveCapture.snapshot(of: view)
+        }
+        trigger &+= 1
+    }
+    #else
+    public func triggerRefreshWave(sourceRectInWindow: CGRect? = nil) {
+        self.sourceRectInWindow = sourceRectInWindow
+        trigger &+= 1
+    }
+    #endif
+
+    fileprivate func updateRunning(_ running: Bool) {
+        isAnimating = running
+        if !running {
+            snapshot = nil
+        }
+    }
+}
+
+@MainActor
+public struct FlareRootDistortionWaveHost: View {
+    private let coordinator = FlareDistortionWaveCoordinator.shared
+
+    public init() {}
+
+    public var body: some View {
+        var resolvedStyle = FlareDistortionWaveStyle.verticalDown
+        if let radius = coordinator.cornerRadiusOverride, radius >= 0 {
+            resolvedStyle.cornerRadius = radius
+        }
+        return FlareLibrariesDistortionWaveOverlay(
+            trigger: coordinator.trigger,
+            snapshot: coordinator.snapshot,
+            style: resolvedStyle,
+            source: coordinator.sourceRectInWindow,
+            appearance: .dark,
+            onRunningChanged: { running in
+                coordinator.updateRunning(running)
+            }
+        )
+        .ignoresSafeArea()
+    }
+}
+
+/// Snapshot-backed overlay distortion wave driven by a wall-clock `TimelineView(.animation)`
+/// loop (immune to SwiftUI `Animatable` endpoint culling).
+@MainActor
+public struct FlareLibrariesDistortionWaveOverlay: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    private let trigger: Int
+    private let snapshot: FlareDistortionWaveSnapshot?
+    private let style: FlareDistortionWaveStyle
+    private let source: CGRect?
+    private let focus: CGPoint?
+    private let appearance: FlareDistortionWaveAppearance
+    private let isEnabled: Bool
+    private let onRunningChanged: ((Bool) -> Void)?
+
+    @State private var startDate: Date?
+    @State private var isRunning = false
+    @State private var heldLight = false
+
+    public init(
+        trigger: Int,
+        snapshot: FlareDistortionWaveSnapshot? = nil,
+        style: FlareDistortionWaveStyle = .verticalDown,
+        source: CGRect? = nil,
+        focus: CGPoint? = nil,
+        appearance: FlareDistortionWaveAppearance = .dark,
+        isEnabled: Bool = true,
+        onRunningChanged: ((Bool) -> Void)? = nil
+    ) {
+        self.trigger = trigger
+        self.snapshot = snapshot
+        self.style = style
+        self.source = source
+        self.focus = focus
+        self.appearance = appearance
+        self.isEnabled = isEnabled
+        self.onRunningChanged = onRunningChanged
+    }
+
+    public var body: some View {
+        let light = isRunning ? heldLight : appearance.isLight(in: colorScheme)
+        let shownStyle = light ? style.light() : style
+        let particles = (0..<shownStyle.particleCount).map {
+            FlareDistortionWaveParticle(index: $0, style: shownStyle)
+        }
+        let active = isRunning && !reduceMotion && isEnabled
+
+        SwiftUI.TimelineView(.animation(paused: !active)) { timeline in
+            let progress = currentProgress(at: timeline.date, duration: shownStyle.duration)
+            GeometryReader { geo in
+                if active, progress > 0, progress < 1, geo.size.width > 1, geo.size.height > 1 {
+                    let resolvedSource = source ?? flareDefaultDistortionWaveSource(type: shownStyle.type, in: geo.size)
+                    let front = FlareDistortionWaveFront(
+                        progress: progress,
+                        source: resolvedSource,
+                        size: geo.size,
+                        style: shownStyle,
+                        focus: focus
+                    )
+                    let field = front.packed
+                    let lumps = FlareDistortionWaveRim.lumps(
+                        time: front.time,
+                        size: geo.size,
+                        cornerRadius: shownStyle.cornerRadius,
+                        pulse: shownStyle.rimPulse
+                    )
+                    let lensActing = front.energy > 0.0005 || front.gravity > 0.01
+                    ZStack {
+                        #if os(iOS)
+                        if let snapshot, lensActing, let library = FlareDistortionWaveShaders.library {
+                            snapshotLensLayer(
+                                snapshot: snapshot,
+                                size: geo.size,
+                                library: library,
+                                field: field,
+                                style: shownStyle,
+                                blurred: front.energy > 0.0005
+                            )
+                        }
+                        #endif
+                        FlareDistortionWaveShaders.bandLayer(
+                            library: FlareDistortionWaveShaders.library,
+                            front: front,
+                            field: field,
+                            lumps: lumps,
+                            style: shownStyle,
+                            light: light
+                        )
+                        FlareDistortionWaveParticlesView(
+                            front: front,
+                            source: resolvedSource,
+                            particles: particles,
+                            light: light
+                        )
+                    }
+                }
+            }
+            .onChange(of: timeline.date) { _, now in
+                if isRunning, currentProgress(at: now, duration: shownStyle.duration) >= 1.0 {
+                    stopWave()
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: trigger) { _, _ in
+            startWave()
+        }
+    }
+
+    private func currentProgress(at date: Date, duration: Double) -> Double {
+        guard isRunning, let startDate else { return 0 }
+        let elapsed = max(date.timeIntervalSince(startDate), 0.001)
+        return elapsed / max(duration, 0.001)
+    }
+
+    private func startWave() {
+        guard isEnabled, !reduceMotion else {
+            stopWave()
+            return
+        }
+        heldLight = appearance.isLight(in: colorScheme)
+        startDate = Date()
+        isRunning = true
+        onRunningChanged?(true)
+    }
+
+    private func stopWave() {
+        guard isRunning || startDate != nil else { return }
+        isRunning = false
+        startDate = nil
+        onRunningChanged?(false)
+    }
+
+    #if os(iOS)
+    @ViewBuilder
+    private func snapshotLensLayer(
+        snapshot: UIImage,
+        size: CGSize,
+        library: ShaderLibrary,
+        field: [Float],
+        style: FlareDistortionWaveStyle,
+        blurred: Bool
+    ) -> some View {
+        let base = Image(uiImage: snapshot)
+            .resizable()
+            .frame(width: size.width, height: size.height)
+        ZStack {
+            base
+            if blurred {
+                base
+                    .compositingGroup()
+                    .blur(radius: FlareDistortionWaveShaders.nearBlur)
+                    .colorEffect(
+                        library.flareDistortionWaveBlurMask(
+                            .floatArray(field),
+                            .float(style.blur),
+                            .float(style.blurAhead),
+                            .float(style.blurBehind),
+                            .float(0),
+                            .float(FlareDistortionWaveShaders.nearBlur)
+                        )
+                    )
+                base
+                    .compositingGroup()
+                    .blur(radius: style.blur)
+                    .colorEffect(
+                        library.flareDistortionWaveBlurMask(
+                            .floatArray(field),
+                            .float(style.blur),
+                            .float(style.blurAhead),
+                            .float(style.blurBehind),
+                            .float(FlareDistortionWaveShaders.nearBlur),
+                            .float(style.blur)
+                        )
+                    )
+            }
+        }
+        .compositingGroup()
+        .layerEffect(
+            library.flareDistortionWaveLens(
+                .floatArray(field),
+                .float(style.amplitude),
+                .float(style.lensWidth),
+                .float(style.aberration),
+                .float(0),
+                .float(style.blur),
+                .float(style.blurAhead),
+                .float(style.blurBehind)
+            ),
+            maxSampleOffset: CGSize(width: 96, height: 96)
+        )
+    }
+    #endif
+}
+
+/// Live SwiftUI content wrapper applying the 1:1 `Libraries.dev` progressive Gaussian blur,
+/// 5-sample spectral chromatic aberration, OKLab dome band, 4-sided irregular rim lumps,
+/// glass hairline and twinkling star particles directly to `Content`.
+@MainActor
+public struct FlareLibrariesDistortionWaveView<Trigger: Equatable, Content: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    private let trigger: Trigger
+    private let style: FlareDistortionWaveStyle
+    private let source: CGRect?
+    private let focus: CGPoint?
+    private let appearance: FlareDistortionWaveAppearance
+    private let playOnAppear: Bool
+    private let reduceMotionOverride: Bool?
+    private let content: Content
+
+    @State private var startDate: Date?
+    @State private var isRunning = false
+    @State private var hasAppeared = false
+    @State private var heldLight = false
+    @State private var boundsSize: CGSize = .zero
+
+    public init(
+        trigger: Trigger,
+        style: FlareDistortionWaveStyle = .verticalDown,
+        source: CGRect? = nil,
+        focus: CGPoint? = nil,
+        appearance: FlareDistortionWaveAppearance = .dark,
+        playOnAppear: Bool = false,
+        reduceMotionOverride: Bool? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.trigger = trigger
+        self.style = style
+        self.source = source
+        self.focus = focus
+        self.appearance = appearance
+        self.playOnAppear = playOnAppear
+        self.reduceMotionOverride = reduceMotionOverride
+        self.content = content()
+    }
+
+    private var reduceMotion: Bool {
+        reduceMotionOverride ?? systemReduceMotion
+    }
+
+    public var body: some View {
+        let light = isRunning ? heldLight : appearance.isLight(in: colorScheme)
+        let shownStyle = light ? style.light() : style
+        let particles = (0..<shownStyle.particleCount).map {
+            FlareDistortionWaveParticle(index: $0, style: shownStyle)
+        }
+        let active = isRunning && !reduceMotion
+
+        SwiftUI.TimelineView(.animation(paused: !active)) { timeline in
+            let progress = currentProgress(at: timeline.date, duration: shownStyle.duration)
+            let live = active && progress > 0 && progress < 1 && boundsSize.width > 1 && boundsSize.height > 1
+            renderedContent(
+                live: live,
+                progress: progress,
+                shownStyle: shownStyle,
+                particles: particles,
+                light: light
+            )
+            .onChange(of: timeline.date) { _, now in
+                if isRunning, currentProgress(at: now, duration: shownStyle.duration) >= 1.0 {
+                    isRunning = false
+                    startDate = nil
+                }
+            }
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { boundsSize = $0 }
+        .onAppear {
+            guard !hasAppeared else { return }
+            hasAppeared = true
+            if playOnAppear {
+                startWave()
+            }
+        }
+        .onChange(of: trigger) { _, _ in
+            startWave()
+        }
+    }
+
+    private func currentProgress(at date: Date, duration: Double) -> Double {
+        guard isRunning, let startDate else { return 0 }
+        let elapsed = max(date.timeIntervalSince(startDate), 0.001)
+        return elapsed / max(duration, 0.001)
+    }
+
+    private func startWave() {
+        guard !reduceMotion else {
+            isRunning = false
+            startDate = nil
+            return
+        }
+        heldLight = appearance.isLight(in: colorScheme)
+        startDate = Date()
+        isRunning = true
+    }
+
+    @ViewBuilder
+    private func renderedContent(
+        live: Bool,
+        progress: Double,
+        shownStyle: FlareDistortionWaveStyle,
+        particles: [FlareDistortionWaveParticle],
+        light: Bool
+    ) -> some View {
+        if !live {
+            content
+        } else {
+            let resolvedSource = source ?? flareDefaultDistortionWaveSource(type: shownStyle.type, in: boundsSize)
+            let front = FlareDistortionWaveFront(
+                progress: progress,
+                source: resolvedSource,
+                size: boundsSize,
+                style: shownStyle,
+                focus: focus
+            )
+            let field = front.packed
+            let clampedCorner = min(shownStyle.cornerRadius, Double(min(boundsSize.width, boundsSize.height)) * 0.45)
+            let localStyle = Self.withCornerRadius(shownStyle, cornerRadius: clampedCorner)
+            let lumps = FlareDistortionWaveRim.lumps(
+                time: front.time,
+                size: boundsSize,
+                cornerRadius: clampedCorner,
+                pulse: shownStyle.rimPulse
+            )
+            let lensActing = front.energy > 0.0005 || front.gravity > 0.01
+
+            lensedContent(
+                library: FlareDistortionWaveShaders.library,
+                field: field,
+                style: localStyle,
+                lensActing: lensActing,
+                blurred: front.energy > 0.0005
+            )
+            .overlay {
+                ZStack {
+                    FlareDistortionWaveShaders.bandLayer(
+                        library: FlareDistortionWaveShaders.library,
+                        front: front,
+                        field: field,
+                        lumps: lumps,
+                        style: localStyle,
+                        light: light
+                    )
+                    FlareDistortionWaveParticlesView(
+                        front: front,
+                        source: resolvedSource,
+                        particles: particles,
+                        light: light
+                    )
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private static func withCornerRadius(
+        _ style: FlareDistortionWaveStyle,
+        cornerRadius: Double
+    ) -> FlareDistortionWaveStyle {
+        var copy = style
+        copy.cornerRadius = cornerRadius
+        return copy
+    }
+
+    @ViewBuilder
+    private func lensedContent(
+        library: ShaderLibrary?,
+        field: [Float],
+        style: FlareDistortionWaveStyle,
+        lensActing: Bool,
+        blurred: Bool
+    ) -> some View {
+        if let library, lensActing {
+            ZStack {
+                content
+                if blurred {
+                    content
+                        .compositingGroup()
+                        .blur(radius: FlareDistortionWaveShaders.nearBlur)
+                        .colorEffect(
+                            library.flareDistortionWaveBlurMask(
+                                .floatArray(field),
+                                .float(style.blur),
+                                .float(style.blurAhead),
+                                .float(style.blurBehind),
+                                .float(0),
+                                .float(FlareDistortionWaveShaders.nearBlur)
+                            )
+                        )
+                    content
+                        .compositingGroup()
+                        .blur(radius: style.blur)
+                        .colorEffect(
+                            library.flareDistortionWaveBlurMask(
+                                .floatArray(field),
+                                .float(style.blur),
+                                .float(style.blurAhead),
+                                .float(style.blurBehind),
+                                .float(FlareDistortionWaveShaders.nearBlur),
+                                .float(style.blur)
+                            )
+                        )
+                }
+            }
+            .compositingGroup()
+            .layerEffect(
+                library.flareDistortionWaveLens(
+                    .floatArray(field),
+                    .float(style.amplitude),
+                    .float(style.lensWidth),
+                    .float(style.aberration),
+                    .float(2.0),
+                    .float(style.blur),
+                    .float(style.blurAhead),
+                    .float(style.blurBehind)
+                ),
+                maxSampleOffset: CGSize(width: 96, height: 96)
+            )
+        } else {
+            content
+        }
+    }
+}
+
 public extension View {
     func flareLibrariesDistortionWave(
         trigger: Int,
         snapshot: FlareDistortionWaveSnapshot? = nil,
-        style: FlareDistortionWaveStyle = .vertical,
+        style: FlareDistortionWaveStyle = .verticalDown,
         source: CGRect? = nil,
         focus: CGPoint? = nil,
-        appearance: FlareDistortionWaveAppearance = .automatic,
+        appearance: FlareDistortionWaveAppearance = .dark,
         isEnabled: Bool = true
     ) -> some View {
         overlay {
@@ -1096,8 +1487,33 @@ public extension View {
 #if os(iOS)
 @MainActor
 public enum FlareDistortionWaveCapture {
+    public static func activeKeyWindow() -> UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let activeScene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+        return activeScene?.windows.first(where: \.isKeyWindow)
+            ?? activeScene?.windows.first(where: { !$0.isHidden && $0.windowLevel == .normal })
+    }
+
+    public static func displayCornerRadius(for window: UIWindow) -> Double {
+        let top = window.safeAreaInsets.top
+        let bottom = window.safeAreaInsets.bottom
+        if top >= 54 {
+            return 55.0
+        }
+        if top >= 44 {
+            return 47.33
+        }
+        if bottom > 0 {
+            return 22.0
+        }
+        return 0.0
+    }
+
     public static func snapshot(of view: UIView?) -> UIImage? {
-        guard let view, view.window != nil, view.bounds.width > 1, view.bounds.height > 1 else {
+        guard let view, view.bounds.width > 1, view.bounds.height > 1 else {
+            return nil
+        }
+        if view as? UIWindow == nil, view.window == nil {
             return nil
         }
         let format = UIGraphicsImageRendererFormat.default()

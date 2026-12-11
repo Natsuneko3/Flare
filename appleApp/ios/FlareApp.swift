@@ -33,6 +33,9 @@ struct FlareApp: App {
             .overlay {
                 FloatingVideoMiniPlayerOverlay()
             }
+            .overlay {
+                FlareRootDistortionWaveHost()
+            }
             .modifier(IOSTimelineListEnvironment())
         .ugoiraExportStatus()
             .onChange(of: scenePhase, initial: true) { _, phase in

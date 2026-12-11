@@ -97,11 +97,11 @@ struct NotificationScreen: View {
                       case .success(let timeline) = onEnum(of: presenter.state.timeline),
                       isAtTop, !isTabRefreshInFlight, !timeline.isRefreshing else { return }
                 isTabRefreshInFlight = true
-                refreshWaveTrigger += 1
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 Task {
                     defer { isTabRefreshInFlight = false }
                     try? await presenter.state.refreshSuspend()
+                    refreshWaveTrigger += 1
                 }
             }
             .detectScrolling()

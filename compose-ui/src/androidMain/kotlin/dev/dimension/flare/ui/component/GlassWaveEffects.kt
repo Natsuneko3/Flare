@@ -312,6 +312,18 @@ public fun GlassDistortionWaveOverlay(
     progressOverride: Float? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (direction == GlassWaveDirection.Vertical && progressOverride == null) {
+        GlassDistortionWaveBox(
+            trigger = trigger,
+            modifier = modifier,
+            style = GlassDistortionWaveStyle.VerticalDown,
+            appearance = GlassDistortionWaveAppearance.Dark,
+            playOnMount = playOnMount,
+            reduceMotionOverride = reduceMotionOverride,
+            content = content,
+        )
+        return
+    }
     val reducedMotion = reduceMotionOverride ?: platformReducesMotion()
     val isDark = isSystemInDarkTheme()
     var hasRendered by remember { mutableStateOf(false) }

@@ -27,7 +27,7 @@ struct UITimelineCollectionView: UIViewControllerRepresentable {
     let contentKey: AnyHashable?
     let onIsAtTopChanged: (Bool) -> Void
     let externalRefreshWaveTick: Int
-    let onUserRefresh: ((UIImage?) -> Void)?
+    let onUserRefresh: ((UIView?, CGRect?) -> Void)?
     @Environment(\.timelineAppearance) private var timelineAppearance
     @Environment(\.globalAppearance) private var globalAppearance
     @Environment(\.aiConfig) private var aiConfig
@@ -52,7 +52,7 @@ struct UITimelineCollectionView: UIViewControllerRepresentable {
         contentKey: AnyHashable? = nil,
         onIsAtTopChanged: @escaping (Bool) -> Void = { _ in },
         externalRefreshWaveTick: Int = 0,
-        onUserRefresh: ((UIImage?) -> Void)? = nil
+        onUserRefresh: ((UIView?, CGRect?) -> Void)? = nil
     ) {
         self.data = data
         self.headerState = headerState
@@ -250,8 +250,11 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
     }
 
     var refreshCallback: (() async -> Void)?
-    var onUserRefresh: ((UIImage?) -> Void)?
+    var onUserRefresh: ((UIView?, CGRect?) -> Void)?
     private var lastExternalRefreshWaveTick: Int?
+    private var hasPendingRefreshWave = false
+    private var isRefreshWaveDispatchScheduled = false
+    private var lastRefreshIndicatorCenterInWindow: CGPoint?
     var onIsAtTopChanged: ((Bool) -> Void)?
     var onContentOffsetChanged: ((CGFloat) -> Void)?
     var onScrollInteractionBegan: (() -> Void)?
@@ -548,6 +551,7 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
         restoreBookmarkIfReady()
         updateReadingBookmark()
         revealRefreshControlIfNeeded()
+        captureRefreshIndicatorCenterIfVisible()
         // Insets or a size change can finish/cancel a refresh reveal without a
         // scroll-end delegate callback. Resume its queued input on the next layout.
         if !collectionView.shouldDeferSnapshotChanges { scheduleSubmission() }
@@ -1267,6 +1271,94 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
 
     // MARK: - Refresh
 
+    private static let loadingWaveSourceDiameter: CGFloat = 44
+
+    private func captureRefreshIndicatorCenterIfVisible() {
+        guard isViewLoaded,
+              let collectionView,
+              let window = view.window,
+              refreshControl.window != nil,
+              refreshControl.isRefreshing || isUserRefreshing || collectionView.isPresentingRefresh else {
+            return
+        }
+        let localCenter = CGPoint(x: refreshControl.bounds.midX, y: refreshControl.bounds.midY)
+        let centerInWindow = refreshControl.convert(localCenter, to: window)
+        let topAnchor = CGPoint(
+            x: collectionView.bounds.midX,
+            y: collectionView.contentOffset.y + collectionView.restingAdjustedTopInset
+        )
+        let topBarBottomY = collectionView.convert(topAnchor, to: window).y
+        let minVisibleY = max(window.safeAreaInsets.top, topBarBottomY - 8)
+        let maxVisibleY = max(minVisibleY + 96, window.bounds.height * 0.45)
+        guard centerInWindow.y >= minVisibleY, centerInWindow.y <= maxVisibleY else {
+            return
+        }
+        let centerX = collectionView.convert(CGPoint(x: collectionView.bounds.midX, y: 0), to: window).x
+        lastRefreshIndicatorCenterInWindow = CGPoint(x: centerX, y: centerInWindow.y)
+    }
+
+    private func resolvedLoadingIconRectInWindow() -> CGRect? {
+        guard isViewLoaded, let collectionView, let window = view.window else {
+            return nil
+        }
+        let diameter = Self.loadingWaveSourceDiameter
+        let radius = diameter * 0.5
+        let center: CGPoint
+        if let captured = lastRefreshIndicatorCenterInWindow {
+            center = captured
+        } else {
+            let topAnchor = CGPoint(
+                x: collectionView.bounds.midX,
+                y: collectionView.contentOffset.y + collectionView.restingAdjustedTopInset
+            )
+            let topAnchorInWindow = collectionView.convert(topAnchor, to: window)
+            let indicatorOffset = max(refreshControl.bounds.height, diameter) * 0.5 + refreshControl.transform.ty
+            center = CGPoint(
+                x: topAnchorInWindow.x,
+                y: max(topAnchorInWindow.y + max(indicatorOffset, radius * 0.8), window.safeAreaInsets.top + radius)
+            )
+        }
+        return CGRect(
+            x: center.x - radius,
+            y: center.y - radius,
+            width: diameter,
+            height: diameter
+        )
+    }
+
+    private func scheduleRefreshWaveIfReady() {
+        guard hasPendingRefreshWave,
+              !isRefreshWaveDispatchScheduled,
+              isViewLoaded,
+              view.window != nil,
+              !isUserRefreshing,
+              !currentPagingIsRefreshing,
+              !currentPagingIsInitialLoading,
+              !isApplyingSnapshot,
+              pendingInput == nil else {
+            return
+        }
+        isRefreshWaveDispatchScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isRefreshWaveDispatchScheduled = false
+            guard self.hasPendingRefreshWave,
+                  self.isViewLoaded,
+                  self.view.window != nil,
+                  !self.isUserRefreshing,
+                  !self.currentPagingIsRefreshing,
+                  !self.currentPagingIsInitialLoading,
+                  !self.isApplyingSnapshot,
+                  self.pendingInput == nil else {
+                return
+            }
+            let sourceRect = self.resolvedLoadingIconRectInWindow()
+            self.hasPendingRefreshWave = false
+            self.lastRefreshIndicatorCenterInWindow = nil
+            self.onUserRefresh?(self.viewIfLoaded, sourceRect)
+        }
+    }
+
     func observeExternalRefreshWaveTick(_ tick: Int) {
         guard let previous = lastExternalRefreshWaveTick else {
             lastExternalRefreshWaveTick = tick
@@ -1274,12 +1366,15 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
         }
         guard tick != previous else { return }
         lastExternalRefreshWaveTick = tick
-        onUserRefresh?(FlareDistortionWaveCapture.snapshot(of: viewIfLoaded))
+        captureRefreshIndicatorCenterIfVisible()
+        hasPendingRefreshWave = true
+        scheduleRefreshWaveIfReady()
     }
 
     @objc private func handleRefresh() {
-        onUserRefresh?(FlareDistortionWaveCapture.snapshot(of: viewIfLoaded))
+        hasPendingRefreshWave = true
         isUserRefreshing = true
+        captureRefreshIndicatorCenterIfVisible()
         if collectionView.preservesReadingPosition {
             collectionView.beginRefreshing(revealingIndicator: false)
         }
@@ -1299,6 +1394,7 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
                     refreshControl.endRefreshing()
                 }
             }
+            scheduleRefreshWaveIfReady()
         }
     }
 
@@ -1309,6 +1405,9 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
         refreshRequestGeneration += 1
         pendingRefreshEnd = false
         isUserRefreshing = false
+        hasPendingRefreshWave = false
+        isRefreshWaveDispatchScheduled = false
+        lastRefreshIndicatorCenterInWindow = nil
         collectionView?.cancelRefresh()
         hasCompletedInitialRefreshCycle = false
         pendingRefreshControlOffsetY = nil
@@ -1536,7 +1635,11 @@ final class UITimelineCollectionViewController: UIViewController, UICollectionVi
                 self.scheduleHeightCorrectionFlush()
                 self.restoreBookmarkIfReady()
                 self.scheduleVisiblePagingAccess()
-                if self.pendingInput != nil || !self.pendingReconfigureIDs.isEmpty { self.scheduleSubmission() }
+                if self.pendingInput != nil || !self.pendingReconfigureIDs.isEmpty {
+                    self.scheduleSubmission()
+                } else {
+                    self.scheduleRefreshWaveIfReady()
+                }
             }
             guard structureChanged || !changedIDs.isEmpty else {
                 completion()

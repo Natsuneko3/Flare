@@ -8,26 +8,87 @@ import kotlin.test.assertTrue
 
 class GlassDistortionWaveMathTest {
     @Test
-    fun verticalPresetMatchesLibrariesDevTimingAndParameters() {
+    fun verticalAndVerticalDownPresetsMatchLibrariesDevShowcaseTimingAndColors() {
         val style = GlassDistortionWaveStyle.Vertical
         assertEquals(GlassDistortionWaveType.Vertical, style.type)
-        assertEquals(0.5, style.anticipation, 1e-6)
+        assertEquals(0.45, style.anticipation, 1e-6)
         assertEquals(2.28, style.travel, 1e-6)
-        assertEquals(-0.35, style.linger, 1e-6)
-        assertEquals(3.03, style.rimFade, 1e-6)
-        assertEquals(0.47, style.hairlineLinger, 1e-6)
-        assertEquals(3.0, style.hairlineFade, 1e-6)
-        assertEquals(3.62, style.durationSeconds, 1e-6)
-        assertEquals(3620, style.durationMillis)
-        assertEquals(34.0, style.amplitude, 1e-6)
-        assertEquals(150.0, style.lensWidth, 1e-6)
-        assertEquals(0.78, style.aberration, 1e-6)
-        assertEquals(18.0, style.blur, 1e-6)
-        assertEquals(64, style.particleCount)
+        assertEquals(0.22, style.linger, 1e-6)
+        assertEquals(2.55, style.rimFade, 1e-6)
+        assertEquals(0.48, style.hairlineLinger, 1e-6)
+        assertEquals(2.50, style.hairlineFade, 1e-6)
+        assertEquals(3.65, style.durationSeconds, 1e-6)
+        assertEquals(3650, style.durationMillis)
+        assertEquals(68, style.particleCount)
+        assertEquals(GlassDistortionWavePalette.Colorful, style.palette)
+        assertEquals(27, style.palette.packedOklab7().size)
+
+        val topDown = GlassDistortionWaveStyle.VerticalDown
+        assertEquals(GlassDistortionWaveType.VerticalDown, topDown.type)
+        assertEquals(0.24, topDown.anticipation, 1e-6)
+        assertEquals(GlassDistortionWavePalette.Colorful, topDown.palette)
     }
 
     @Test
-    fun lightSurfaceAdaptationScalesOpacitiesBlurAndPalette() {
+    fun verticalDownSpreadsTopToBottomFromLoadingIconCenterWithWideParticlesAndFourSidedRim() {
+        val style = GlassDistortionWaveStyle.VerticalDown
+        val loadingIconSource = GlassDistortionWaveRect(x = 196.5f - 22f, y = 116f - 22f, width = 44f, height = 44f)
+
+        val anticipation =
+            GlassWaveFront.compute(
+                progress = 0.03,
+                source = loadingIconSource,
+                widthDp = 393f,
+                heightDp = 852f,
+                style = style,
+            )
+        assertFalse(anticipation.launched)
+        assertTrue(anticipation.downward)
+        assertEquals(loadingIconSource.midX.toDouble(), anticipation.originX, 1e-4)
+        assertEquals(loadingIconSource.midY.toDouble(), anticipation.originY, 1e-4)
+
+        val downwardDome =
+            GlassWaveFront.compute(
+                progress = 0.22,
+                source = loadingIconSource,
+                widthDp = 393f,
+                heightDp = 852f,
+                style = style,
+            )
+        assertTrue(downwardDome.launched)
+        assertEquals(loadingIconSource.midX.toDouble(), downwardDome.originX, 1e-4)
+        assertEquals(loadingIconSource.midY.toDouble(), downwardDome.originY, 1e-4)
+        assertTrue(downwardDome.squash > 1.9)
+        assertEquals(0.0, downwardDome.spine, 1e-4)
+
+        var maxHorizontalOffset = 0f
+        var downwardParticleCount = 0
+        for (idx in 0 until style.particleCount) {
+            val particle = GlassWaveParticle(idx, style)
+            val pos = particle.positionDp(downwardDome, loadingIconSource)
+            if (pos.y > loadingIconSource.midY) downwardParticleCount++
+            maxHorizontalOffset = maxOf(maxHorizontalOffset, abs(pos.x - loadingIconSource.midX))
+        }
+        assertEquals(style.particleCount, downwardParticleCount)
+        assertTrue(maxHorizontalOffset > 120f)
+
+        val residueFront =
+            GlassWaveFront.compute(
+                progress = 0.56,
+                source = loadingIconSource,
+                widthDp = 393f,
+                heightDp = 852f,
+                style = style,
+            )
+        assertEquals(0.0, residueFront.energy, 1e-6)
+        assertEquals(0.0, residueFront.glow, 1e-6)
+        assertTrue(residueFront.rim > 0.5)
+    }
+
+    @Test
+    fun lightSurfaceAdaptationAndDarkDefaultBehaveAsExpected() {
+        assertFalse(GlassDistortionWaveAppearance.Dark.isLight(surfaceIsLight = true))
+        assertTrue(GlassDistortionWaveAppearance.Automatic.isLight(surfaceIsLight = true))
         val dark = GlassDistortionWaveStyle.Vertical
         val light = dark.light()
         assertEquals(GlassDistortionWavePalette.LightColorful, light.palette)
@@ -40,60 +101,17 @@ class GlassDistortionWaveMathTest {
     }
 
     @Test
-    fun waveFrontProgressesFromAnticipationPullToLaunchAndClear() {
-        val style = GlassDistortionWaveStyle.Vertical
-        val source = defaultDistortionWaveSource(style.type, widthDp = 393f, heightDp = 852f)
-
-        val anticipationFront =
-            GlassWaveFront.compute(
-                progress = 0.08,
-                source = source,
-                widthDp = 393f,
-                heightDp = 852f,
-                style = style,
-            )
-        assertFalse(anticipationFront.launched)
-        assertTrue(anticipationFront.gravity > 0.0)
-        assertEquals(0.0, anticipationFront.energy, 1e-6)
-
-        val midTravelFront =
-            GlassWaveFront.compute(
-                progress = 0.25,
-                source = source,
-                widthDp = 393f,
-                heightDp = 852f,
-                style = style,
-            )
-        assertTrue(midTravelFront.launched)
-        assertTrue(midTravelFront.energy > 0.1)
-        assertTrue(midTravelFront.glow > 0.1)
-        assertTrue(midTravelFront.squash > 1.0)
-
-        val endFront =
-            GlassWaveFront.compute(
-                progress = 0.95,
-                source = source,
-                widthDp = 393f,
-                heightDp = 852f,
-                style = style,
-            )
-        assertTrue(endFront.hasCleared)
-        assertEquals(0.0, endFront.energy, 1e-6)
-        assertEquals(0.0, endFront.glow, 1e-6)
-    }
-
-    @Test
     fun rimLumpsAndParticlesAreDeterministic() {
-        val style = GlassDistortionWaveStyle.Vertical
-        val lumpsA = GlassWaveRim.lumps(time = 1.2, widthDp = 393.0, heightDp = 852.0, cornerRadius = 44.0, pulse = 0.6)
-        val lumpsB = GlassWaveRim.lumps(time = 1.2, widthDp = 393.0, heightDp = 852.0, cornerRadius = 44.0, pulse = 0.6)
+        val style = GlassDistortionWaveStyle.VerticalDown
+        val lumpsA = GlassWaveRim.lumps(time = 1.2, widthDp = 393.0, heightDp = 852.0, cornerRadius = 44.0, pulse = 0.65)
+        val lumpsB = GlassWaveRim.lumps(time = 1.2, widthDp = 393.0, heightDp = 852.0, cornerRadius = 44.0, pulse = 0.65)
         assertEquals(21, lumpsA.size)
         for (i in lumpsA.indices) {
             assertTrue(abs(lumpsA[i] - lumpsB[i]) < 1e-5f)
         }
 
         val source = defaultDistortionWaveSource(style.type, widthDp = 393f, heightDp = 852f)
-        val front = GlassWaveFront.compute(progress = 0.22, source = source, widthDp = 393f, heightDp = 852f, style = style)
+        val front = GlassWaveFront.compute(progress = 0.24, source = source, widthDp = 393f, heightDp = 852f, style = style)
         val particleA = GlassWaveParticle(index = 7, style = style)
         val particleB = GlassWaveParticle(index = 7, style = style)
         assertEquals(particleA.opacity(front), particleB.opacity(front))

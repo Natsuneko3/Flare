@@ -18,9 +18,6 @@ struct UITimelinePagingView: View {
     let onIsAtTopChanged: (Bool) -> Void
     let refreshWaveTrigger: Int
 
-    @State private var waveTrigger = 0
-    @State private var waveSnapshot: UIImage?
-
     init(
         data: PagingState<UiTimelineV2>,
         detailStatusKey: MicroBlogKey?,
@@ -76,16 +73,13 @@ struct UITimelinePagingView: View {
                 .modifier(TimelineListBackground(columnPolicy: columnPolicy))
             }
         }
-        .flareLibrariesDistortionWave(
-            trigger: waveTrigger,
-            snapshot: waveSnapshot,
-            style: .vertical,
-            isEnabled: refreshAction != nil || refreshWaveTrigger > 0
-        )
     }
 
-    private func triggerRefreshWave(_ snapshot: UIImage?) {
-        waveSnapshot = snapshot
-        waveTrigger += 1
+    private func triggerRefreshWave(_ sourceView: UIView?, _ sourceRectInWindow: CGRect?) {
+        guard refreshAction != nil || refreshWaveTrigger > 0 else { return }
+        FlareDistortionWaveCoordinator.shared.triggerRefreshWave(
+            from: sourceView,
+            sourceRectInWindow: sourceRectInWindow
+        )
     }
 }

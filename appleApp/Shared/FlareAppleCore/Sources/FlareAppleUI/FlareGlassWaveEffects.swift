@@ -317,7 +317,24 @@ public struct FlareDistortionWaveOverlay<Trigger: Equatable, Content: View>: Vie
         reduceMotionOverride ?? systemReduceMotion
     }
 
+    @ViewBuilder
     public var body: some View {
+        if direction == .vertical, progressOverride == nil {
+            FlareLibrariesDistortionWaveView(
+                trigger: trigger,
+                style: .verticalDown,
+                appearance: .dark,
+                playOnAppear: playOnAppear,
+                reduceMotionOverride: reduceMotionOverride
+            ) {
+                content
+            }
+        } else {
+            legacyBody
+        }
+    }
+
+    private var legacyBody: some View {
         SwiftUI.TimelineView(.animation(paused: !isAnimating || reduceMotion || progressOverride != nil)) { timeline in
             let progress = resolvedProgress(at: timeline.date)
             let strength = FlareGlassWaveMetrics.distortionBandStrength(progress: progress)

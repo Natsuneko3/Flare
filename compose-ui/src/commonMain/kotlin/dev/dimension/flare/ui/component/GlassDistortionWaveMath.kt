@@ -13,15 +13,30 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /*
- * Distortion Waves optical and motion model ported 1:1 from Jakub Antalik's
+ * Distortion Waves optical and motion model ported from Jakub Antalik's
  * Libraries.dev (DistortionWavesKit / packages/distortion-waves), MIT License.
  * Copyright (c) 2026 Jakub Antalik.
  */
 
 public enum class GlassDistortionWaveType {
     Vertical,
+    VerticalDown,
     Horizontal,
     Center,
+}
+
+public enum class GlassDistortionWaveAppearance {
+    Automatic,
+    Light,
+    Dark,
+    ;
+
+    public fun isLight(surfaceIsLight: Boolean): Boolean =
+        when (this) {
+            Automatic -> surfaceIsLight
+            Light -> true
+            Dark -> false
+        }
 }
 
 public data class GlassDistortionWaveRect(
@@ -117,17 +132,7 @@ public data class GlassDistortionWavePalette(
     public val ahead: GlassDistortionWaveColor,
     public val behind: GlassDistortionWaveColor,
 ) {
-    public fun light(): GlassDistortionWavePalette =
-        when (this) {
-            Colorful -> LightColorful
-            Green -> LightGreen
-            Ocean -> LightOcean
-            Sunset -> LightSunset
-            Mono -> LightMono
-            else -> this
-        }
-
-    /** Returns exactly 7 ring colors in OKLab (21 floats) + ahead (3) + behind (3) = 27 floats. */
+    /** Returns 7 ring colors in OKLab (21 floats) + ahead (3) + behind (3) = 27 floats. */
     public fun packedOklab7(): FloatArray {
         val out = FloatArray(27)
         val source = colors.ifEmpty { listOf(ahead) }
@@ -147,6 +152,16 @@ public data class GlassDistortionWavePalette(
         out[26] = behindLab[2]
         return out
     }
+
+    public fun light(): GlassDistortionWavePalette =
+        when (this) {
+            Colorful -> LightColorful
+            Green -> LightGreen
+            Ocean -> LightOcean
+            Sunset -> LightSunset
+            Mono -> LightMono
+            else -> this
+        }
 
     public companion object {
         public val Colorful: GlassDistortionWavePalette =
@@ -313,46 +328,47 @@ public data class GlassDistortionWavePalette(
 
 public data class GlassDistortionWaveStyle(
     public val type: GlassDistortionWaveType = GlassDistortionWaveType.Vertical,
-    public val anticipation: Double = 0.5,
+    public val anticipation: Double = 0.45,
     public val travel: Double = 2.28,
     public val launchGap: Double = 0.0,
-    public val linger: Double = -0.35,
-    public val rimFade: Double = 3.03,
+    public val linger: Double = 0.22,
+    public val rimFade: Double = 2.55,
     public val rimEasing: GlassDistortionWaveEasing = GlassDistortionWaveEasing(0.42, 0.0, 0.58, 1.0),
     public val returnSpeed: Double = 1.45,
     public val easing: GlassDistortionWaveEasing = GlassDistortionWaveEasing(0.22, 1.0, 0.36, 1.0),
     public val pull: Double = 24.0,
     public val inhale: Double = 56.0,
-    public val gatherGlow: Double = 0.33,
+    public val gatherGlow: Double = 0.38,
     public val gatherDots: Double = 1.0,
-    public val amplitude: Double = 34.0,
+    public val amplitude: Double = 36.0,
     public val lensWidth: Double = 150.0,
-    public val aberration: Double = 0.78,
-    public val swell: Double = 22.0,
+    public val aberration: Double = 0.82,
+    public val swell: Double = 24.0,
     public val blur: Double = 18.0,
     public val blurAhead: Double = 90.0,
     public val blurBehind: Double = 240.0,
     public val lead: Double = 130.0,
-    public val tail: Double = 300.0,
-    public val strength: Double = 0.92,
-    public val rimWidth: Double = 14.0,
-    public val rimUnevenness: Double = 1.0,
-    public val rimStrength: Double = 0.82,
-    public val rimSoftness: Double = 343.0,
+    public val tail: Double = 305.0,
+    public val strength: Double = 0.94,
+    public val rimWidth: Double = 16.0,
+    public val rimUnevenness: Double = 1.15,
+    public val rimStrength: Double = 0.90,
+    public val rimSoftness: Double = 330.0,
     public val cornerRadius: Double = 44.0,
-    public val rimPulse: Double = 0.6,
+    public val rimPulse: Double = 0.65,
     public val hairlineWidth: Double = 1.5,
-    public val hairlineOpacity: Double = 0.9,
+    public val hairlineOpacity: Double = 0.92,
     public val hairlineWhite: Double = 0.95,
-    public val hairlineLinger: Double = 0.47,
-    public val hairlineFade: Double = 3.0,
+    public val hairlineLinger: Double = 0.48,
+    public val hairlineFade: Double = 2.50,
     public val orientation: Double = 0.5,
-    public val particleCount: Int = 64,
-    public val particleSize: Double = 1.8,
+    public val defaultLean: Double = -0.14,
+    public val particleCount: Int = 68,
+    public val particleSize: Double = 2.25,
     public val particleReach: Double = 150.0,
     public val particleFlight: Double = 30.0,
     public val particleGap: Double = 24.0,
-    public val particleLife: Double = 2.19,
+    public val particleLife: Double = 2.25,
     public val particleSpread: Double = 1.0,
     public val palette: GlassDistortionWavePalette = GlassDistortionWavePalette.Colorful,
 ) {
@@ -370,13 +386,16 @@ public data class GlassDistortionWaveStyle(
         get() = (durationSeconds * 1000.0).toInt()
 
     public fun light(): GlassDistortionWaveStyle {
-        val monoHairline =
-            palette == GlassDistortionWavePalette.Mono ||
-                palette == GlassDistortionWavePalette.LightMono
+        val nextHairOpacity =
+            if (palette == GlassDistortionWavePalette.Mono || palette == GlassDistortionWavePalette.LightMono) {
+                0.0
+            } else {
+                hairlineOpacity * 0.6
+            }
         return copy(
             strength = strength * 0.6,
             rimStrength = rimStrength * 0.6,
-            hairlineOpacity = if (monoHairline) 0.0 else hairlineOpacity * 0.6,
+            hairlineOpacity = nextHairOpacity,
             gatherGlow = gatherGlow * 0.6,
             blur = blur * 0.35,
             blurBehind = blurBehind * 0.5,
@@ -387,6 +406,14 @@ public data class GlassDistortionWaveStyle(
     public companion object {
         public val Vertical: GlassDistortionWaveStyle = GlassDistortionWaveStyle(type = GlassDistortionWaveType.Vertical)
 
+        public val VerticalDown: GlassDistortionWaveStyle =
+            GlassDistortionWaveStyle(
+                type = GlassDistortionWaveType.VerticalDown,
+                anticipation = 0.24,
+                inhale = 48.0,
+                defaultLean = 0.14,
+            )
+
         public val Horizontal: GlassDistortionWaveStyle = GlassDistortionWaveStyle(type = GlassDistortionWaveType.Horizontal)
 
         public val Center: GlassDistortionWaveStyle =
@@ -394,6 +421,7 @@ public data class GlassDistortionWaveStyle(
                 type = GlassDistortionWaveType.Center,
                 anticipation = 0.25,
                 travel = 3.43,
+                linger = -0.35,
                 rimFade = 2.51,
                 hairlineLinger = 0.96,
                 strength = 0.6,
@@ -401,7 +429,9 @@ public data class GlassDistortionWaveStyle(
                 aberration = 0.0,
                 gatherGlow = 0.0,
                 gatherDots = 0.0,
+                defaultLean = 0.0,
                 particleCount = 89,
+                particleSize = 1.8,
                 particleLife = 3.93,
                 particleSpread = 0.64,
                 palette = GlassDistortionWavePalette.Green,
@@ -449,13 +479,24 @@ public fun defaultDistortionWaveSource(
             )
         }
 
+        GlassDistortionWaveType.VerticalDown -> {
+            val diameter = 44f
+            val centerY = min(114f, max(heightDp * 0.16f, diameter * 0.5f))
+            GlassDistortionWaveRect(
+                x = widthDp * 0.5f - diameter * 0.5f,
+                y = (centerY - diameter * 0.5f).coerceAtLeast(0f),
+                width = diameter,
+                height = diameter,
+            )
+        }
+
         GlassDistortionWaveType.Vertical -> {
-            val len = min(max(widthDp - 48f, 58f), 345f)
+            val len = min(max(widthDp - 44f, 58f), 360f)
             GlassDistortionWaveRect(
                 x = (widthDp - len) * 0.5f,
-                y = (heightDp - 82f).coerceAtLeast(0f),
+                y = (heightDp - 80f).coerceAtLeast(0f),
                 width = len,
-                height = 58f,
+                height = 54f,
             )
         }
     }
@@ -485,6 +526,7 @@ public data class GlassWaveFront(
     public val hasCleared: Boolean,
     public val ring: Boolean,
     public val sideways: Boolean,
+    public val downward: Boolean,
     public val hold: Double,
 ) {
     public fun packed(): FloatArray =
@@ -512,13 +554,17 @@ public data class GlassWaveFront(
 
     public companion object {
         public const val COVER_ZONE: Double = 60.0
-        private const val ARC_SQUASH: Double = 1.4
+        private const val BASE_ARC_SQUASH: Double = 1.4
+        private const val SHOWCASE_CARD_ASPECT: Double = 1.33
+        private const val DOWNWARD_CARD_ASPECT: Double = 1.42
+        private const val MAX_ASPECT_SQUASH: Double = 1.68
+        private const val MAX_DOWNWARD_ASPECT_SQUASH: Double = 1.52
         private const val RELEASE_SECONDS: Double = 0.22
         private const val GATHERED_GLOW_PEAK: Double = 0.5
         private const val OVERSHOOT_PT: Double = 100.0
         private const val MAX_TILT_RAD: Double = 0.45
-        private const val SETTLE_START: Double = 0.2
-        private const val SETTLE_END: Double = 0.55
+        private const val SETTLE_START: Double = 0.22
+        private const val SETTLE_END: Double = 0.58
 
         public fun smooth(
             a: Double,
@@ -548,30 +594,47 @@ public data class GlassWaveFront(
 
             val ring = style.type == GlassDistortionWaveType.Center
             val sideways = style.type == GlassDistortionWaveType.Horizontal
-            val fullSquash = if (ring) 1.0 else ARC_SQUASH
+            val downward = style.type == GlassDistortionWaveType.VerticalDown
+            val w = max(widthDp.toDouble(), 1.0)
+            val h = max(heightDp.toDouble(), 1.0)
+            val aspectRatio = if (sideways) w / h else h / w
+            val aspectSquash =
+                if (downward) {
+                    (aspectRatio / DOWNWARD_CARD_ASPECT).coerceIn(1.0, MAX_DOWNWARD_ASPECT_SQUASH)
+                } else {
+                    (aspectRatio / SHOWCASE_CARD_ASPECT).coerceIn(1.0, MAX_ASPECT_SQUASH)
+                }
+            val fullSquash = if (ring) 1.0 else BASE_ARC_SQUASH * aspectSquash
             val startRadius = min(source.width, source.height).toDouble() * 0.5
             val length = (if (sideways) source.height else source.width).toDouble()
             val startSpine = if (ring) 0.0 else max(0.0, length * 0.5 - startRadius)
-            val turned = if (sideways) PI * 0.5 else 0.0
+            val turned =
+                when {
+                    sideways -> PI * 0.5
+                    downward -> PI
+                    else -> 0.0
+                }
             val spineAxisX = cos(turned)
             val spineAxisY = sin(turned)
 
             val lean =
-                if (ring || focus == null) {
+                if (ring) {
                     0.0
-                } else {
-                    val off = if (sideways) (focus.y - source.midY).toDouble() else (focus.x - source.midX).toDouble()
+                } else if (focus != null) {
+                    val rawOff = if (sideways) (focus.y - source.midY).toDouble() else (focus.x - source.midX).toDouble()
+                    val off = if (downward) -rawOff else rawOff
                     (off / max(length * 0.5, 1.0)).coerceIn(-1.0, 1.0)
+                } else {
+                    style.defaultLean
                 }
-            val fullShift = lean * length * 0.5 * style.orientation
+            val pinOrigin = downward || length <= 64.0
+            val fullShift = if (pinOrigin) 0.0 else lean * length * 0.5 * style.orientation
             val fullLean = lean * style.orientation * MAX_TILT_RAD
             val fullTilt = turned + fullLean
-            val opening = smooth(0.0, 0.45, moved)
+            val opening = smooth(0.0, 0.24, moved)
 
             val cs = cos(fullTilt)
             val sn = sin(fullTilt)
-            val w = widthDp.toDouble()
-            val h = heightDp.toDouble()
             val cornersX = doubleArrayOf(0.0, w, 0.0, w)
             val cornersY = doubleArrayOf(0.0, 0.0, h, h)
             var reach = 0.0
@@ -597,9 +660,10 @@ public data class GlassWaveFront(
                 } else {
                     launchRadius + (crossed + OVERSHOOT_PT - launchRadius) * moved
                 }
-            val squash = 1.0 + (fullSquash - 1.0) * smooth(0.0, 0.5, moved)
+            val squashEnd = if (downward) 0.30 else 0.28
+            val squash = 1.0 + (fullSquash - 1.0) * smooth(0.0, squashEnd, moved)
             val energy = smooth(0.0, 0.05, x) * settling
-            val currentSwell = style.swell * smooth(0.0, 0.3, moved)
+            val currentSwell = style.swell * smooth(0.0, 0.24, moved)
             val gravity = style.pull * gathered * (1.0 - smooth(0.0, RELEASE_SECONDS, sinceLaunch))
             val gatheredGlow = min(GATHERED_GLOW_PEAK * max(style.gatherGlow, 0.0), 1.0)
             val glow =
@@ -623,8 +687,8 @@ public data class GlassWaveFront(
                     )
             val rim =
                 style.rimStrength *
-                    smooth(0.0, 0.1, x) *
-                    (1.0 - smooth(0.9, 1.0, t / max(totalDuration, 0.001)))
+                    smooth(0.0, 0.09, x) *
+                    (1.0 - smooth(0.91, 1.0, t / max(totalDuration, 0.001)))
 
             val falling = min(t / max(style.anticipation, 0.001), 1.0)
             val fallen = falling * falling
@@ -655,6 +719,7 @@ public data class GlassWaveFront(
                 hasCleared = radius > crossed,
                 ring = ring,
                 sideways = sideways,
+                downward = downward,
                 hold = if (ring) startRadius else 0.0,
             )
         }
@@ -743,7 +808,7 @@ public class GlassWaveParticle(
         life = style.particleLife * (0.4 + 0.6 * scatter(0.6457513111))
         val small = scatter(0.5497004779)
         sizeDp = (style.particleSize * (0.55 + 0.45 * small * small)).toFloat()
-        brightness = 0.3 + 0.7 * scatter(0.6055512755)
+        brightness = 0.34 + 0.66 * scatter(0.6055512755)
         hop = 0.16 + 0.14 * scatter(0.1231056256)
         hopOffset = scatter(0.4721359550)
     }
@@ -772,6 +837,8 @@ public class GlassWaveParticle(
     ): GlassDistortionWavePoint =
         if (front.ring) {
             if (front.launched) ringOutflow(front, source) else ringInflow(front, source)
+        } else if (front.downward) {
+            if (front.launched) outflow(front, source) else ringInflow(front, source)
         } else {
             if (front.launched) outflow(front, source) else inflow(front, source)
         }
@@ -833,10 +900,14 @@ public class GlassWaveParticle(
         val start = min(source.width, source.height).toDouble() * 0.5
         val widening = 1.0 + FAN * front.moved * pace * spread
         val swaying = sway * sin(swayRate * front.flying + phase) * min(front.flying / 0.25, 1.0)
-        val span = (if (front.sideways) source.height else source.width).toDouble() * 0.5
-        val x = column * span * widening + swaying
+        val sourceHalf = (if (front.sideways) source.height else source.width).toDouble() * 0.5
+        val screenHalf = max((if (front.sideways) front.height else front.width) * 0.46, sourceHalf)
+        val radialExpand = ((front.radius - start) / max(screenHalf, 1.0)).coerceIn(0.0, 1.0)
+        val baseHalf = sourceHalf + (screenHalf - sourceHalf) * radialExpand
+        val x = column * baseHalf * widening + swaying
+        val effectiveBow = BOW + 0.12 * ((front.squash - 1.4) / 0.9).coerceIn(0.0, 1.0)
         val height =
-            (start + (front.radius - start) * pace * spread) * (1.0 - BOW * column * column) +
+            (start + (front.radius - start) * pace * spread) * (1.0 - effectiveBow * column * column) +
                 drift * front.flying * spread
         val cs = cos(front.tilt)
         val sn = sin(front.tilt)

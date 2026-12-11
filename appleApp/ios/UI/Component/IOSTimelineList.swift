@@ -40,8 +40,6 @@ private struct IOSTimelineList: View {
     @Environment(\.self) private var environment
     @Environment(\.refresh) private var refreshAction: RefreshAction?
     @State private var headers = TimelineHeaderViews()
-    @State private var waveTrigger = 0
-    @State private var waveSnapshot: UIImage?
 
     var body: some View {
         GeometryReader { geometry in
@@ -51,20 +49,17 @@ private struct IOSTimelineList: View {
                 userData: users,
                 columnCount: TimelineColumnPolicy.adaptive.columnCount(for: geometry.size.width),
                 accessoryItems: headers.update(request.headers, environment: environment),
-                onUserRefresh: { snapshot in
-                    waveSnapshot = snapshot
-                    waveTrigger += 1
+                onUserRefresh: { sourceView, sourceRectInWindow in
+                    guard refreshAction != nil else { return }
+                    FlareDistortionWaveCoordinator.shared.triggerRefreshWave(
+                        from: sourceView,
+                        sourceRectInWindow: sourceRectInWindow
+                    )
                 }
             )
             .ignoresSafeArea(edges: .vertical)
         }
         .modifier(TimelineListBackground(columnPolicy: .adaptive))
-        .flareLibrariesDistortionWave(
-            trigger: waveTrigger,
-            snapshot: waveSnapshot,
-            style: .vertical,
-            isEnabled: refreshAction != nil
-        )
     }
 
     private var posts: PagingState<UiTimelineV2>? {

@@ -378,7 +378,9 @@ constant half3 dwSpectrum[dwSpectrumSamples] = {
     float2 bounds = max(float2(f[8], f[9]) - 0.5, float2(0.5));
 
     float cover = 1.0;
-    if (side > 0.5) {
+    if (side > 1.5) {
+        cover = 1.0;
+    } else if (side > 0.5) {
         if (f[17] > 0.5) cover = smoothstep(-dwCoverZone, dwCoverZone, w.d);
         if (cover <= 0.0) return half4(0.0);
     } else if (side < -0.5) {
@@ -521,7 +523,7 @@ static float3 dwPaletteAt(device const float *palette, int count, float u) {
     float2 size = max(float2(f[8], f[9]), float2(1.0));
     float2 c = p - size * 0.5;
     float inset = max(-dwContinuousRectSDF(c, size * 0.5, cornerRadius), 0.0);
-    bool nearEdge = rim > 0.0 && inset < max(rimWidth * 2.2 * (1.0 + 1.9 * unevenness), hairWidth * 0.5 + 0.75);
+    bool nearEdge = rim > 0.0 && inset < max(rimWidth * 2.5 * (1.0 + 2.0 * unevenness), hairWidth * 0.5 + 0.75);
     if (glow <= 0.0 && !nearEdge) return half4(0.0);
 
     DWField w = dwFieldAt(p, f);
@@ -529,7 +531,9 @@ static float3 dwPaletteAt(device const float *palette, int count, float u) {
 
     bool ring = f[15] > 0.5;
     float turn = atan2(w.q.y, w.q.x);
-    float along = w.q.x * 0.0068;
+    float spanAxis = ring ? size.x : (fabs(sin(f[14])) > 0.7 ? size.y : size.x);
+    float orientSign = cos(f[14]) < 0.0 ? -1.0 : 1.0;
+    float along = (w.q.x * orientSign) * (3.628 / max(spanAxis, 1.0));
     float lobes = ring
         ? 0.5 + 0.5 * sin(2.0 * turn + time * 1.4) * cos(turn - time * 0.7 + 1.2)
         : 0.5 + 0.5 * sin(along * 1.3 + time * 1.4) * cos(along * 0.6 - time * 0.7 + 1.2);
@@ -583,7 +587,7 @@ static float3 dwPaletteAt(device const float *palette, int count, float u) {
     lab = mix(lab, warm, 0.5 * exp(-dwSq((d - 30.0) / 50.0)));
     lab = mix(lab, cool, 0.5 * exp(-dwSq((d + 84.0) / 72.0)));
     lab.yz *= 1.22;
-    lab = mix(lab, float3(0.99, 0.0, 0.0), 0.7 * (1.0 - light) * exp(-dwSq((d + 8.0) / 26.0)));
+    lab = mix(lab, float3(0.99, 0.0, 0.0), 0.74 * (1.0 - light) * exp(-dwSq((d + 8.0) / 26.0)));
 
     float3 rimLab = dwPaletteAt(palette, n, around / (2.0 * M_PI_F) + time * (0.12 + 0.25 * pulse) + inset * 0.0012);
     rimLab.yz *= 1.1;
