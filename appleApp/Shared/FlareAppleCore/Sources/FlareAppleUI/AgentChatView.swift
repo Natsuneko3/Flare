@@ -127,6 +127,7 @@ public struct AgentChatView: View {
                     onSend: submit
                 )
             }
+            .flareVoiceWaveGlow(active: isRunning)
         }
     }
 

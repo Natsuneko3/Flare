@@ -254,6 +254,7 @@ targets:
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassSurface.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassControls.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassLoadingView.swift
+      - path: Shared/FlareAppleCore/Sources/FlareAppleUI/FlareGlassWaveEffects.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/TimelineAutoplayPolicy.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/TimelinePlaybackCoordinator.swift
       - path: Shared/FlareAppleCore/Sources/FlareAppleUI/VideoPlaybackArbiter.swift

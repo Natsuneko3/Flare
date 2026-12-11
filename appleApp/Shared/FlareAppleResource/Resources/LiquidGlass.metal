@@ -192,3 +192,92 @@ static float3 mirror(SwiftUI::Layer layer, float2 p, Optics o, float4 body,
     float3 rimColor = mirror(layer, p, o, body, near0, near1, joins.xy, surface.rgb);
     return half4(half3(shade(glass, p, body, o, pointer, light, f0, f1, f2, joins, near0, near1, options.x, rimColor) * o.a), half(o.a));
 }
+
+[[stitchable]] half4 flareVoiceWaveGlow(float2 p, half4 input, float4 boundsAndTime,
+                                        float4 primary, float4 secondary, float4 options) {
+    float2 res = max(boundsAndTime.xy, float2(1.0));
+    float time = boundsAndTime.z;
+    float level = options.x;
+    float envelope = options.y;
+    float darkMode = options.z;
+
+    float2 uv = p / res;
+    float x = uv.x;
+    float yFromBottom = 1.0 - uv.y;
+
+    float centerFocus = exp(-pow((x - 0.5) * 2.15, 2.0));
+    float w1 = sin(x * 7.5 + time * 2.6) * 0.5 + 0.5;
+    float w2 = sin(x * 13.0 - time * 3.4 + 1.3) * 0.5 + 0.5;
+    float w3 = sin(x * 4.2 + time * 1.5 - 0.8) * 0.5 + 0.5;
+    float wave = 0.48 * w1 + 0.32 * w2 + 0.20 * w3;
+
+    float ridgeHeight = (0.18 + 0.52 * level) * (0.45 + 0.55 * centerFocus) * (0.65 + 0.35 * wave);
+    float body = smoothstep(ridgeHeight + 0.34, 0.0, yFromBottom);
+    float crest = exp(-pow((yFromBottom - ridgeHeight * 0.62) / 0.14, 2.0)) * centerFocus;
+
+    float3 cyanPrism = float3(0.22, 0.74, 0.97);
+    float3 glassWhite = float3(0.92, 0.97, 1.0);
+    float mixFactor = clamp(x * 0.75 + 0.25 * w2, 0.0, 1.0);
+    float3 baseTint = mix(primary.rgb, secondary.rgb, mixFactor);
+    float3 prismTint = mix(baseTint, cyanPrism, 0.38 + 0.24 * w1);
+    float3 finalRgb = mix(prismTint, glassWhite, crest * (darkMode > 0.5 ? 0.42 : 0.55));
+
+    float baseAlpha = (body * (0.48 + 0.36 * level) + crest * (0.34 + 0.32 * level)) * envelope;
+    float alpha = clamp(baseAlpha * (darkMode > 0.5 ? 0.78 : 0.62), 0.0, 0.92);
+    return half4(half3(finalRgb * alpha), half(alpha));
+}
+
+[[stitchable]] half4 flareDistortionWave(float2 p, SwiftUI::Layer layer, float4 boundsAndProgress,
+                                         float4 primary, float4 secondary, float4 options) {
+    float2 safeRes = max(boundsAndProgress.xy, float2(1.0));
+    float progress = boundsAndProgress.z;
+    float strength = boundsAndProgress.w;
+    float direction = options.x;
+    float darkMode = options.y;
+
+    float2 uv = p / safeRes;
+    float2 dirVec = float2(0.0, 1.0);
+    float dist = 0.0;
+
+    if (direction > 1.5) {
+        float2 centered = (p - safeRes * 0.5) / max(length(safeRes) * 0.55, 1.0);
+        float radius = length(centered);
+        dirVec = centered / max(radius, 0.001);
+        float front = progress * 1.18;
+        dist = radius - front;
+    } else if (direction > 0.5) {
+        dirVec = float2(1.0, 0.0);
+        float ripple = sin(uv.y * 12.0 + progress * 8.0) * 0.035;
+        float front = -0.15 + progress * 1.30;
+        dist = (uv.x + ripple) - front;
+    } else {
+        dirVec = float2(0.0, 1.0);
+        float ripple = sin(uv.x * 12.0 + progress * 8.0) * 0.035;
+        float front = -0.15 + progress * 1.30;
+        dist = (uv.y + ripple) - front;
+    }
+
+    float band = exp(-pow(dist / 0.11, 2.0)) * strength;
+    float waveSlope = -dist * band;
+    float displacement = waveSlope * min(safeRes.x, safeRes.y) * 0.14;
+    float2 offset = dirVec * displacement;
+    float2 chroma = dirVec * (band * 5.5);
+
+    float2 pR = clamp(p + offset + chroma, float2(0.5), safeRes - 0.5);
+    float2 pG = clamp(p + offset, float2(0.5), safeRes - 0.5);
+    float2 pB = clamp(p + offset - chroma, float2(0.5), safeRes - 0.5);
+
+    half4 sR = layer.sample(pR);
+    half4 sG = layer.sample(pG);
+    half4 sB = layer.sample(pB);
+    float3 refracted = float3(sR.r, sG.g, sB.b);
+
+    float3 cyanPrism = float3(0.22, 0.74, 0.97);
+    float3 tint = mix(primary.rgb, secondary.rgb, clamp(uv.x * 0.6 + uv.y * 0.4, 0.0, 1.0));
+    tint = mix(tint, cyanPrism, 0.42);
+    float crest = exp(-pow(dist / 0.045, 2.0)) * strength;
+    float tintMix = clamp(band * (darkMode > 0.5 ? 0.34 : 0.24), 0.0, 0.45);
+    float3 lit = mix(refracted, tint, tintMix) + float3(0.94, 0.98, 1.0) * crest * (darkMode > 0.5 ? 0.24 : 0.32);
+
+    return half4(half3(clamp(lit, 0.0, 1.0)), sG.a);
+}

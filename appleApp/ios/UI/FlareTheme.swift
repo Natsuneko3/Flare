@@ -25,6 +25,7 @@ struct FlareTheme<Content: View>: View {
             .preferredColorScheme(
                 globalAppearance.theme == .system ? nil : (globalAppearance.theme == .dark ? .dark : .light)
             )
+            .flareDistortionWave(trigger: globalAppearance.theme, direction: .center)
             .dynamicTypeSize(sizes[min(max(Int(globalAppearance.fontSizeDiff) + 2, 0), sizes.count - 1)])
             .environment(\.openURL, OpenURLAction { url in
                 guard url.isWebURL else {
