@@ -16,17 +16,23 @@ final class FlareDistortionWaveTests: XCTestCase {
         XCTAssertEqual(down.type, .verticalDown)
         XCTAssertEqual(down.anticipation, 0.24, accuracy: 1e-6)
         XCTAssertEqual(down.inhale, 48.0, accuracy: 1e-6)
-        XCTAssertEqual(down.travel, 2.28, accuracy: 1e-6)
-        XCTAssertEqual(down.linger, 0.22, accuracy: 1e-6)
-        XCTAssertEqual(down.rimFade, 2.55, accuracy: 1e-6)
-        XCTAssertEqual(down.hairlineLinger, 0.48, accuracy: 1e-6)
-        XCTAssertEqual(down.hairlineFade, 2.50, accuracy: 1e-6)
-        XCTAssertEqual(down.duration, 3.44, accuracy: 1e-6)
-        XCTAssertEqual(down.amplitude, 36.0, accuracy: 1e-6)
-        XCTAssertEqual(down.lensWidth, 150.0, accuracy: 1e-6)
-        XCTAssertEqual(down.aberration, 0.82, accuracy: 1e-6)
-        XCTAssertEqual(down.blur, 18.0, accuracy: 1e-6)
-        XCTAssertEqual(down.particleCount, 68)
+        XCTAssertEqual(down.travel, 2.36, accuracy: 1e-6)
+        XCTAssertEqual(down.linger, 0.92, accuracy: 1e-6)
+        XCTAssertEqual(down.rimFade, 2.45, accuracy: 1e-6)
+        XCTAssertEqual(down.hairlineLinger, 0.46, accuracy: 1e-6)
+        XCTAssertEqual(down.hairlineFade, 2.55, accuracy: 1e-6)
+        XCTAssertEqual(down.duration, 4.17, accuracy: 1e-6)
+        XCTAssertEqual(down.amplitude, 38.0, accuracy: 1e-6)
+        XCTAssertEqual(down.lensWidth, 162.0, accuracy: 1e-6)
+        XCTAssertEqual(down.aberration, 0.84, accuracy: 1e-6)
+        XCTAssertEqual(down.swell, 40.0, accuracy: 1e-6)
+        XCTAssertEqual(down.blur, 26.0, accuracy: 1e-6)
+        XCTAssertEqual(down.blurAhead, 115.0, accuracy: 1e-6)
+        XCTAssertEqual(down.blurBehind, 360.0, accuracy: 1e-6)
+        XCTAssertEqual(down.rimWidth, 20.0, accuracy: 1e-6)
+        XCTAssertEqual(down.rimUnevenness, 1.42, accuracy: 1e-6)
+        XCTAssertEqual(down.rimSoftness, 420.0, accuracy: 1e-6)
+        XCTAssertEqual(down.particleCount, 72)
         XCTAssertEqual(down.palette, .colorful)
     }
 
@@ -62,7 +68,7 @@ final class FlareDistortionWaveTests: XCTestCase {
         XCTAssertGreaterThan(anticipation.gravity, 0)
 
         let midTravel = FlareDistortionWaveFront(
-            progress: 0.24,
+            progress: 0.22,
             source: loadingIconRect,
             size: size,
             style: style
@@ -70,10 +76,12 @@ final class FlareDistortionWaveTests: XCTestCase {
         XCTAssertTrue(midTravel.launched)
         XCTAssertEqual(midTravel.origin.x, Double(loadingIconRect.midX), accuracy: 1e-6)
         XCTAssertEqual(midTravel.origin.y, Double(loadingIconRect.midY), accuracy: 1e-6)
-        XCTAssertGreaterThan(midTravel.tilt, 3.0)
-        XCTAssertGreaterThan(midTravel.squash, 1.9)
-        XCTAssertGreaterThan(midTravel.energy, 0.1)
-        XCTAssertGreaterThan(midTravel.glow, 0.1)
+        XCTAssertGreaterThan(midTravel.tilt, 3.18)
+        XCTAssertGreaterThan(midTravel.squash, 1.08)
+        XCTAssertLessThan(midTravel.squash, 1.28)
+        XCTAssertGreaterThan(midTravel.swell, 35.0)
+        XCTAssertGreaterThan(midTravel.energy, 0.75)
+        XCTAssertGreaterThan(midTravel.glow, 0.75)
         XCTAssertEqual(midTravel.packed.count, 19)
 
         let particles = (0..<style.particleCount).map {
@@ -101,7 +109,7 @@ final class FlareDistortionWaveTests: XCTestCase {
         )
         XCTAssertEqual(residueStage.energy, 0, accuracy: 1e-6)
         XCTAssertEqual(residueStage.glow, 0, accuracy: 1e-6)
-        XCTAssertGreaterThan(residueStage.rim, 0.5)
+        XCTAssertGreaterThan(residueStage.rim, 0.85)
 
         let settled = FlareDistortionWaveFront(
             progress: 0.97,
@@ -112,6 +120,7 @@ final class FlareDistortionWaveTests: XCTestCase {
         XCTAssertTrue(settled.hasCleared)
         XCTAssertEqual(settled.energy, 0, accuracy: 1e-6)
         XCTAssertEqual(settled.glow, 0, accuracy: 1e-6)
+        XCTAssertLessThan(settled.rim, 0.08)
     }
 
     func testRimLumpsAndParticlesAreDeterministic() {

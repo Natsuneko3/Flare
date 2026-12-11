@@ -339,15 +339,28 @@ static DWField dwFieldAt(float2 p, device const float *f) {
     float g = max(length(grad), 1e-3);
 
     float bend;
+    float tangentSlope = 0.0;
     if (f[15] > 0.5) {
         float a = atan2(q.y, q.x);
         bend = 0.62 * sin(2.0 * a + time * 1.1) + 0.38 * sin(3.0 * a - time * 1.5 + 1.7);
+        tangentSlope = (1.24 * cos(2.0 * a + time * 1.1) + 1.14 * cos(3.0 * a - time * 1.5 + 1.7)) / max(l, 48.0);
     } else {
-        float s = mx * 0.0058;
-        bend = 0.62 * sin(s + time * 1.1) + 0.38 * sin(s * 2.1 - time * 1.5 + 1.7);
+        float a = atan2(q.y, mx);
+        float radialGate = smoothstep(18.0, 115.0, l);
+        float p1 = 2.0 * a + time * 1.22 + 0.45;
+        float p2 = 3.0 * a - time * 1.58 + 1.70;
+        float p3 = 4.0 * a + time * 0.95 - 0.85;
+        float angular = 0.48 * sin(p1) + 0.34 * sin(p2) + 0.18 * cos(p3);
+        float s = mx * 0.0095 + q.y * 0.0036;
+        float spatial = 0.58 * sin(s + time * 1.12) + 0.42 * sin(s * 2.15 - time * 1.48 + 1.70);
+        bend = mix(spatial, 0.62 * angular + 0.38 * spatial, radialGate);
+        float dAngular = 0.96 * cos(p1) + 1.02 * cos(p2) - 0.72 * sin(p3);
+        tangentSlope = radialGate * 0.62 * dAngular / max(l, 48.0);
     }
 
-    float2 n = grad / g;
+    float2 baseN = grad / g;
+    float2 tangent = float2(-baseN.y, baseN.x);
+    float2 n = normalize(baseN + tangent * (swell * tangentSlope));
     DWField out;
     out.d = (l - radius) / g + swell * bend;
     out.n = float2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
@@ -481,14 +494,16 @@ static float2 dwPerimeterAt(float2 p, float2 halfSize, float r) {
     return float2(p.y < 0.0 ? (p.x >= 0.0 ? p.x : P + p.x) : ex + 2.0 * arc + 2.0 * ey + (ex - p.x), P);
 }
 
-static float dwRimThickness(float s, float P, device const float *lumps, int count) {
+static float dwRimThickness(float s, float P, float time, device const float *lumps, int count) {
     float t = 0.08;
     for (int i = 0; i + 2 < count; i += 3) {
         float ds = s - lumps[i];
         ds -= P * rint(ds / P);
         t += lumps[i + 2] * exp(-dwSq(ds / max(lumps[i + 1], 1e-3)));
     }
-    return t / 1.0498;
+    float u = (s / max(P, 1.0)) * 2.0 * M_PI_F;
+    float organic = 1.0 + 0.22 * sin(3.0 * u + time * 1.15) + 0.14 * cos(5.0 * u - time * 1.45 + 0.9);
+    return (t / 1.0498) * organic;
 }
 
 static float dwDither(float2 p) {
@@ -523,7 +538,8 @@ static float3 dwPaletteAt(device const float *palette, int count, float u) {
     float2 size = max(float2(f[8], f[9]), float2(1.0));
     float2 c = p - size * 0.5;
     float inset = max(-dwContinuousRectSDF(c, size * 0.5, cornerRadius), 0.0);
-    bool nearEdge = rim > 0.0 && inset < max(rimWidth * 2.5 * (1.0 + 2.0 * unevenness), hairWidth * 0.5 + 0.75);
+    float maxRimInset = max(rimWidth * 4.2 * (1.0 + 2.2 * unevenness), hairWidth * 0.5 + 1.5);
+    bool nearEdge = rim > 0.0 && inset < maxRimInset;
     if (glow <= 0.0 && !nearEdge) return half4(0.0);
 
     DWField w = dwFieldAt(p, f);
@@ -531,22 +547,27 @@ static float3 dwPaletteAt(device const float *palette, int count, float u) {
 
     bool ring = f[15] > 0.5;
     float turn = atan2(w.q.y, w.q.x);
+    float arcTurn = atan2(w.q.y, w.q.x * f[4]);
     float spanAxis = ring ? size.x : (fabs(sin(f[14])) > 0.7 ? size.y : size.x);
     float orientSign = cos(f[14]) < 0.0 ? -1.0 : 1.0;
     float along = (w.q.x * orientSign) * (3.628 / max(spanAxis, 1.0));
     float lobes = ring
         ? 0.5 + 0.5 * sin(2.0 * turn + time * 1.4) * cos(turn - time * 0.7 + 1.2)
-        : 0.5 + 0.5 * sin(along * 1.3 + time * 1.4) * cos(along * 0.6 - time * 0.7 + 1.2);
+        : 0.5 + 0.5 * (
+            0.58 * sin(along * 1.7 + arcTurn * 1.5 + time * 1.42) * cos(along * 0.8 - arcTurn + time * 0.72 + 1.1) +
+            0.42 * sin(3.0 * arcTurn - time * 1.18 + 0.6)
+        );
+    float localLead = lead * mix(0.76, 1.26, lobes);
     float bandA = 0.0;
-    if (glow > 0.0 && d < lead) {
+    if (glow > 0.0 && d < localLead) {
         if (d >= 0.0) {
-            float k = 1.0 - d / max(lead, 1e-3);
+            float k = 1.0 - d / max(localLead, 1e-3);
             bandA = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
         } else {
-            float base = max(1.0 - clamp(-d / max(tail * mix(0.6, 1.3, lobes), 1e-3), 0.0, 1.0), 1e-5);
-            bandA = pow(base, 2.3);
+            float base = max(1.0 - clamp(-d / max(tail * mix(0.48, 1.38, lobes), 1e-3), 0.0, 1.0), 1e-5);
+            bandA = pow(base, 2.15);
         }
-        bandA *= glow * strength * mix(0.6, 1.0, exp(-inset / 140.0)) * dwHeldAt(p, f);
+        bandA *= glow * strength * mix(0.62, 1.0, exp(-inset / 150.0)) * dwHeldAt(p, f);
     }
 
     float around = atan2(c.y / size.y, c.x / size.x);
@@ -557,20 +578,26 @@ static float3 dwPaletteAt(device const float *palette, int count, float u) {
         float2 edge = dwPerimeterAt(c, size * 0.5, cornerRadius);
         float thickness = 1.0;
         if (unevenness > 0.0) {
-            thickness = max(1.0 + (dwRimThickness(edge.x, edge.y, lumps, lumpCount) - 1.0) * unevenness, 0.04);
+            thickness = max(1.0 + (dwRimThickness(edge.x, edge.y, time, lumps, lumpCount) - 1.0) * unevenness, 0.03);
         }
-        float hug = exp(-dwSq(inset / max(rimWidth * thickness, 1e-3)));
-        float reached = 1.0 - smoothstep(-lead * 0.7, lead * 0.5, d);
-        float kept = smoothstep(-rimSoftness, rimSoftness, d + (f[3] - f[12]) / w.g);
-        shimmer = 0.5 + 0.5 * sin(time * 3.4 - edge.x / edge.y * 4.0 * M_PI_F);
-        rimA = hug * reached * kept * rim * mix(1.0, 0.7 + 0.3 * shimmer, pulse);
+        float wRim = max(rimWidth * thickness, 1e-3);
+        float kCore = inset / wRim;
+        float kHalo = inset / (wRim * 1.75);
+        float edgeGuard = 1.0 - smoothstep(maxRimInset * 0.68, maxRimInset, inset);
+        float hug = (0.72 * exp(-kCore * kCore) + 0.28 * exp(-kHalo * kHalo)) * edgeGuard;
+        float lumpPresence = unevenness > 0.0 ? smoothstep(0.05, 0.88, thickness) : 1.0;
+        float reached = 1.0 - smoothstep(-lead * 0.75, lead * 0.55, d);
+        float lumpHold = (min(thickness, 2.6) - 1.0) * rimSoftness * 0.36;
+        float kept = smoothstep(-rimSoftness, rimSoftness, d + (f[3] - f[12]) / w.g + lumpHold);
+        shimmer = 0.5 + 0.5 * sin(time * 3.1 - edge.x / edge.y * 4.0 * M_PI_F);
+        rimA = hug * lumpPresence * reached * kept * rim * mix(1.0, 0.68 + 0.32 * shimmer, pulse);
 
         if (hairWidth > 0.0) {
-            float line = 1.0 - smoothstep(hairWidth * 0.5, hairWidth * 0.5 + 0.75, inset);
-            float hairKept = smoothstep(-rimSoftness, rimSoftness, d + (f[3] - f[18]) / w.g);
+            float line = 1.0 - smoothstep(hairWidth * 0.5, hairWidth * 0.5 + 0.85, inset);
+            float hairKept = smoothstep(-rimSoftness, rimSoftness, d + (f[3] - f[18]) / w.g + lumpHold * 0.5);
             hairA = line * reached * hairKept * rim * hairOpacity
-                * mix(0.5, 1.0, smoothstep(0.1, 1.5, thickness))
-                * mix(1.0, 0.55 + 0.45 * shimmer, pulse);
+                * mix(0.32, 1.0, smoothstep(0.08, 1.45, thickness))
+                * mix(1.0, 0.52 + 0.48 * shimmer, pulse);
         }
     }
 
@@ -579,23 +606,25 @@ static float3 dwPaletteAt(device const float *palette, int count, float u) {
     if (total <= 0.0005) return half4(0.0);
 
     int n = max(pc / 3 - 2, 1);
-    float flow = 0.62 + (ring ? turn / (2.0 * M_PI_F) : along * 0.2) + time * 0.13 + d * 0.0015
-        + (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));
+    float flow = 0.62 + (ring ? turn / (2.0 * M_PI_F) : along * 0.22 + 0.06 * sin(arcTurn * 2.0 + time * 0.8))
+        + time * 0.13 + d * 0.0015 + (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));
     float3 lab = dwPaletteAt(palette, n, flow);
     float3 warm = float3(palette[n * 3], palette[n * 3 + 1], palette[n * 3 + 2]);
     float3 cool = float3(palette[n * 3 + 3], palette[n * 3 + 4], palette[n * 3 + 5]);
-    lab = mix(lab, warm, 0.5 * exp(-dwSq((d - 30.0) / 50.0)));
-    lab = mix(lab, cool, 0.5 * exp(-dwSq((d + 84.0) / 72.0)));
-    lab.yz *= 1.22;
-    lab = mix(lab, float3(0.99, 0.0, 0.0), 0.74 * (1.0 - light) * exp(-dwSq((d + 8.0) / 26.0)));
+    lab = mix(lab, warm, 0.52 * exp(-dwSq((d - 32.0) / 56.0)));
+    lab = mix(lab, cool, 0.52 * exp(-dwSq((d + 88.0) / 78.0)));
+    lab.yz *= 1.24;
+    float crestW = mix(20.0, 34.0, lobes);
+    float crest = 0.54 * exp(-dwSq((d + 8.0) / crestW)) + 0.22 * exp(-dwSq((d + 18.0) / (crestW * 2.1)));
+    lab = mix(lab, float3(0.99, 0.0, 0.0), crest * (1.0 - light));
 
-    float3 rimLab = dwPaletteAt(palette, n, around / (2.0 * M_PI_F) + time * (0.12 + 0.25 * pulse) + inset * 0.0012);
-    rimLab.yz *= 1.1;
+    float3 rimLab = dwPaletteAt(palette, n, around / (2.0 * M_PI_F) + time * (0.11 + 0.22 * pulse) + inset * 0.0022);
+    rimLab.yz *= 1.20;
     lab = mix(lab, rimLab, rimA / (rimA + bandA + 1e-4));
 
     float3 rgb = dwOklabToSRGB(lab);
     if (hairA > 0.0) {
-        float3 hair = mix(dwOklabToSRGB(rimLab), mix(float3(1.0), float3(0.05), light), hairWhite * (0.5 + 0.5 * shimmer));
+        float3 hair = mix(dwOklabToSRGB(rimLab), mix(float3(1.0), float3(0.05), light), hairWhite * (0.45 + 0.55 * shimmer));
         rgb = (rgb * a * (1.0 - hairA) + hair * hairA) / total;
     }
 

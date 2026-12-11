@@ -26,6 +26,19 @@ class GlassDistortionWaveMathTest {
         val topDown = GlassDistortionWaveStyle.VerticalDown
         assertEquals(GlassDistortionWaveType.VerticalDown, topDown.type)
         assertEquals(0.24, topDown.anticipation, 1e-6)
+        assertEquals(2.36, topDown.travel, 1e-6)
+        assertEquals(0.92, topDown.linger, 1e-6)
+        assertEquals(2.45, topDown.rimFade, 1e-6)
+        assertEquals(40.0, topDown.swell, 1e-6)
+        assertEquals(26.0, topDown.blur, 1e-6)
+        assertEquals(115.0, topDown.blurAhead, 1e-6)
+        assertEquals(360.0, topDown.blurBehind, 1e-6)
+        assertEquals(20.0, topDown.rimWidth, 1e-6)
+        assertEquals(1.42, topDown.rimUnevenness, 1e-6)
+        assertEquals(420.0, topDown.rimSoftness, 1e-6)
+        assertEquals(4.17, topDown.durationSeconds, 1e-6)
+        assertEquals(4170, topDown.durationMillis)
+        assertEquals(72, topDown.particleCount)
         assertEquals(GlassDistortionWavePalette.Colorful, topDown.palette)
     }
 
@@ -58,7 +71,9 @@ class GlassDistortionWaveMathTest {
         assertTrue(downwardDome.launched)
         assertEquals(loadingIconSource.midX.toDouble(), downwardDome.originX, 1e-4)
         assertEquals(loadingIconSource.midY.toDouble(), downwardDome.originY, 1e-4)
-        assertTrue(downwardDome.squash > 1.9)
+        assertTrue(downwardDome.squash in 1.08..1.28)
+        assertTrue(downwardDome.swell > 35.0)
+        assertTrue(downwardDome.energy > 0.75)
         assertEquals(0.0, downwardDome.spine, 1e-4)
 
         var maxHorizontalOffset = 0f
@@ -82,7 +97,7 @@ class GlassDistortionWaveMathTest {
             )
         assertEquals(0.0, residueFront.energy, 1e-6)
         assertEquals(0.0, residueFront.glow, 1e-6)
-        assertTrue(residueFront.rim > 0.5)
+        assertTrue(residueFront.rim > 0.85)
     }
 
     @Test

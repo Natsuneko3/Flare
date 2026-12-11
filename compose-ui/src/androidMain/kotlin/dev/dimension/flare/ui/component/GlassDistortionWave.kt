@@ -592,15 +592,28 @@ Field fieldAt(float2 p) {
     float g = max(length(grad), 0.001);
 
     float bend;
+    float tangentSlope = 0.0;
     if (uField2.z > 0.5) {
         float a = atan(q.y, q.x);
         bend = 0.62 * sin(2.0 * a + time * 1.1) + 0.38 * sin(3.0 * a - time * 1.5 + 1.7);
+        tangentSlope = (1.24 * cos(2.0 * a + time * 1.1) + 1.14 * cos(3.0 * a - time * 1.5 + 1.7)) / max(l, 48.0);
     } else {
-        float s = mx * 0.0058;
-        bend = 0.62 * sin(s + time * 1.1) + 0.38 * sin(s * 2.1 - time * 1.5 + 1.7);
+        float a = atan(q.y, mx);
+        float radialGate = smoothstep(18.0, 115.0, l);
+        float p1 = 2.0 * a + time * 1.22 + 0.45;
+        float p2 = 3.0 * a - time * 1.58 + 1.70;
+        float p3 = 4.0 * a + time * 0.95 - 0.85;
+        float angular = 0.48 * sin(p1) + 0.34 * sin(p2) + 0.18 * cos(p3);
+        float s = mx * 0.0095 + q.y * 0.0036;
+        float spatial = 0.58 * sin(s + time * 1.12) + 0.42 * sin(s * 2.15 - time * 1.48 + 1.70);
+        bend = mix(spatial, 0.62 * angular + 0.38 * spatial, radialGate);
+        float dAngular = 0.96 * cos(p1) + 1.02 * cos(p2) - 0.72 * sin(p3);
+        tangentSlope = radialGate * 0.62 * dAngular / max(l, 48.0);
     }
 
-    float2 n = grad / g;
+    float2 baseN = grad / g;
+    float2 tangent = float2(-baseN.y, baseN.x);
+    float2 n = normalize(baseN + tangent * (swell * tangentSlope));
     Field outField;
     outField.d = (l - radius) / g + swell * bend;
     outField.n = float2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
@@ -617,22 +630,40 @@ float jitterAngle(float2 px) {
     return fract(52.9829189 * fract(dot(px, float2(0.06711056, 0.00583715)))) * 6.2831853;
 }
 
-half4 sampleProgressiveBlur(float2 centerPx, float radiusPx, float phaseOffset) {
-    if (radiusPx < 0.6) {
+half4 sampleGaussianSpiral32(float2 centerPx, float radiusPx, float phaseOffset) {
+    if (radiusPx < 0.55) {
         return sampleClamped(centerPx);
     }
-    half4 acc = sampleClamped(centerPx) * 1.4;
-    float total = 1.4;
-    for (int i = 0; i < 10; ++i) {
+    half4 acc = half4(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 32; ++i) {
         float fi = float(i) + 0.5;
-        float radial = fi / 10.0;
+        float radial = fi / 32.0;
         float angle = fi * 2.39996323 + phaseOffset;
-        float weight = exp(-1.55 * radial);
+        float weight = exp(-2.15 * radial);
         float2 offset = sqrt(radial) * radiusPx * float2(cos(angle), sin(angle));
         acc += sampleClamped(centerPx + offset) * half(weight);
         total += weight;
     }
-    return acc / half(total);
+    return acc / half(max(total, 0.001));
+}
+
+half4 sampleGaussianSpiral18(float2 centerPx, float radiusPx, float phaseOffset) {
+    if (radiusPx < 0.55) {
+        return sampleClamped(centerPx);
+    }
+    half4 acc = half4(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 18; ++i) {
+        float fi = float(i) + 0.5;
+        float radial = fi / 18.0;
+        float angle = fi * 2.39996323 + phaseOffset;
+        float weight = exp(-2.15 * radial);
+        float2 offset = sqrt(radial) * radiusPx * float2(cos(angle), sin(angle));
+        acc += sampleClamped(centerPx + offset) * half(weight);
+        total += weight;
+    }
+    return acc / half(max(total, 0.001));
 }
 
 half4 main(float2 fragCoord) {
@@ -654,17 +685,21 @@ half4 main(float2 fragCoord) {
 
     float bu = w.d / max(w.d > 0.0 ? uBlurRange.x : uBlurRange.y, 0.001);
     float blurRadiusPx = energy * uLensParams.w * exp(-bu * bu) * held * uDensity;
-    float basePhase = jitterAngle(fragCoord) * 0.35;
+    float2 disp = s - p;
+    if (blurRadiusPx < 0.55 && dot(split, split) < 0.0625 && dot(disp, disp) < 0.0025) {
+        return sampleClamped(fragCoord);
+    }
+    float basePhase = jitterAngle(fragCoord) * 0.14;
 
     if (dot(split, split) < 0.0625) {
-        return sampleProgressiveBlur(s * uDensity, blurRadiusPx, basePhase);
+        return sampleGaussianSpiral32(s * uDensity, blurRadiusPx, basePhase);
     }
 
-    half4 c0 = sampleProgressiveBlur((s - split) * uDensity, blurRadiusPx, basePhase);
-    half4 c1 = sampleProgressiveBlur((s - split * 0.5) * uDensity, blurRadiusPx, basePhase + 1.256637);
-    half4 c2 = sampleProgressiveBlur(s * uDensity, blurRadiusPx, basePhase + 2.513274);
-    half4 c3 = sampleProgressiveBlur((s + split * 0.5) * uDensity, blurRadiusPx, basePhase + 3.769911);
-    half4 c4 = sampleProgressiveBlur((s + split) * uDensity, blurRadiusPx, basePhase + 5.026548);
+    half4 c0 = sampleGaussianSpiral18((s - split) * uDensity, blurRadiusPx, basePhase);
+    half4 c1 = sampleGaussianSpiral18((s - split * 0.5) * uDensity, blurRadiusPx, basePhase + 1.256637);
+    half4 c2 = sampleGaussianSpiral18(s * uDensity, blurRadiusPx, basePhase + 2.513274);
+    half4 c3 = sampleGaussianSpiral18((s + split * 0.5) * uDensity, blurRadiusPx, basePhase + 3.769911);
+    half4 c4 = sampleGaussianSpiral18((s + split) * uDensity, blurRadiusPx, basePhase + 5.026548);
 
     half3 rgb =
         c0.rgb * half3(0.571, 0.000, 0.000) +
@@ -731,8 +766,15 @@ Field fieldAt(float2 p) {
         float a = atan(q.y, q.x);
         bend = 0.62 * sin(2.0 * a + time * 1.1) + 0.38 * sin(3.0 * a - time * 1.5 + 1.7);
     } else {
-        float s = mx * 0.0058;
-        bend = 0.62 * sin(s + time * 1.1) + 0.38 * sin(s * 2.1 - time * 1.5 + 1.7);
+        float a = atan(q.y, mx);
+        float radialGate = smoothstep(18.0, 115.0, l);
+        float angular =
+            0.48 * sin(2.0 * a + time * 1.22 + 0.45) +
+            0.34 * sin(3.0 * a - time * 1.58 + 1.70) +
+            0.18 * cos(4.0 * a + time * 0.95 - 0.85);
+        float s = mx * 0.0095 + q.y * 0.0036;
+        float spatial = 0.58 * sin(s + time * 1.12) + 0.42 * sin(s * 2.15 - time * 1.48 + 1.70);
+        bend = mix(spatial, 0.62 * angular + 0.38 * spatial, radialGate);
     }
 
     Field outField;
@@ -799,7 +841,7 @@ float lumpTerm(float s, float P, float3 lump) {
     return lump.z * exp(-k * k);
 }
 
-float rimThickness(float s, float P) {
+float rimThickness(float s, float P, float time) {
     float t = 0.08 +
         lumpTerm(s, P, lump0) +
         lumpTerm(s, P, lump1) +
@@ -808,7 +850,9 @@ float rimThickness(float s, float P) {
         lumpTerm(s, P, lump4) +
         lumpTerm(s, P, lump5) +
         lumpTerm(s, P, lump6);
-    return t / 1.0498;
+    float u = (s / max(P, 1.0)) * 2.0 * PI;
+    float organic = 1.0 + 0.22 * sin(3.0 * u + time * 1.15) + 0.14 * cos(5.0 * u - time * 1.45 + 0.9);
+    return (t / 1.0498) * organic;
 }
 
 float3 pickPalette(int idx) {
@@ -873,7 +917,8 @@ half4 main(float2 fragCoord) {
 
     float2 c = p - uSizeDp * 0.5;
     float inset = max(-continuousRectSDF(c, uSizeDp * 0.5, cornerRadius), 0.0);
-    bool nearEdge = rim > 0.0 && inset < max(rimWidth * 2.5 * (1.0 + 2.0 * unevenness), hairWidth * 0.5 + 0.75);
+    float maxRimInset = max(rimWidth * 4.2 * (1.0 + 2.2 * unevenness), hairWidth * 0.5 + 1.5);
+    bool nearEdge = rim > 0.0 && inset < maxRimInset;
     if (glow <= 0.0 && !nearEdge) {
         return half4(0.0);
     }
@@ -887,24 +932,29 @@ half4 main(float2 fragCoord) {
 
     bool ring = uField2.w > 0.5;
     float turn = atan(w.q.y, w.q.x);
+    float arcTurn = atan(w.q.y, w.q.x * uField1.x);
     float spanAxis = ring ? uSizeDp.x : (abs(sin(uField2.z)) > 0.7 ? uSizeDp.y : uSizeDp.x);
     float orientSign = cos(uField2.z) < 0.0 ? -1.0 : 1.0;
     float along = (w.q.x * orientSign) * (3.628 / max(spanAxis, 1.0));
     float lobes = ring
         ? 0.5 + 0.5 * sin(2.0 * turn + time * 1.4) * cos(turn - time * 0.7 + 1.2)
-        : 0.5 + 0.5 * sin(along * 1.3 + time * 1.4) * cos(along * 0.6 - time * 0.7 + 1.2);
+        : 0.5 + 0.5 * (
+            0.58 * sin(along * 1.7 + arcTurn * 1.5 + time * 1.42) * cos(along * 0.8 - arcTurn + time * 0.72 + 1.1) +
+            0.42 * sin(3.0 * arcTurn - time * 1.18 + 0.6)
+        );
 
+    float localLead = lead * mix(0.76, 1.26, lobes);
     float bandA = 0.0;
-    if (glow > 0.0 && d < lead) {
+    if (glow > 0.0 && d < localLead) {
         if (d >= 0.0) {
-            float k = 1.0 - d / max(lead, 0.001);
+            float k = 1.0 - d / max(localLead, 0.001);
             bandA = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
         } else {
-            float tailSpan = max(tail * mix(0.6, 1.3, lobes), 0.001);
+            float tailSpan = max(tail * mix(0.48, 1.38, lobes), 0.001);
             float base = max(1.0 - clamp(-d / tailSpan, 0.0, 1.0), 0.00001);
-            bandA = pow(base, 2.3);
+            bandA = pow(base, 2.15);
         }
-        bandA *= glow * strength * mix(0.6, 1.0, exp(-inset / 140.0)) * heldAt(p);
+        bandA *= glow * strength * mix(0.62, 1.0, exp(-inset / 150.0)) * heldAt(p);
     }
 
     float around = atan(c.y / max(uSizeDp.y, 1.0), c.x / max(uSizeDp.x, 1.0));
@@ -915,20 +965,26 @@ half4 main(float2 fragCoord) {
         float2 edge = perimeterAt(c, uSizeDp * 0.5, cornerRadius);
         float thickness = 1.0;
         if (unevenness > 0.0) {
-            thickness = max(1.0 + (rimThickness(edge.x, edge.y) - 1.0) * unevenness, 0.04);
+            thickness = max(1.0 + (rimThickness(edge.x, edge.y, time) - 1.0) * unevenness, 0.03);
         }
-        float hug = exp(-sq(inset / max(rimWidth * thickness, 0.001)));
-        float reached = 1.0 - smoothstep(-lead * 0.7, lead * 0.5, d);
-        float kept = smoothstep(-rimSoftness, rimSoftness, d + (uField0.w - uField2.x) / w.g);
-        shimmer = 0.5 + 0.5 * sin(time * 3.4 - edge.x / edge.y * 4.0 * PI);
-        rimA = hug * reached * kept * rim * mix(1.0, 0.7 + 0.3 * shimmer, pulse);
+        float wRim = max(rimWidth * thickness, 0.001);
+        float kCore = inset / wRim;
+        float kHalo = inset / (wRim * 1.75);
+        float edgeGuard = 1.0 - smoothstep(maxRimInset * 0.68, maxRimInset, inset);
+        float hug = (0.72 * exp(-kCore * kCore) + 0.28 * exp(-kHalo * kHalo)) * edgeGuard;
+        float lumpPresence = unevenness > 0.0 ? smoothstep(0.05, 0.88, thickness) : 1.0;
+        float reached = 1.0 - smoothstep(-lead * 0.75, lead * 0.55, d);
+        float lumpHold = (min(thickness, 2.6) - 1.0) * rimSoftness * 0.36;
+        float kept = smoothstep(-rimSoftness, rimSoftness, d + (uField0.w - uField2.x) / w.g + lumpHold);
+        shimmer = 0.5 + 0.5 * sin(time * 3.1 - edge.x / edge.y * 4.0 * PI);
+        rimA = hug * lumpPresence * reached * kept * rim * mix(1.0, 0.68 + 0.32 * shimmer, pulse);
 
         if (hairWidth > 0.0) {
-            float line = 1.0 - smoothstep(hairWidth * 0.5, hairWidth * 0.5 + 0.75, inset);
-            float hairKept = smoothstep(-rimSoftness, rimSoftness, d + (uField0.w - uField3.y) / w.g);
+            float line = 1.0 - smoothstep(hairWidth * 0.5, hairWidth * 0.5 + 0.85, inset);
+            float hairKept = smoothstep(-rimSoftness, rimSoftness, d + (uField0.w - uField3.y) / w.g + lumpHold * 0.5);
             hairA = line * reached * hairKept * rim * hairOpacity
-                * mix(0.5, 1.0, smoothstep(0.1, 1.5, thickness))
-                * mix(1.0, 0.55 + 0.45 * shimmer, pulse);
+                * mix(0.32, 1.0, smoothstep(0.08, 1.45, thickness))
+                * mix(1.0, 0.52 + 0.48 * shimmer, pulse);
         }
     }
 
@@ -938,22 +994,24 @@ half4 main(float2 fragCoord) {
         return half4(0.0);
     }
 
-    float flow = 0.62 + (ring ? turn / (2.0 * PI) : along * 0.2) + time * 0.13 + d * 0.0015 +
-        (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));
+    float flow = 0.62 + (ring ? turn / (2.0 * PI) : along * 0.22 + 0.06 * sin(arcTurn * 2.0 + time * 0.8)) +
+        time * 0.13 + d * 0.0015 + (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));
     float3 lab = paletteAt(flow);
-    lab = mix(lab, palAhead, 0.5 * exp(-sq((d - 30.0) / 50.0)));
-    lab = mix(lab, palBehind, 0.5 * exp(-sq((d + 84.0) / 72.0)));
-    lab.yz *= 1.22;
-    lab = mix(lab, float3(0.99, 0.0, 0.0), 0.74 * (1.0 - light) * exp(-sq((d + 8.0) / 26.0)));
+    lab = mix(lab, palAhead, 0.52 * exp(-sq((d - 32.0) / 56.0)));
+    lab = mix(lab, palBehind, 0.52 * exp(-sq((d + 88.0) / 78.0)));
+    lab.yz *= 1.24;
+    float crestW = mix(20.0, 34.0, lobes);
+    float crest = 0.54 * exp(-sq((d + 8.0) / crestW)) + 0.22 * exp(-sq((d + 18.0) / (crestW * 2.1)));
+    lab = mix(lab, float3(0.99, 0.0, 0.0), crest * (1.0 - light));
 
-    float3 rimLab = paletteAt(around / (2.0 * PI) + time * (0.12 + 0.25 * pulse) + inset * 0.0012);
-    rimLab.yz *= 1.1;
+    float3 rimLab = paletteAt(around / (2.0 * PI) + time * (0.11 + 0.22 * pulse) + inset * 0.0022);
+    rimLab.yz *= 1.20;
     lab = mix(lab, rimLab, rimA / (rimA + bandA + 0.0001));
 
     float3 rgb = oklabToSRGB(lab);
     if (hairA > 0.0) {
         float3 hairTarget = mix(float3(1.0), float3(0.05), light);
-        float3 hair = mix(oklabToSRGB(rimLab), hairTarget, hairWhite * (0.5 + 0.5 * shimmer));
+        float3 hair = mix(oklabToSRGB(rimLab), hairTarget, hairWhite * (0.45 + 0.55 * shimmer));
         rgb = (rgb * a * (1.0 - hairA) + hair * hairA) / total;
     }
 

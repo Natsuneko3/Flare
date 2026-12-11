@@ -347,8 +347,35 @@ nonisolated public struct FlareDistortionWaveStyle: Equatable, Sendable {
         self.type = type
         if type == .verticalDown {
             anticipation = 0.24
+            travel = 2.36
+            linger = 0.92
+            rimFade = 2.45
             inhale = 48.0
-            defaultLean = 0.14
+            amplitude = 38.0
+            lensWidth = 162.0
+            aberration = 0.84
+            swell = 40.0
+            blur = 26.0
+            blurAhead = 115.0
+            blurBehind = 360.0
+            lead = 148.0
+            tail = 335.0
+            strength = 0.94
+            rimWidth = 20.0
+            rimUnevenness = 1.42
+            rimStrength = 0.94
+            rimSoftness = 420.0
+            rimPulse = 0.72
+            hairlineWidth = 1.4
+            hairlineOpacity = 0.90
+            hairlineWhite = 0.92
+            hairlineLinger = 0.46
+            hairlineFade = 2.55
+            orientation = 0.68
+            defaultLean = 0.36
+            particleCount = 72
+            particleSize = 2.2
+            particleLife = 2.65
             return
         }
         guard type == .center else { return }
@@ -465,16 +492,20 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
 
     public static let coverZone = 60.0
     private static let baseArcSquash = 1.4
+    private static let downwardDomeSquash = 1.14
     private static let showcaseCardAspect = 1.33
-    private static let downwardCardAspect = 1.42
+    private static let downwardPhoneAspect = 1.85
     private static let maxAspectSquash = 1.68
-    private static let maxDownwardAspectSquash = 1.52
+    private static let minDownwardAspectSquash = 0.96
+    private static let maxDownwardAspectSquash = 1.08
     private static let release = 0.22
     private static let gatheredGlow = 0.5
     private static let overshoot = 100.0
     private static let maxTilt = 0.45
     private static let settleStart = 0.22
     private static let settleEnd = 0.58
+    private static let downwardSettleStart = 0.30
+    private static let downwardSettleEnd = 0.68
 
     public init(
         progress: Double,
@@ -496,12 +527,16 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
         let w = max(Double(size.width), 1.0)
         let h = max(Double(size.height), 1.0)
         let aspectRatio = sideways ? (w / h) : (h / w)
-        let aspectSquash: Double = if downward {
-            min(max(aspectRatio / Self.downwardCardAspect, 1.0), Self.maxDownwardAspectSquash)
+        let fullSquash: Double = if ring {
+            1.0
+        } else if downward {
+            Self.downwardDomeSquash * min(
+                max(aspectRatio / Self.downwardPhoneAspect, Self.minDownwardAspectSquash),
+                Self.maxDownwardAspectSquash
+            )
         } else {
-            min(max(aspectRatio / Self.showcaseCardAspect, 1.0), Self.maxAspectSquash)
+            Self.baseArcSquash * min(max(aspectRatio / Self.showcaseCardAspect, 1.0), Self.maxAspectSquash)
         }
-        let fullSquash = ring ? 1.0 : Self.baseArcSquash * aspectSquash
         let startRadius = Double(min(source.width, source.height)) * 0.5
         let length = Double(sideways ? source.height : source.width)
         let startSpine = ring ? 0.0 : max(0, length * 0.5 - startRadius)
@@ -540,7 +575,9 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
         }
 
         let crossed = reach + (style.swell + Self.coverZone) * fullSquash
-        let settling = 1.0 - Self.smooth(Self.settleStart, Self.settleEnd, x)
+        let settleFrom = downward ? Self.downwardSettleStart : Self.settleStart
+        let settleTo = downward ? Self.downwardSettleEnd : Self.settleEnd
+        let settling = 1.0 - Self.smooth(settleFrom, settleTo, x)
         let facing = Self.smooth(0, 0.1, moved)
 
         self.origin = CGPoint(
@@ -554,11 +591,12 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
             ? launchRadius + style.inhale * (1.0 - gathered)
             : launchRadius + (crossed + Self.overshoot - launchRadius) * moved
         self.moved = moved
-        let squashEnd = downward ? 0.30 : 0.28
+        let squashEnd = downward ? 0.22 : 0.28
         self.squash = 1.0 + (fullSquash - 1.0) * Self.smooth(0, squashEnd, moved)
         self.time = t
         self.energy = Self.smooth(0, 0.05, x) * settling
-        self.swell = style.swell * Self.smooth(0, 0.24, moved)
+        let swellRampEnd = downward ? 0.10 : 0.24
+        self.swell = style.swell * Self.smooth(0, swellRampEnd, moved)
         self.size = CGSize(width: w, height: h)
         self.gravity = style.pull * gathered * (1.0 - Self.smooth(0, Self.release, sinceLaunch))
         let gatheredPeak = min(Self.gatheredGlow * max(style.gatherGlow, 0), 1)
@@ -572,7 +610,8 @@ nonisolated public struct FlareDistortionWaveFront: Equatable, Sendable {
             style.rimEasing.evaluate((sinceLaunch - style.linger) / max(style.rimFade, 0.01))
         self.hairClearRadius = clearStart + (clearEnd - clearStart) *
             style.rimEasing.evaluate((sinceLaunch - style.linger - style.hairlineLinger) / max(style.hairlineFade, 0.01))
-        self.rim = style.rimStrength * Self.smooth(0, 0.09, x) * (1.0 - Self.smooth(0.91, 1.0, t / max(total, 0.001)))
+        let rimEndFadeStart = downward ? 0.76 : 0.91
+        self.rim = style.rimStrength * Self.smooth(0, 0.09, x) * (1.0 - Self.smooth(rimEndFadeStart, 1.0, t / max(total, 0.001)))
 
         let falling = min(t / max(style.anticipation, 0.001), 1)
         self.fallen = falling * falling
@@ -795,7 +834,8 @@ nonisolated public struct FlareDistortionWaveParticle: Sendable {
 
 @MainActor
 enum FlareDistortionWaveShaders {
-    static let nearBlur: Double = 7.0
+    static let nearBlur: Double = 6.0
+    static let midBlur: Double = 14.0
 
     static let library: ShaderLibrary? = {
         guard let device = MTLCreateSystemDefaultDevice() else { return nil }
@@ -1176,6 +1216,9 @@ public struct FlareLibrariesDistortionWaveOverlay: View {
         style: FlareDistortionWaveStyle,
         blurred: Bool
     ) -> some View {
+        let nearR = min(FlareDistortionWaveShaders.nearBlur, max(style.blur * 0.4, 1.0))
+        let midR = min(FlareDistortionWaveShaders.midBlur, max(style.blur * 0.72, nearR + 0.5))
+        let farR = max(style.blur, midR + 0.5)
         let base = Image(uiImage: snapshot)
             .resizable()
             .frame(width: size.width, height: size.height)
@@ -1183,29 +1226,45 @@ public struct FlareLibrariesDistortionWaveOverlay: View {
             base
             if blurred {
                 base
-                    .compositingGroup()
-                    .blur(radius: FlareDistortionWaveShaders.nearBlur)
+                    .blur(radius: nearR, opaque: true)
+                    .frame(width: size.width, height: size.height)
+                    .clipped()
                     .colorEffect(
                         library.flareDistortionWaveBlurMask(
                             .floatArray(field),
-                            .float(style.blur),
+                            .float(farR),
                             .float(style.blurAhead),
                             .float(style.blurBehind),
                             .float(0),
-                            .float(FlareDistortionWaveShaders.nearBlur)
+                            .float(nearR)
                         )
                     )
                 base
-                    .compositingGroup()
-                    .blur(radius: style.blur)
+                    .blur(radius: midR, opaque: true)
+                    .frame(width: size.width, height: size.height)
+                    .clipped()
                     .colorEffect(
                         library.flareDistortionWaveBlurMask(
                             .floatArray(field),
-                            .float(style.blur),
+                            .float(farR),
                             .float(style.blurAhead),
                             .float(style.blurBehind),
-                            .float(FlareDistortionWaveShaders.nearBlur),
-                            .float(style.blur)
+                            .float(nearR),
+                            .float(midR)
+                        )
+                    )
+                base
+                    .blur(radius: farR, opaque: true)
+                    .frame(width: size.width, height: size.height)
+                    .clipped()
+                    .colorEffect(
+                        library.flareDistortionWaveBlurMask(
+                            .floatArray(field),
+                            .float(farR),
+                            .float(style.blurAhead),
+                            .float(style.blurBehind),
+                            .float(midR),
+                            .float(farR)
                         )
                     )
             }
@@ -1218,11 +1277,11 @@ public struct FlareLibrariesDistortionWaveOverlay: View {
                 .float(style.lensWidth),
                 .float(style.aberration),
                 .float(0),
-                .float(style.blur),
+                .float(farR),
                 .float(style.blurAhead),
                 .float(style.blurBehind)
             ),
-            maxSampleOffset: CGSize(width: 96, height: 96)
+            maxSampleOffset: CGSize(width: 128, height: 128)
         )
     }
     #endif
@@ -1408,33 +1467,52 @@ public struct FlareLibrariesDistortionWaveView<Trigger: Equatable, Content: View
         blurred: Bool
     ) -> some View {
         if let library, lensActing {
+            let nearR = min(FlareDistortionWaveShaders.nearBlur, max(style.blur * 0.4, 1.0))
+            let midR = min(FlareDistortionWaveShaders.midBlur, max(style.blur * 0.72, nearR + 0.5))
+            let farR = max(style.blur, midR + 0.5)
             ZStack {
                 content
                 if blurred {
                     content
                         .compositingGroup()
-                        .blur(radius: FlareDistortionWaveShaders.nearBlur)
+                        .blur(radius: nearR, opaque: true)
+                        .clipped()
                         .colorEffect(
                             library.flareDistortionWaveBlurMask(
                                 .floatArray(field),
-                                .float(style.blur),
+                                .float(farR),
                                 .float(style.blurAhead),
                                 .float(style.blurBehind),
                                 .float(0),
-                                .float(FlareDistortionWaveShaders.nearBlur)
+                                .float(nearR)
                             )
                         )
                     content
                         .compositingGroup()
-                        .blur(radius: style.blur)
+                        .blur(radius: midR, opaque: true)
+                        .clipped()
                         .colorEffect(
                             library.flareDistortionWaveBlurMask(
                                 .floatArray(field),
-                                .float(style.blur),
+                                .float(farR),
                                 .float(style.blurAhead),
                                 .float(style.blurBehind),
-                                .float(FlareDistortionWaveShaders.nearBlur),
-                                .float(style.blur)
+                                .float(nearR),
+                                .float(midR)
+                            )
+                        )
+                    content
+                        .compositingGroup()
+                        .blur(radius: farR, opaque: true)
+                        .clipped()
+                        .colorEffect(
+                            library.flareDistortionWaveBlurMask(
+                                .floatArray(field),
+                                .float(farR),
+                                .float(style.blurAhead),
+                                .float(style.blurBehind),
+                                .float(midR),
+                                .float(farR)
                             )
                         )
                 }
@@ -1447,11 +1525,11 @@ public struct FlareLibrariesDistortionWaveView<Trigger: Equatable, Content: View
                     .float(style.lensWidth),
                     .float(style.aberration),
                     .float(2.0),
-                    .float(style.blur),
+                    .float(farR),
                     .float(style.blurAhead),
                     .float(style.blurBehind)
                 ),
-                maxSampleOffset: CGSize(width: 96, height: 96)
+                maxSampleOffset: CGSize(width: 128, height: 128)
             )
         } else {
             content

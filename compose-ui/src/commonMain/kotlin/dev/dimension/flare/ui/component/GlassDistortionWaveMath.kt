@@ -410,8 +410,35 @@ public data class GlassDistortionWaveStyle(
             GlassDistortionWaveStyle(
                 type = GlassDistortionWaveType.VerticalDown,
                 anticipation = 0.24,
+                travel = 2.36,
+                linger = 0.92,
+                rimFade = 2.45,
                 inhale = 48.0,
-                defaultLean = 0.14,
+                amplitude = 38.0,
+                lensWidth = 162.0,
+                aberration = 0.84,
+                swell = 40.0,
+                blur = 26.0,
+                blurAhead = 115.0,
+                blurBehind = 360.0,
+                lead = 148.0,
+                tail = 335.0,
+                strength = 0.94,
+                rimWidth = 20.0,
+                rimUnevenness = 1.42,
+                rimStrength = 0.94,
+                rimSoftness = 420.0,
+                rimPulse = 0.72,
+                hairlineWidth = 1.4,
+                hairlineOpacity = 0.90,
+                hairlineWhite = 0.92,
+                hairlineLinger = 0.46,
+                hairlineFade = 2.55,
+                orientation = 0.68,
+                defaultLean = 0.36,
+                particleCount = 72,
+                particleSize = 2.2,
+                particleLife = 2.65,
             )
 
         public val Horizontal: GlassDistortionWaveStyle = GlassDistortionWaveStyle(type = GlassDistortionWaveType.Horizontal)
@@ -555,16 +582,20 @@ public data class GlassWaveFront(
     public companion object {
         public const val COVER_ZONE: Double = 60.0
         private const val BASE_ARC_SQUASH: Double = 1.4
+        private const val DOWNWARD_DOME_SQUASH: Double = 1.14
         private const val SHOWCASE_CARD_ASPECT: Double = 1.33
-        private const val DOWNWARD_CARD_ASPECT: Double = 1.42
+        private const val DOWNWARD_PHONE_ASPECT: Double = 1.85
         private const val MAX_ASPECT_SQUASH: Double = 1.68
-        private const val MAX_DOWNWARD_ASPECT_SQUASH: Double = 1.52
+        private const val MIN_DOWNWARD_ASPECT_SQUASH: Double = 0.96
+        private const val MAX_DOWNWARD_ASPECT_SQUASH: Double = 1.08
         private const val RELEASE_SECONDS: Double = 0.22
         private const val GATHERED_GLOW_PEAK: Double = 0.5
         private const val OVERSHOOT_PT: Double = 100.0
         private const val MAX_TILT_RAD: Double = 0.45
         private const val SETTLE_START: Double = 0.22
         private const val SETTLE_END: Double = 0.58
+        private const val DOWNWARD_SETTLE_START: Double = 0.30
+        private const val DOWNWARD_SETTLE_END: Double = 0.68
 
         public fun smooth(
             a: Double,
@@ -598,13 +629,24 @@ public data class GlassWaveFront(
             val w = max(widthDp.toDouble(), 1.0)
             val h = max(heightDp.toDouble(), 1.0)
             val aspectRatio = if (sideways) w / h else h / w
-            val aspectSquash =
-                if (downward) {
-                    (aspectRatio / DOWNWARD_CARD_ASPECT).coerceIn(1.0, MAX_DOWNWARD_ASPECT_SQUASH)
-                } else {
-                    (aspectRatio / SHOWCASE_CARD_ASPECT).coerceIn(1.0, MAX_ASPECT_SQUASH)
+            val fullSquash =
+                when {
+                    ring -> {
+                        1.0
+                    }
+
+                    downward -> {
+                        val factor =
+                            (aspectRatio / DOWNWARD_PHONE_ASPECT)
+                                .coerceIn(MIN_DOWNWARD_ASPECT_SQUASH, MAX_DOWNWARD_ASPECT_SQUASH)
+                        DOWNWARD_DOME_SQUASH * factor
+                    }
+
+                    else -> {
+                        val aspectSquash = (aspectRatio / SHOWCASE_CARD_ASPECT).coerceIn(1.0, MAX_ASPECT_SQUASH)
+                        BASE_ARC_SQUASH * aspectSquash
+                    }
                 }
-            val fullSquash = if (ring) 1.0 else BASE_ARC_SQUASH * aspectSquash
             val startRadius = min(source.width, source.height).toDouble() * 0.5
             val length = (if (sideways) source.height else source.width).toDouble()
             val startSpine = if (ring) 0.0 else max(0.0, length * 0.5 - startRadius)
@@ -646,7 +688,9 @@ public data class GlassWaveFront(
             }
 
             val crossed = reach + (style.swell + COVER_ZONE) * fullSquash
-            val settling = 1.0 - smooth(SETTLE_START, SETTLE_END, x)
+            val settleFrom = if (downward) DOWNWARD_SETTLE_START else SETTLE_START
+            val settleTo = if (downward) DOWNWARD_SETTLE_END else SETTLE_END
+            val settling = 1.0 - smooth(settleFrom, settleTo, x)
             val facing = smooth(0.0, 0.1, moved)
 
             val originX = source.midX.toDouble() + fullShift * facing * spineAxisX
@@ -660,10 +704,11 @@ public data class GlassWaveFront(
                 } else {
                     launchRadius + (crossed + OVERSHOOT_PT - launchRadius) * moved
                 }
-            val squashEnd = if (downward) 0.30 else 0.28
+            val squashEnd = if (downward) 0.22 else 0.28
             val squash = 1.0 + (fullSquash - 1.0) * smooth(0.0, squashEnd, moved)
             val energy = smooth(0.0, 0.05, x) * settling
-            val currentSwell = style.swell * smooth(0.0, 0.24, moved)
+            val swellRampEnd = if (downward) 0.10 else 0.24
+            val currentSwell = style.swell * smooth(0.0, swellRampEnd, moved)
             val gravity = style.pull * gathered * (1.0 - smooth(0.0, RELEASE_SECONDS, sinceLaunch))
             val gatheredGlow = min(GATHERED_GLOW_PEAK * max(style.gatherGlow, 0.0), 1.0)
             val glow =
@@ -685,10 +730,11 @@ public data class GlassWaveFront(
                     style.rimEasing.evaluate(
                         (sinceLaunch - style.linger - style.hairlineLinger) / max(style.hairlineFade, 0.01),
                     )
+            val rimEndFadeStart = if (downward) 0.76 else 0.91
             val rim =
                 style.rimStrength *
                     smooth(0.0, 0.09, x) *
-                    (1.0 - smooth(0.91, 1.0, t / max(totalDuration, 0.001)))
+                    (1.0 - smooth(rimEndFadeStart, 1.0, t / max(totalDuration, 0.001)))
 
             val falling = min(t / max(style.anticipation, 0.001), 1.0)
             val fallen = falling * falling
