@@ -67,6 +67,13 @@ struct TLDRView: View {
         self._presenter = .init(wrappedValue: .init(presenter: AiTLDRPresenter(source: text, targetLanguage: Locale.current.language.languageCode?.identifier ?? "en")))
     }
     
+    private var resolvedTldrText: String? {
+        guard case .success(let state) = onEnum(of: presenter.state) else {
+            return nil
+        }
+        return String(state.data)
+    }
+
     var body: some View {
         StateView(state: presenter.state) { text in
             Text(String(text))
@@ -80,6 +87,7 @@ struct TLDRView: View {
             ProgressView()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .flareDistortionWave(trigger: resolvedTldrText, direction: .vertical)
     }
 }
 
@@ -118,6 +126,13 @@ public struct TLDRTextView: View {
         self._presenter = .init(wrappedValue: .init(presenter: AiTLDRPresenter(source: text, targetLanguage: Locale.current.language.languageCode?.identifier ?? "en")))
     }
     
+    private var resolvedTldrText: String? {
+        guard case .success(let state) = onEnum(of: presenter.state) else {
+            return nil
+        }
+        return String(state.data)
+    }
+
     public var body: some View {
         StateView(state: presenter.state) { text in
             Text(String(text))
@@ -131,5 +146,6 @@ public struct TLDRTextView: View {
             ProgressView()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .flareDistortionWave(trigger: resolvedTldrText, direction: .vertical)
     }
 }

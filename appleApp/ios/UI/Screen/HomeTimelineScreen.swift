@@ -24,6 +24,8 @@ struct HomeTimelineScreen: View {
     @State private var canComposePresenter = KotlinPresenter(presenter: CanComposePresenter())
     @State private var changeLogPresenter: KotlinPresenter<ChangeLogPresenterState>
     @State private var changeLogAccessoryHost = ChangeLogAccessoryHost()
+    @State private var settledAccountKey: String?
+    @State private var accountSwitchTick: Int = 0
     private let currentVersion: String
 
     init(
@@ -113,6 +115,14 @@ struct HomeTimelineScreen: View {
                                     : changeLogAccessoryItems
                             )
                                 .id("\(tab.id):\(tab.contentSourceKey)")
+                        }
+                        .flareDistortionWave(trigger: accountSwitchTick, direction: .horizontal)
+                        .onChange(of: activeAccountKey, initial: true) { _, newValue in
+                            guard let newValue else { return }
+                            if let settledAccountKey, settledAccountKey != newValue {
+                                accountSwitchTick += 1
+                            }
+                            settledAccountKey = newValue
                         }
                         .safeAreaInset(edge: .top, spacing: 0) {
                             if resolvedTimelineAppearance.timelineDisplayMode == .gallery,
@@ -245,6 +255,13 @@ struct HomeTimelineScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
             }
         }
+    }
+
+    private var activeAccountKey: String? {
+        guard case .success(let state) = onEnum(of: activeAccountPresenter.state.user) else {
+            return nil
+        }
+        return state.data.handle.canonical
     }
 
     private var shouldShowChangeLog: Bool {

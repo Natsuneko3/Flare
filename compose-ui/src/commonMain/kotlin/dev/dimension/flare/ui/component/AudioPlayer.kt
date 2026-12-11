@@ -43,22 +43,6 @@ internal interface PlayerState {
     fun seekTo(position: Long)
 }
 
-// @Immutable
-// internal data class PlayerState(
-//    val playing: Boolean,
-//    val loading: Boolean,
-//    val position: Long,
-//    val duration: Long,
-// ) {
-//    val progress: Float
-//        get() =
-//            if (duration > 0) {
-//                position.toFloat() / duration
-//            } else {
-//                0f
-//            }
-// }
-
 @Composable
 internal expect fun rememberPlayerState(media: UiMedia): PlayerState
 
@@ -68,88 +52,78 @@ internal fun AudioPlayer(
     contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
-//    val context = LocalContext.current
-//    val player =
-//        remember {
-//            ExoPlayer
-//                .Builder(context)
-//                .build()
-//                .apply {
-//                    setMediaItem(MediaItem.fromUri(uri))
-//                }
-//        }
-//    val state = player.observeState()
-//    DisposableEffect(player) {
-//        onDispose {
-//            player.release()
-//        }
-//    }
     val state = rememberPlayerState(media)
     val playLabel = stringResource(Res.string.media_play_audio)
     val pauseLabel = stringResource(Res.string.media_pause_audio)
     val playbackPositionLabel = stringResource(Res.string.media_audio_playback_position)
-    Row(
+    PlatformVoiceWaveGlow(
+        active = state.playing,
+        level = 0.28f,
+        height = 36.dp,
         modifier =
             modifier.semantics {
                 contentDescription?.let { this.contentDescription = it }
             },
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        if (media.preview != null) {
-            NetworkImage(
-                model = media.preview,
-                contentDescription = contentDescription,
-                modifier =
-                    Modifier
-                        .size(48.dp),
-            )
-        }
         Row(
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            if (state.loading) {
-                PlatformCircularProgressIndicator(
+            if (media.preview != null) {
+                NetworkImage(
+                    model = media.preview,
+                    contentDescription = contentDescription,
                     modifier =
                         Modifier
-                            .padding(horizontal = 8.dp)
-                            .size(24.dp),
+                            .size(48.dp),
                 )
-            } else {
-                PlatformIconButton(
-                    onClick = {
-                        if (state.playing) {
-                            state.pause()
-                        } else {
-                            state.play()
-                        }
-                    },
-                ) {
-                    FAIcon(
-                        if (state.playing) {
-                            FontAwesomeIcons.Solid.CirclePause
-                        } else {
-                            FontAwesomeIcons.Solid.CirclePlay
+            }
+            Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                if (state.loading) {
+                    PlatformCircularProgressIndicator(
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 8.dp)
+                                .size(24.dp),
+                    )
+                } else {
+                    PlatformIconButton(
+                        onClick = {
+                            if (state.playing) {
+                                state.pause()
+                            } else {
+                                state.play()
+                            }
                         },
-                        contentDescription = if (state.playing) pauseLabel else playLabel,
+                    ) {
+                        FAIcon(
+                            if (state.playing) {
+                                FontAwesomeIcons.Solid.CirclePause
+                            } else {
+                                FontAwesomeIcons.Solid.CirclePlay
+                            },
+                            contentDescription = if (state.playing) pauseLabel else playLabel,
+                        )
+                    }
+                }
+                AnimatedVisibility(state.duration > 0) {
+                    var progress by remember(state.progress) { mutableFloatStateOf(state.progress) }
+                    PlatformSlider(
+                        progress,
+                        onValueChange = {
+                            progress = it
+                        },
+                        onValueChangeFinished = {
+                            state.seekTo((progress * state.duration).roundToLong())
+                        },
+                        enabled = !state.loading,
+                        modifier =
+                            Modifier.semantics {
+                                this.contentDescription = playbackPositionLabel
+                            },
                     )
                 }
-            }
-            AnimatedVisibility(state.duration > 0) {
-                var progress by remember(state.progress) { mutableFloatStateOf(state.progress) }
-                PlatformSlider(
-                    progress,
-                    onValueChange = {
-                        progress = it
-                    },
-                    onValueChangeFinished = {
-                        state.seekTo((progress * state.duration).roundToLong())
-                    },
-                    enabled = !state.loading,
-                    modifier =
-                        Modifier.semantics {
-                            this.contentDescription = playbackPositionLabel
-                        },
-                )
             }
         }
     }

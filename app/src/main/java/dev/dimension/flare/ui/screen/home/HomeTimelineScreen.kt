@@ -100,8 +100,10 @@ import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GlassButton
+import dev.dimension.flare.ui.component.GlassDistortionWaveOverlay
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.GlassSwap
+import dev.dimension.flare.ui.component.GlassWaveDirection
 import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
@@ -155,6 +157,21 @@ internal fun HomeTimelineScreen(
         timelinePresenter()
     }
     val scope = rememberCoroutineScope()
+    val activeAccountKey =
+        state.user
+            .takeSuccess()
+            ?.handle
+            ?.canonical
+    var settledAccountKey by remember { mutableStateOf<String?>(null) }
+    var accountSwitchTick by remember { mutableStateOf(0) }
+    LaunchedEffect(activeAccountKey) {
+        if (activeAccountKey != null) {
+            if (settledAccountKey != null && settledAccountKey != activeAccountKey) {
+                accountSwitchTick += 1
+            }
+            settledAccountKey = activeAccountKey
+        }
+    }
     val pagerStateResult =
         state.tabState.map { tabs ->
             rememberHomeTimelinePagerState(
@@ -471,34 +488,40 @@ internal fun HomeTimelineScreen(
                         }
                     }
 
-                    HorizontalPager(
-                        state = pagerState,
-                        key = { index ->
-                            tabState.getOrNull(index)?.id ?: "timeline_$index"
-                        },
-                    ) { index ->
-                        val item = tabState.getOrNull(index)
-                        if (item != null) {
-                            val timelineAppearance = LocalTimelineAppearance.current
-                            CompositionLocalProvider(
-                                LocalTimelineAppearance provides
-                                    remember(
-                                        item.appearancePatch,
-                                        timelineAppearance,
-                                    ) {
-                                        item.resolveTimelineAppearance(timelineAppearance)
-                                    },
-                            ) {
-                                TimelineItemContent(
-                                    item = item,
-                                    contentPadding = contentPadding,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    changeLogState = state,
-                                    isHomeTimeline = true,
-                                    isCurrentlyVisible = pagerState.currentPage == index,
-                                    autoRefreshInterval =
-                                        LocalAppSettings.current.homeTimelineAutoRefreshInterval,
-                                )
+                    GlassDistortionWaveOverlay(
+                        trigger = accountSwitchTick,
+                        direction = GlassWaveDirection.Horizontal,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        HorizontalPager(
+                            state = pagerState,
+                            key = { index ->
+                                tabState.getOrNull(index)?.id ?: "timeline_$index"
+                            },
+                        ) { index ->
+                            val item = tabState.getOrNull(index)
+                            if (item != null) {
+                                val timelineAppearance = LocalTimelineAppearance.current
+                                CompositionLocalProvider(
+                                    LocalTimelineAppearance provides
+                                        remember(
+                                            item.appearancePatch,
+                                            timelineAppearance,
+                                        ) {
+                                            item.resolveTimelineAppearance(timelineAppearance)
+                                        },
+                                ) {
+                                    TimelineItemContent(
+                                        item = item,
+                                        contentPadding = contentPadding,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        changeLogState = state,
+                                        isHomeTimeline = true,
+                                        isCurrentlyVisible = pagerState.currentPage == index,
+                                        autoRefreshInterval =
+                                            LocalAppSettings.current.homeTimelineAutoRefreshInterval,
+                                    )
+                                }
                             }
                         }
                     }

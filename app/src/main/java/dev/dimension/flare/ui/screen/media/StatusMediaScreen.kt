@@ -147,8 +147,10 @@ import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.GlassButtonGroup
+import dev.dimension.flare.ui.component.GlassDistortionWaveOverlay
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.GlassMaterial
+import dev.dimension.flare.ui.component.GlassWaveDirection
 import dev.dimension.flare.ui.component.Glassify
 import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.LocalFloatingVideoController
@@ -459,43 +461,46 @@ internal fun MediaViewerScreen(
                                                 return@onSuccess
                                             }
                                             if (pagerState.currentPage != index || media is UiMedia.Image || media is UiMedia.Gif) {
-                                                ImageItem(
-                                                    onOriginalLoad = if (media == pageImage) { load -> pageLoad = load } else null,
-                                                    translating = translation.item(media).loading,
-                                                    modifier =
-                                                        Modifier
-                                                            .fillMaxSize(),
-                                                    media =
-                                                        if (media is UiMedia.Image ||
-                                                            media is UiMedia.Gif
-                                                        ) {
-                                                            translation.displayed(media)
-                                                        } else {
-                                                            media.preview
+                                                val displayedMedia =
+                                                    if (media is UiMedia.Image || media is UiMedia.Gif) {
+                                                        translation.displayed(media)
+                                                    } else {
+                                                        media.preview
+                                                    }
+                                                GlassDistortionWaveOverlay(
+                                                    trigger = displayedMedia?.url,
+                                                    direction = GlassWaveDirection.Vertical,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                ) {
+                                                    ImageItem(
+                                                        onOriginalLoad = if (media == pageImage) { load -> pageLoad = load } else null,
+                                                        translating = translation.item(media).loading,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        media = displayedMedia,
+                                                        onLoadError = {
+                                                            val result = translation.displayed(media)
+                                                            if (result.url != media.url) translation.imageFailed(media, result.url)
                                                         },
-                                                    onLoadError = {
-                                                        val result = translation.displayed(media)
-                                                        if (result.url != media.url) translation.imageFailed(media, result.url)
-                                                    },
-                                                    description = media.accessibleDescription(),
-                                                    onClick = {
-                                                        state.setShowUi(!state.showUi)
-                                                    },
-                                                    setLockPager = {
-                                                        if (pagerState.currentPage == index) {
-                                                            if (!isBigScreen) {
-                                                                state.setShowUi(!it)
+                                                        description = media.accessibleDescription(),
+                                                        onClick = {
+                                                            state.setShowUi(!state.showUi)
+                                                        },
+                                                        setLockPager = {
+                                                            if (pagerState.currentPage == index) {
+                                                                if (!isBigScreen) {
+                                                                    state.setShowUi(!it)
+                                                                }
+                                                                state.setLockPager(it)
                                                             }
-                                                            state.setLockPager(it)
-                                                        }
-                                                    },
-                                                    onLongClick = {
-                                                        hapticFeedback.performHapticFeedback(
-                                                            HapticFeedbackType.LongPress,
-                                                        )
-                                                        state.setShowSheet(true)
-                                                    },
-                                                )
+                                                        },
+                                                        onLongClick = {
+                                                            hapticFeedback.performHapticFeedback(
+                                                                HapticFeedbackType.LongPress,
+                                                            )
+                                                            state.setShowSheet(true)
+                                                        },
+                                                    )
+                                                }
                                             } else if (media is UiMedia.Ugoira) {
                                                 val zoom = rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = 10f))
                                                 LaunchedEffect(zoom.zoomFraction) {

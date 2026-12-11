@@ -37,6 +37,11 @@ import dev.dimension.flare.ui.component.platform.platformReducesMotion
 import kotlin.math.hypot
 import kotlin.math.sin
 
+private val SpectralCyan = Color(0xFF38BDF8)
+private val SpectralViolet = Color(0xFF8B5CF6)
+private val SpectralMagenta = Color(0xFFEC4899)
+private val SpectralAmber = Color(0xFFF59E0B)
+
 @Composable
 public fun GlassVoiceWaveGlow(
     active: Boolean,
@@ -233,18 +238,19 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVoiceWaveFallba
     isDark: Boolean,
     reducedMotion: Boolean,
 ) {
-    val alphaScale = (if (isDark) 0.56f else 0.42f) * envelope
-    val cyanPrism = Color(0xFF38BDF8)
-    val drift = if (reducedMotion) 0f else sin(timeSeconds * 1.9f) * size.width * 0.12f
-    val secondaryDrift = if (reducedMotion) 0f else sin(timeSeconds * 1.35f + 1.4f) * size.width * 0.16f
-    val glowRadius = size.width * (0.42f + 0.18f * level)
+    val alphaScale = (if (isDark) 0.62f else 0.48f) * envelope
+    val drift = if (reducedMotion) 0f else sin(timeSeconds * 1.9f) * size.width * 0.14f
+    val secondaryDrift = if (reducedMotion) 0f else sin(timeSeconds * 1.35f + 1.4f) * size.width * 0.18f
+    val tertiaryDrift = if (reducedMotion) 0f else sin(timeSeconds * 2.4f + 2.7f) * size.width * 0.12f
+    val glowRadius = size.width * (0.44f + 0.20f * level)
 
     drawRect(
         brush =
             Brush.verticalGradient(
                 0f to Color.Transparent,
-                0.55f to primaryColor.copy(alpha = alphaScale * (0.28f + 0.35f * level)),
-                1f to cyanPrism.copy(alpha = alphaScale * (0.55f + 0.45f * level)),
+                0.48f to SpectralViolet.copy(alpha = alphaScale * (0.28f + 0.34f * level)),
+                0.78f to SpectralMagenta.copy(alpha = alphaScale * (0.42f + 0.38f * level)),
+                1f to SpectralCyan.copy(alpha = alphaScale * (0.62f + 0.38f * level)),
             ),
     )
     drawCircle(
@@ -252,28 +258,44 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVoiceWaveFallba
             Brush.radialGradient(
                 colors =
                     listOf(
-                        primaryColor.copy(alpha = alphaScale * (0.65f + 0.35f * level)),
+                        SpectralCyan.copy(alpha = alphaScale * (0.68f + 0.32f * level)),
+                        primaryColor.copy(alpha = alphaScale * 0.35f),
                         Color.Transparent,
                     ),
-                center = Offset(size.width * 0.5f + drift, size.height * 0.98f),
+                center = Offset(size.width * 0.35f + drift, size.height * 0.98f),
                 radius = glowRadius.coerceAtLeast(1f),
             ),
         radius = glowRadius.coerceAtLeast(1f),
-        center = Offset(size.width * 0.5f + drift, size.height * 0.98f),
+        center = Offset(size.width * 0.35f + drift, size.height * 0.98f),
     )
     drawCircle(
         brush =
             Brush.radialGradient(
                 colors =
                     listOf(
-                        secondaryColor.copy(alpha = alphaScale * (0.52f + 0.30f * level)),
+                        SpectralMagenta.copy(alpha = alphaScale * (0.58f + 0.32f * level)),
+                        secondaryColor.copy(alpha = alphaScale * 0.30f),
                         Color.Transparent,
                     ),
-                center = Offset(size.width * 0.5f - secondaryDrift, size.height * 0.96f),
-                radius = (glowRadius * 0.85f).coerceAtLeast(1f),
+                center = Offset(size.width * 0.65f - secondaryDrift, size.height * 0.96f),
+                radius = (glowRadius * 0.88f).coerceAtLeast(1f),
             ),
-        radius = (glowRadius * 0.85f).coerceAtLeast(1f),
-        center = Offset(size.width * 0.5f - secondaryDrift, size.height * 0.96f),
+        radius = (glowRadius * 0.88f).coerceAtLeast(1f),
+        center = Offset(size.width * 0.65f - secondaryDrift, size.height * 0.96f),
+    )
+    drawCircle(
+        brush =
+            Brush.radialGradient(
+                colors =
+                    listOf(
+                        SpectralAmber.copy(alpha = alphaScale * (0.34f + 0.28f * level)),
+                        Color.Transparent,
+                    ),
+                center = Offset(size.width * 0.5f + tertiaryDrift, size.height * 1.02f),
+                radius = (glowRadius * 0.68f).coerceAtLeast(1f),
+            ),
+        radius = (glowRadius * 0.68f).coerceAtLeast(1f),
+        center = Offset(size.width * 0.5f + tertiaryDrift, size.height * 1.02f),
     )
 }
 
@@ -285,6 +307,7 @@ public fun GlassDistortionWaveOverlay(
     durationMillis: Long = GlassWaveMetrics.DISTORTION_DURATION_MS,
     primaryColor: Color = MaterialTheme.colorScheme.primary,
     secondaryColor: Color = MaterialTheme.colorScheme.tertiary,
+    playOnMount: Boolean = false,
     reduceMotionOverride: Boolean? = null,
     progressOverride: Float? = null,
     content: @Composable BoxScope.() -> Unit,
@@ -294,15 +317,17 @@ public fun GlassDistortionWaveOverlay(
     var hasRendered by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(progressOverride ?: 1f) }
 
-    LaunchedEffect(trigger, reducedMotion, durationMillis, progressOverride) {
+    LaunchedEffect(trigger, reducedMotion, durationMillis, progressOverride, playOnMount) {
         if (progressOverride != null) {
             progress = progressOverride.coerceIn(0f, 1f)
             return@LaunchedEffect
         }
         if (!hasRendered) {
             hasRendered = true
-            progress = 1f
-            return@LaunchedEffect
+            if (!playOnMount) {
+                progress = 1f
+                return@LaunchedEffect
+            }
         }
         if (reducedMotion || durationMillis <= 0L) {
             progress = 1f
@@ -393,20 +418,23 @@ private fun Modifier.distortionWaveFallback(
     drawWithContent {
         drawContent()
         if (size.width <= 0f || size.height <= 0f) return@drawWithContent
-        val cyanPrism = Color(0xFF38BDF8)
-        val alpha = (if (isDark) 0.34f else 0.26f) * strength
+        val alpha = (if (isDark) 0.42f else 0.34f) * strength
         when (direction) {
             GlassWaveDirection.Center -> {
-                val maxRadius = hypot(size.width, size.height) * 0.65f
+                val maxRadius = hypot(size.width, size.height) * 0.68f
                 val radius = (progress * maxRadius).coerceAtLeast(1f)
-                val inner = (radius - maxRadius * 0.18f).coerceAtLeast(0f) / radius
+                val inner = (radius - maxRadius * 0.24f).coerceAtLeast(0f) / radius
+                val mid1 = (inner + (1f - inner) * 0.30f).coerceIn(0.05f, 0.92f)
+                val mid2 = (inner + (1f - inner) * 0.62f).coerceIn(0.08f, 0.95f)
+                val mid3 = (inner + (1f - inner) * 0.85f).coerceIn(0.12f, 0.98f)
                 drawCircle(
                     brush =
                         Brush.radialGradient(
                             0f to Color.Transparent,
-                            inner.coerceIn(0f, 0.9f) to Color.Transparent,
-                            ((inner + 1f) * 0.5f).coerceIn(0.05f, 0.96f) to primaryColor.copy(alpha = alpha),
-                            0.98f to cyanPrism.copy(alpha = alpha * 0.85f),
+                            inner.coerceIn(0f, 0.88f) to Color.Transparent,
+                            mid1 to SpectralMagenta.copy(alpha = alpha * 0.72f),
+                            mid2 to SpectralViolet.copy(alpha = alpha * 0.95f),
+                            mid3 to SpectralCyan.copy(alpha = alpha),
                             1f to Color.Transparent,
                             center = center,
                             radius = radius,
@@ -417,7 +445,7 @@ private fun Modifier.distortionWaveFallback(
             }
 
             GlassWaveDirection.Horizontal -> {
-                val band = size.width * 0.28f
+                val band = size.width * 0.32f
                 val frontX = -band + progress * (size.width + band * 2f)
                 drawRect(
                     brush =
@@ -425,9 +453,11 @@ private fun Modifier.distortionWaveFallback(
                             colors =
                                 listOf(
                                     Color.Transparent,
-                                    primaryColor.copy(alpha = alpha),
-                                    cyanPrism.copy(alpha = alpha * 0.9f),
-                                    secondaryColor.copy(alpha = alpha * 0.7f),
+                                    SpectralAmber.copy(alpha = alpha * 0.55f),
+                                    SpectralMagenta.copy(alpha = alpha * 0.82f),
+                                    SpectralViolet.copy(alpha = alpha * 0.95f),
+                                    SpectralCyan.copy(alpha = alpha),
+                                    primaryColor.copy(alpha = alpha * 0.55f),
                                     Color.Transparent,
                                 ),
                             startX = frontX - band,
@@ -437,7 +467,7 @@ private fun Modifier.distortionWaveFallback(
             }
 
             GlassWaveDirection.Vertical -> {
-                val band = size.height * 0.28f
+                val band = size.height * 0.32f
                 val frontY = -band + progress * (size.height + band * 2f)
                 drawRect(
                     brush =
@@ -445,9 +475,11 @@ private fun Modifier.distortionWaveFallback(
                             colors =
                                 listOf(
                                     Color.Transparent,
-                                    primaryColor.copy(alpha = alpha),
-                                    cyanPrism.copy(alpha = alpha * 0.9f),
-                                    secondaryColor.copy(alpha = alpha * 0.7f),
+                                    SpectralAmber.copy(alpha = alpha * 0.55f),
+                                    SpectralMagenta.copy(alpha = alpha * 0.82f),
+                                    SpectralViolet.copy(alpha = alpha * 0.95f),
+                                    SpectralCyan.copy(alpha = alpha),
+                                    secondaryColor.copy(alpha = alpha * 0.55f),
                                     Color.Transparent,
                                 ),
                             startY = frontY - band,
@@ -467,30 +499,42 @@ uniform float darkMode;
 uniform float3 primaryColor;
 uniform float3 secondaryColor;
 
+float3 spectralPalette(float t) {
+    float3 cyan = float3(0.22, 0.74, 0.97);
+    float3 violet = float3(0.55, 0.36, 0.96);
+    float3 magenta = float3(0.93, 0.28, 0.60);
+    float3 amber = float3(0.96, 0.62, 0.04);
+    float p = fract(t) * 4.0;
+    if (p < 1.0) return mix(cyan, violet, p);
+    if (p < 2.0) return mix(violet, magenta, p - 1.0);
+    if (p < 3.0) return mix(magenta, amber, p - 2.0);
+    return mix(amber, cyan, p - 3.0);
+}
+
 half4 main(float2 fragCoord) {
     float2 uv = fragCoord / max(resolution, float2(1.0));
     float x = uv.x;
     float yFromBottom = 1.0 - uv.y;
 
-    float centerFocus = exp(-pow((x - 0.5) * 2.15, 2.0));
-    float w1 = sin(x * 7.5 + time * 2.6) * 0.5 + 0.5;
-    float w2 = sin(x * 13.0 - time * 3.4 + 1.3) * 0.5 + 0.5;
-    float w3 = sin(x * 4.2 + time * 1.5 - 0.8) * 0.5 + 0.5;
-    float wave = (0.48 * w1 + 0.32 * w2 + 0.20 * w3);
+    float centerFocus = exp(-pow((x - 0.5) * 1.95, 2.0));
+    float w1 = sin(x * 7.2 + time * 2.7) * 0.5 + 0.5;
+    float w2 = sin(x * 13.5 - time * 3.6 + 1.3) * 0.5 + 0.5;
+    float w3 = sin(x * 4.1 + time * 1.6 - 0.8) * 0.5 + 0.5;
+    float wave = 0.46 * w1 + 0.34 * w2 + 0.20 * w3;
 
-    float ridgeHeight = (0.18 + 0.52 * level) * (0.45 + 0.55 * centerFocus) * (0.65 + 0.35 * wave);
-    float body = smoothstep(ridgeHeight + 0.34, 0.0, yFromBottom);
-    float crest = exp(-pow((yFromBottom - ridgeHeight * 0.62) / 0.14, 2.0)) * centerFocus;
+    float ridgeHeight = (0.20 + 0.54 * level) * (0.42 + 0.58 * centerFocus) * (0.62 + 0.38 * wave);
+    float body = smoothstep(ridgeHeight + 0.36, 0.0, yFromBottom);
+    float crest = exp(-pow((yFromBottom - ridgeHeight * 0.64) / 0.12, 2.0)) * (0.35 + 0.65 * centerFocus);
+    float secondaryCrest = exp(-pow((yFromBottom - ridgeHeight * 0.32) / 0.16, 2.0)) * centerFocus;
 
-    float3 cyanPrism = float3(0.22, 0.74, 0.97);
-    float3 glassWhite = float3(0.92, 0.97, 1.0);
-    float mixFactor = clamp(x * 0.75 + 0.25 * w2, 0.0, 1.0);
-    float3 baseTint = mix(primaryColor, secondaryColor, mixFactor);
-    float3 prismTint = mix(baseTint, cyanPrism, 0.38 + 0.24 * w1);
-    float3 finalRgb = mix(prismTint, glassWhite, crest * (darkMode > 0.5 ? 0.42 : 0.55));
+    float3 spectrum = spectralPalette(x * 0.85 + time * 0.14 + w2 * 0.16);
+    float3 themeMix = mix(primaryColor, secondaryColor, clamp(x * 0.7 + 0.3 * w1, 0.0, 1.0));
+    float3 prismTint = mix(spectrum, themeMix, 0.26);
+    float3 glassWhite = float3(0.95, 0.98, 1.0);
+    float3 finalRgb = mix(prismTint, glassWhite, crest * (darkMode > 0.5 ? 0.45 : 0.58));
 
-    float baseAlpha = (body * (0.48 + 0.36 * level) + crest * (0.34 + 0.32 * level)) * envelope;
-    float alpha = clamp(baseAlpha * (darkMode > 0.5 ? 0.78 : 0.62), 0.0, 0.92);
+    float baseAlpha = (body * (0.50 + 0.38 * level) + crest * (0.42 + 0.32 * level) + secondaryCrest * 0.18) * envelope;
+    float alpha = clamp(baseAlpha * (darkMode > 0.5 ? 0.84 : 0.68), 0.0, 0.94);
     return half4(half3(finalRgb * alpha), half(alpha));
 }
 """
@@ -505,35 +549,57 @@ uniform float darkMode;
 uniform float3 primaryColor;
 uniform float3 secondaryColor;
 
+float3 spectralPalette(float t) {
+    float3 cyan = float3(0.22, 0.74, 0.97);
+    float3 violet = float3(0.55, 0.36, 0.96);
+    float3 magenta = float3(0.93, 0.28, 0.60);
+    float3 amber = float3(0.96, 0.62, 0.04);
+    float p = fract(t) * 4.0;
+    if (p < 1.0) return mix(cyan, violet, p);
+    if (p < 2.0) return mix(violet, magenta, p - 1.0);
+    if (p < 3.0) return mix(magenta, amber, p - 2.0);
+    return mix(amber, cyan, p - 3.0);
+}
+
 half4 main(float2 fragCoord) {
     float2 safeRes = max(resolution, float2(1.0));
     float2 uv = fragCoord / safeRes;
     float2 dirVec = float2(0.0, 1.0);
     float dist = 0.0;
+    float colorPhase = 0.0;
 
     if (direction > 1.5) {
-        float2 centered = (fragCoord - safeRes * 0.5) / max(length(safeRes) * 0.55, 1.0);
+        float2 centered = (fragCoord - safeRes * 0.5) / max(length(safeRes) * 0.52, 1.0);
         float radius = length(centered);
+        float angle = atan(centered.y, centered.x);
+        float angularRipple = sin(angle * 6.0 + progress * 9.0) * 0.018;
         dirVec = centered / max(radius, 0.001);
-        float front = progress * 1.18;
-        dist = radius - front;
+        float front = progress * 1.24;
+        dist = (radius + angularRipple) - front;
+        colorPhase = (angle / 6.2831853) + 0.5 + progress * 0.55 - dist * 1.4;
     } else if (direction > 0.5) {
         dirVec = float2(1.0, 0.0);
-        float ripple = sin(uv.y * 12.0 + progress * 8.0) * 0.035;
-        float front = -0.15 + progress * 1.30;
+        float ripple = sin(uv.y * 13.0 + progress * 9.0) * 0.036 + sin(uv.y * 23.0 - progress * 6.0) * 0.014;
+        float front = -0.18 + progress * 1.38;
         dist = (uv.x + ripple) - front;
+        colorPhase = uv.y * 0.75 + progress * 0.60 - dist * 1.6;
     } else {
         dirVec = float2(0.0, 1.0);
-        float ripple = sin(uv.x * 12.0 + progress * 8.0) * 0.035;
-        float front = -0.15 + progress * 1.30;
+        float ripple = sin(uv.x * 13.0 + progress * 9.0) * 0.036 + sin(uv.x * 23.0 - progress * 6.0) * 0.014;
+        float front = -0.18 + progress * 1.38;
         dist = (uv.y + ripple) - front;
+        colorPhase = uv.x * 0.75 + progress * 0.60 - dist * 1.6;
     }
 
-    float band = exp(-pow(dist / 0.11, 2.0)) * strength;
-    float waveSlope = -dist * band;
-    float displacement = waveSlope * min(safeRes.x, safeRes.y) * 0.14;
+    float primaryBand = exp(-pow(dist / 0.105, 2.0)) * strength;
+    float trailingDist = dist + 0.155;
+    float secondaryBand = exp(-pow(trailingDist / 0.085, 2.0)) * strength * 0.58;
+    float totalBand = clamp(primaryBand + secondaryBand, 0.0, 1.35);
+
+    float waveSlope = (-dist * primaryBand * 1.25) + (-trailingDist * secondaryBand * 0.85);
+    float displacement = waveSlope * min(safeRes.x, safeRes.y) * 0.17;
     float2 offset = dirVec * displacement;
-    float2 chroma = dirVec * (band * 5.5);
+    float2 chroma = dirVec * (primaryBand * 8.5 + secondaryBand * 3.5);
 
     float2 pR = clamp(fragCoord + offset + chroma, float2(0.5), safeRes - 0.5);
     float2 pG = clamp(fragCoord + offset, float2(0.5), safeRes - 0.5);
@@ -544,12 +610,16 @@ half4 main(float2 fragCoord) {
     half4 sB = content.eval(pB);
     float3 refracted = float3(sR.r, sG.g, sB.b);
 
-    float3 cyanPrism = float3(0.22, 0.74, 0.97);
-    float3 tint = mix(primaryColor, secondaryColor, clamp(uv.x * 0.6 + uv.y * 0.4, 0.0, 1.0));
-    tint = mix(tint, cyanPrism, 0.42);
-    float crest = exp(-pow(dist / 0.045, 2.0)) * strength;
-    float tintMix = clamp(band * (darkMode > 0.5 ? 0.34 : 0.24), 0.0, 0.45);
-    float3 lit = mix(refracted, tint, tintMix) + float3(0.94, 0.98, 1.0) * crest * (darkMode > 0.5 ? 0.24 : 0.32);
+    float3 spectrum = spectralPalette(colorPhase);
+    float3 themeMix = mix(primaryColor, secondaryColor, clamp(uv.x * 0.6 + uv.y * 0.4, 0.0, 1.0));
+    float3 prismColor = mix(spectrum, themeMix, 0.22);
+
+    float primaryCrest = exp(-pow(dist / 0.038, 2.0)) * strength;
+    float secondaryCrest = exp(-pow(trailingDist / 0.036, 2.0)) * strength * 0.45;
+    float tintMix = clamp(totalBand * (darkMode > 0.5 ? 0.44 : 0.34), 0.0, 0.58);
+    float3 lit = mix(refracted, prismColor, tintMix);
+    lit += prismColor * (primaryCrest * 0.34 + secondaryCrest * 0.18);
+    lit += float3(0.96, 0.98, 1.0) * primaryCrest * (darkMode > 0.5 ? 0.28 : 0.36);
 
     return half4(half3(clamp(lit, 0.0, 1.0)), sG.a);
 }

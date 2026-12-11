@@ -72,11 +72,14 @@ struct FlareApp: App {
 
     @ViewBuilder
     private var appRoot: some View {
-        if #available(iOS 18.0, *) {
-            FlareRoot()
-        } else {
-            BackportFlareRoot()
+        Group {
+            if #available(iOS 18.0, *) {
+                FlareRoot()
+            } else {
+                BackportFlareRoot()
+            }
         }
+        .flareDistortionWave(trigger: true, direction: .center, playOnAppear: true)
     }
     
     func configureAudioSessionForMixing() {

@@ -63,8 +63,10 @@ import dev.dimension.flare.ui.common.OnNewIntent
 import dev.dimension.flare.ui.common.isLoginCallbackDeepLink
 import dev.dimension.flare.ui.component.AvatarComponent
 import dev.dimension.flare.ui.component.FAIcon
+import dev.dimension.flare.ui.component.GlassDistortionWaveOverlay
 import dev.dimension.flare.ui.component.GlassFloatingActionButton
 import dev.dimension.flare.ui.component.GlassIconButton
+import dev.dimension.flare.ui.component.GlassWaveDirection
 import dev.dimension.flare.ui.component.InAppNotificationComponent
 import dev.dimension.flare.ui.component.NavigationSuiteScaffold2
 import dev.dimension.flare.ui.component.RichText
@@ -158,7 +160,12 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                         currentWindowAdaptiveInfoV2(),
                     )
                 }
-            Box {
+            GlassDistortionWaveOverlay(
+                trigger = "cold_start_home",
+                direction = GlassWaveDirection.Center,
+                playOnMount = true,
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 NavigationSuiteScaffold2(
                     wideNavigationRailState = state.wideNavigationRailState,
                     modifier = Modifier.fillMaxSize(),
