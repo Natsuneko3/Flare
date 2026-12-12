@@ -40,7 +40,10 @@ import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
+import dev.dimension.flare.ui.component.SnapTimelineToTopOnRefreshEffect
+import dev.dimension.flare.ui.component.firstTimelinePostKey
 import dev.dimension.flare.ui.component.platform.isCompatScreen
+import dev.dimension.flare.ui.component.rememberTimelineRefreshTopTracker
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.status
 import dev.dimension.flare.ui.model.onSuccess
@@ -61,12 +64,7 @@ internal fun NotificationScreen() {
         presenter()
     }
     val lazyListState = rememberLazyStaggeredGridState()
-    RegisterTabCallback(
-        lazyListState = lazyListState,
-        onRefresh = {
-            state.refresh()
-        },
-    )
+    val refreshTopTracker = rememberTimelineRefreshTopTracker()
     val isCompatScreen = isCompatScreen()
     val topAppBarScrollBehavior =
         if (LocalGlobalAppearance.current.bottomBarBehavior == BottomBarBehavior.AlwaysShow) {
@@ -74,6 +72,20 @@ internal fun NotificationScreen() {
         } else {
             TopAppBarDefaults.enterAlwaysScrollBehavior()
         }
+    SnapTimelineToTopOnRefreshEffect(
+        lazyListState = lazyListState,
+        isRefreshing = state.timeline.isRefreshing,
+        headItemKey = state.timeline.firstTimelinePostKey(),
+        tracker = refreshTopTracker,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+    RegisterTabCallback(
+        lazyListState = lazyListState,
+        onRefresh = {
+            refreshTopTracker.notifyRefreshRequested()
+            state.refresh()
+        },
+    )
     FlareScaffold(
         topBar = {
             FlareTopAppBar(
@@ -184,7 +196,10 @@ internal fun NotificationScreen() {
     ) { contentPadding ->
         RefreshContainer(
             indicatorPadding = contentPadding,
-            onRefresh = state::refresh,
+            onRefresh = {
+                refreshTopTracker.notifyRefreshRequested()
+                state.refresh()
+            },
             isRefreshing = state.timeline.isRefreshing,
             content = {
                 LazyStatusVerticalStaggeredGrid(

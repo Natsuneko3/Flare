@@ -103,6 +103,7 @@ private val LocalGlassNavigationMenu = staticCompositionLocalOf { false }
 
 val LocalBottomBarHeight = androidx.compose.runtime.staticCompositionLocalOf<Dp> { 0.dp }
 val LocalBottomBarShowing = androidx.compose.runtime.staticCompositionLocalOf<Boolean> { false }
+val LocalExpandBottomBar = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @OptIn(
     ExperimentalFoundationApi::class,
@@ -366,6 +367,7 @@ fun NavigationSuiteScaffold2(
                                 .toDp()
                         },
                     LocalBottomBarShowing provides (navigationVisible && layoutType == NavigationSuiteType.NavigationBar),
+                    LocalExpandBottomBar provides { isBottomBarExpanded = true },
                 ) {
                     // Only screen content is captured: the glass must never sample itself.
                     Box(Modifier.hazeSource(hazeState)) {

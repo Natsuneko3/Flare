@@ -124,6 +124,7 @@ internal fun DeckTimelineScreen(
                     modifier = Modifier.fillMaxSize(),
                     isHomeTimeline = true,
                     autoRefreshInterval = LocalAppSettings.current.homeTimelineAutoRefreshInterval,
+                    topAppBarScrollBehavior = topAppBarScrollBehavior,
                 )
             }
         }
@@ -189,6 +190,7 @@ internal fun TimelineScreen(
                 contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
                 lazyStaggeredGridState = listState,
+                topAppBarScrollBehavior = topAppBarScrollBehavior,
             )
         }
     }
