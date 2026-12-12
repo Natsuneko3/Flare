@@ -433,6 +433,9 @@ internal fun MediaViewerScreen(
                 onDismiss()
             }
         }
+        BackHandler(enabled = !dismissed) {
+            safeOnDismiss()
+        }
         val overlayHazeState = rememberHazeState()
         val density = LocalDensity.current
         var dragOffsetY by remember { mutableFloatStateOf(0f) }
@@ -613,38 +616,74 @@ internal fun MediaViewerScreen(
                                                 UgoiraPlayer(media, Modifier.fillMaxSize().zoomable(zoom))
                                             } else if (media is UiMedia.Video) {
                                                 val selectedSpeed = playbackSettings.speedFor(media)
+                                                val videoSharedElementKey = pageSharedElementKey.takeIf { media.preview != null }
+                                                val sharedTransitionScope = LocalSharedTransitionScope.current
+                                                val videoTransitionActive =
+                                                    videoSharedElementKey != null &&
+                                                        (sharedTransitionScope?.isTransitionActive == true || isPageSharedTransitioning)
+                                                val videoAspectRatio =
+                                                    media.aspectRatio.takeIf { it.isFinite() && it > 0f }
+                                                        ?: videoSharedElementKey?.let(::recordedMediaSharedElementAspectRatio)
+                                                val videoBoundsModifier =
+                                                    if (videoAspectRatio != null) {
+                                                        Modifier.aspectRatio(videoAspectRatio)
+                                                    } else {
+                                                        Modifier.fillMaxSize()
+                                                    }
                                                 Box(
                                                     modifier = Modifier.fillMaxSize(),
+                                                    contentAlignment = Alignment.Center,
                                                 ) {
-                                                    VideoPlayer(
-                                                        media = media,
-                                                        contentDescription = media.accessibleDescription(),
-                                                        modifier = Modifier.fillMaxSize(),
-                                                        aspectRatio = media.aspectRatio,
-                                                        autoPlay = selectedSpeed != null,
-                                                        playbackSpeed =
-                                                            if (isFastPlayback) {
-                                                                FAST_PLAYBACK_SPEED
-                                                            } else {
-                                                                selectedSpeed?.rate
-                                                                    ?: NORMAL_PLAYBACK_SPEED
-                                                            },
-                                                        onClick = null,
-                                                        showControls = true,
-                                                        keepScreenOn = true,
-                                                        muted = false,
-                                                        contentScale = ContentScale.Fit,
-                                                    )
-                                                    surfaceBindingManager.playerFor(media)?.let { player ->
-                                                        key(media.url) {
-                                                            VideoGestureOverlay(
-                                                                player = player,
-                                                                onClick = {
-                                                                    state.setShowUi(!state.showUi)
+                                                    if (!videoTransitionActive) {
+                                                        VideoPlayer(
+                                                            media = media,
+                                                            contentDescription = media.accessibleDescription(),
+                                                            modifier = Modifier.fillMaxSize(),
+                                                            aspectRatio = media.aspectRatio,
+                                                            autoPlay = selectedSpeed != null,
+                                                            playbackSpeed =
+                                                                if (isFastPlayback) {
+                                                                    FAST_PLAYBACK_SPEED
+                                                                } else {
+                                                                    selectedSpeed?.rate
+                                                                        ?: NORMAL_PLAYBACK_SPEED
                                                                 },
-                                                                onFastPlaybackChanged = {
-                                                                    isFastPlayback = it
-                                                                },
+                                                            onClick = null,
+                                                            showControls = true,
+                                                            keepScreenOn = true,
+                                                            muted = false,
+                                                            contentScale = ContentScale.Fit,
+                                                        )
+                                                        surfaceBindingManager.playerFor(media)?.let { player ->
+                                                            key(media.url) {
+                                                                VideoGestureOverlay(
+                                                                    player = player,
+                                                                    onClick = {
+                                                                        state.setShowUi(!state.showUi)
+                                                                    },
+                                                                    onFastPlaybackChanged = {
+                                                                        isFastPlayback = it
+                                                                    },
+                                                                    modifier = Modifier.fillMaxSize(),
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                    if (videoSharedElementKey != null) {
+                                                        val previewRequest = rememberMediaImageRequest(media.preview, crossfade = false)
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .align(Alignment.Center)
+                                                                    .then(videoBoundsModifier)
+                                                                    .mediaSharedElementTarget(key = videoSharedElementKey)
+                                                                    .alpha(if (videoTransitionActive) 1f else 0f),
+                                                        ) {
+                                                            AsyncImage(
+                                                                model = previewRequest,
+                                                                contentDescription = null,
+                                                                contentScale = ContentScale.Crop,
+                                                                alignment = Alignment.Center,
                                                                 modifier = Modifier.fillMaxSize(),
                                                             )
                                                         }

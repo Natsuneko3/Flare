@@ -575,7 +575,8 @@ private fun StatusMediaItem(
         mutableStateOf(false)
     }
     val sharedElementCoordinator = LocalMediaSharedElementCoordinator.current
-    val supportsSharedElement = !hideSensitive && (media is UiMedia.Image || media is UiMedia.Gif)
+    val supportsSharedElement =
+        !hideSensitive && (media is UiMedia.Image || media is UiMedia.Gif || media is UiMedia.Video)
     val sharedElementKey =
         if (supportsSharedElement) {
             MediaSharedElementKey.Status(post.statusKey.toString(), mediaIndex)
@@ -586,6 +587,7 @@ private fun StatusMediaItem(
         when (media) {
             is UiMedia.Image -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
             is UiMedia.Gif -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
+            is UiMedia.Video -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
             else -> null
         }
     val isSourceVisible =
