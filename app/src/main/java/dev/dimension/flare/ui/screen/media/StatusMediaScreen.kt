@@ -8,8 +8,13 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -17,7 +22,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +38,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,6 +97,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -99,6 +109,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -198,6 +209,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -213,8 +225,6 @@ import me.saket.telephoto.zoomable.rememberZoomableState
 import me.saket.telephoto.zoomable.spatial.CoordinateSpace
 import me.saket.telephoto.zoomable.zoomable
 import moe.tlaster.precompose.molecule.producePresenter
-import moe.tlaster.swiper.Swiper
-import moe.tlaster.swiper.rememberSwiperState
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -424,12 +434,22 @@ internal fun MediaViewerScreen(
             }
         }
         val overlayHazeState = rememberHazeState()
-        val swiperState =
-            rememberSwiperState(
-                onDismiss = safeOnDismiss,
-            )
-        val backdropAlpha = (1f - swiperState.progress).coerceIn(0f, 1f)
-        val chromeAlpha = (1f - swiperState.progress * 2f).coerceIn(0f, 1f)
+        val density = LocalDensity.current
+        var dragOffsetY by remember { mutableFloatStateOf(0f) }
+        var dragResetJob by remember { mutableStateOf<Job?>(null) }
+        val maxDragDistancePx = with(density) { 280.dp.toPx() }
+        val dismissDistancePx = with(density) { 100.dp.toPx() }
+        val dismissVelocityPx = with(density) { 900.dp.toPx() }
+        val minFlingDistancePx = with(density) { 16.dp.toPx() }
+        val dragProgress = (dragOffsetY / maxDragDistancePx).coerceIn(0f, 1f)
+        val backdropAlpha = (1f - dragProgress).coerceIn(0f, 1f)
+        val chromeAlpha = (1f - dragProgress * 2f).coerceIn(0f, 1f)
+        val draggableState =
+            rememberDraggableState { delta ->
+                if (!dismissed) {
+                    dragOffsetY = (dragOffsetY + delta).coerceAtLeast(0f)
+                }
+            }
         Box(
             modifier =
                 Modifier
@@ -444,7 +464,7 @@ internal fun MediaViewerScreen(
                         !isBigScreen &&
                         state.showUi &&
                         !state.isLandscapeViewing &&
-                        swiperState.progress == 0f &&
+                        dragProgress == 0f &&
                         sharedElementCoordinator?.isViewerOpen != false,
                 uriHandler = uriHandler,
             ) { postPeekHeight ->
@@ -452,13 +472,50 @@ internal fun MediaViewerScreen(
                     Box(
                         modifier = Modifier.weight(1f),
                     ) {
-                        Swiper(
-                            state = swiperState,
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .draggable(
+                                        state = draggableState,
+                                        orientation = Orientation.Vertical,
+                                        enabled = !state.lockPager && !dismissed,
+                                        onDragStarted = {
+                                            dragResetJob?.cancel()
+                                            dragResetJob = null
+                                        },
+                                        onDragStopped = { velocity ->
+                                            if (dismissed) return@draggable
+                                            val shouldDismiss =
+                                                dragOffsetY >= dismissDistancePx ||
+                                                    (dragOffsetY >= minFlingDistancePx && velocity >= dismissVelocityPx)
+                                            if (shouldDismiss) {
+                                                safeOnDismiss()
+                                            } else if (dragOffsetY > 0f) {
+                                                val startOffset = dragOffsetY
+                                                dragResetJob?.cancel()
+                                                dragResetJob =
+                                                    scope.launch {
+                                                        animate(
+                                                            initialValue = startOffset,
+                                                            targetValue = 0f,
+                                                            animationSpec =
+                                                                spring(
+                                                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                                                    stiffness = Spring.StiffnessMediumLow,
+                                                                ),
+                                                        ) { value, _ ->
+                                                            dragOffsetY = value
+                                                        }
+                                                    }
+                                            }
+                                        },
+                                    ).offset { IntOffset(0, dragOffsetY.roundToInt()) },
                         ) {
                             HorizontalPager(
                                 modifier = Modifier.hazeSource(overlayHazeState),
                                 state = pagerState,
-                                userScrollEnabled = !state.lockPager,
+                                userScrollEnabled = !state.lockPager && dragOffsetY == 0f,
                                 // Keep the loading placeholder attached to the image originally tapped.
                                 key = { index -> if (medias is UiState.Success) index else initialIndex },
                             ) { index ->
@@ -473,12 +530,20 @@ internal fun MediaViewerScreen(
                                         null
                                     }
                                 val isMediaLoaded = medias is UiState.Success
+                                val isPageSharedTransitioning =
+                                    pageSharedElementKey != null &&
+                                        sharedElementCoordinator?.isTransitioning == true &&
+                                        sharedElementCoordinator.activeKey == pageSharedElementKey
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     AnimatedContent(
                                         medias,
                                         modifier = Modifier.fillMaxSize().hazeSource(pageHazeState),
                                         transitionSpec = {
-                                            fadeIn() togetherWith fadeOut()
+                                            if (initialState is UiState.Loading && targetState is UiState.Success && preview != null) {
+                                                EnterTransition.None togetherWith ExitTransition.None
+                                            } else {
+                                                fadeIn() togetherWith fadeOut()
+                                            }
                                         },
                                     ) { pageState ->
                                         pageState.onSuccess { medias ->
@@ -505,6 +570,7 @@ internal fun MediaViewerScreen(
                                                         } else {
                                                             null
                                                         },
+                                                    suppressContentDuringTransition = isPageSharedTransitioning,
                                                     modifier =
                                                         Modifier
                                                             .fillMaxSize(),
@@ -607,6 +673,7 @@ internal fun MediaViewerScreen(
                                                     media = preview.toUiImage(proxy = previewProxy),
                                                     description = null,
                                                     sharedElementKey = if (!isMediaLoaded) pageSharedElementKey else null,
+                                                    suppressContentDuringTransition = isPageSharedTransitioning,
                                                     onClick = { /*TODO*/ },
                                                     setLockPager = {
                                                         if (!isBigScreen) {
@@ -1613,6 +1680,7 @@ internal fun ImageItem(
     onLoadError: () -> Unit = {},
     translating: Boolean = false,
     sharedElementKey: MediaSharedElementKey? = null,
+    suppressContentDuringTransition: Boolean = false,
     onOriginalLoad: ((ViewerImageLoad) -> Unit)? = null,
 ) {
     val loadingEffect by animateFloatAsState(
@@ -1691,6 +1759,7 @@ internal fun ImageItem(
                 sharedTransitionScope?.isTransitionActive == true ||
                     (sharedElementCoordinator?.isTransitioning == true && sharedElementCoordinator.activeKey == sharedElementKey)
             )
+    val hideZoomableImage = isSharedTransitionActive || suppressContentDuringTransition
     val knownMediaRatio =
         when (media) {
             is UiMedia.Image -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
@@ -1723,7 +1792,7 @@ internal fun ImageItem(
                     .hazeSource(imageHazeState)
                     .blur((8 * loadingEffect).dp)
                     .alpha(
-                        if (isSharedTransitionActive) {
+                        if (hideZoomableImage) {
                             0f
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             1f
