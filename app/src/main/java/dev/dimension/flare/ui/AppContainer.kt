@@ -19,6 +19,7 @@ import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalPostLineSpacing
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
+import dev.dimension.flare.ui.component.RefreshWaveHost
 import dev.dimension.flare.ui.model.takeSuccessOr
 import dev.dimension.flare.ui.presenter.EnvironmentSettingsPresenter
 import dev.dimension.flare.ui.presenter.invoke
@@ -33,9 +34,9 @@ fun AppContainer(afterInit: () -> Unit) {
         FlareApp {
             FlareTheme {
                 FloatingVideoMiniPlayerHost {
-                    HomeScreen(
-                        afterInit = afterInit,
-                    )
+                    RefreshWaveHost {
+                        HomeScreen(afterInit = afterInit)
+                    }
                 }
             }
         }

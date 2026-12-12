@@ -694,6 +694,7 @@ internal fun TimelineItemContent(
             changeLogState?.dismissChangeLog()
         },
         isRefreshing = state.isRefreshing,
+        refreshWaveEnabled = isCurrentlyVisible,
         indicatorPadding = paddingWithStatusBar,
         content = {
             LazyStatusVerticalStaggeredGrid(
