@@ -3,10 +3,12 @@ package dev.dimension.flare.ui.route
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +38,10 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import dev.dimension.flare.ui.component.BottomSheetSceneStrategy
+import dev.dimension.flare.ui.component.LocalMediaSharedElementCoordinator
+import dev.dimension.flare.ui.component.LocalSharedTransitionScope
+import dev.dimension.flare.ui.component.MediaOverlaySceneStrategy
+import dev.dimension.flare.ui.component.MediaSharedElementCoordinator
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.screen.article.articleEntryBuilder
 import dev.dimension.flare.ui.screen.bluesky.blueskyEntryBuilder
@@ -116,43 +122,51 @@ internal fun Router(
     val slideDistance =
         with(LocalDensity.current) { androidNavigationSlideDistance.roundToPx() } *
             if (layoutDirection == LayoutDirection.Ltr) 1 else -1
-    AndroidNavDisplay(
-        modifier = modifier,
-        cornerShape = cornerShape,
-        sceneStrategies =
-            remember {
-                listOf(
-                    DialogSceneStrategy(),
-                    BottomSheetSceneStrategy(),
-                    listDetailStrategy,
-                )
-            },
-        entries =
-            rememberDecoratedNavEntries(
-                backStack = backStack,
-                entryDecorators =
-                    listOf(
-                        rememberSaveableStateHolderNavEntryDecorator(),
-                        rememberViewModelStoreNavEntryDecorator(),
+    val mediaSharedElementCoordinator = remember { MediaSharedElementCoordinator() }
+    SharedTransitionLayout(modifier = modifier) {
+        CompositionLocalProvider(
+            LocalSharedTransitionScope provides this,
+            LocalMediaSharedElementCoordinator provides mediaSharedElementCoordinator,
+        ) {
+            AndroidNavDisplay(
+                cornerShape = cornerShape,
+                sceneStrategies =
+                    remember(mediaSharedElementCoordinator) {
+                        listOf(
+                            DialogSceneStrategy(),
+                            BottomSheetSceneStrategy(),
+                            MediaOverlaySceneStrategy(mediaSharedElementCoordinator),
+                            listDetailStrategy,
+                        )
+                    },
+                entries =
+                    rememberDecoratedNavEntries(
+                        backStack = backStack,
+                        entryDecorators =
+                            listOf(
+                                rememberSaveableStateHolderNavEntryDecorator(),
+                                rememberViewModelStoreNavEntryDecorator(),
+                            ),
+                        entryProvider = navEntryProvider,
                     ),
-                entryProvider = navEntryProvider,
-            ),
-        onBack = stableOnBack,
-        transitionSpec = {
-            if (isBigScreen) {
-                materialSharedAxisZ(true)
-            } else {
-                androidOpenTransition(slideDistance)
-            }
-        },
-        popTransitionSpec = {
-            if (isBigScreen) {
-                materialSharedAxisZ(false)
-            } else {
-                androidCloseTransition(slideDistance)
-            }
-        },
-    )
+                onBack = stableOnBack,
+                transitionSpec = {
+                    if (isBigScreen) {
+                        materialSharedAxisZ(true)
+                    } else {
+                        androidOpenTransition(slideDistance)
+                    }
+                },
+                popTransitionSpec = {
+                    if (isBigScreen) {
+                        materialSharedAxisZ(false)
+                    } else {
+                        androidCloseTransition(slideDistance)
+                    }
+                },
+            )
+        }
+    }
 }
 
 @Composable

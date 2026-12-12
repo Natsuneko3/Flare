@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +51,11 @@ internal class RefreshWaveController {
 
     var active by mutableStateOf<Wave?>(null)
         private set
+
+    internal var hostBounds by mutableStateOf(Rect.Zero)
+    internal var activeModel by mutableStateOf<VerticalWaveModel?>(null)
+    internal var activePxPerPoint by mutableFloatStateOf(1f)
+    internal var activeShaders: VerticalWaveShaders? = null
 
     // The originating refresh container owns this coroutine, including its cancellation.
     suspend fun play(source: Rect) {
@@ -101,6 +108,12 @@ internal fun RefreshWaveHost(content: @Composable () -> Unit) {
         } else {
             null
         }
+    SideEffect {
+        controller.hostBounds = bounds
+        controller.activeModel = model
+        controller.activePxPerPoint = pxPerPoint
+        controller.activeShaders = if (model != null) shaders?.value else null
+    }
     Box(
         modifier = Modifier.fillMaxSize().onGloballyPositioned { bounds = it.boundsInWindow() },
         propagateMinConstraints = true,
@@ -143,31 +156,45 @@ internal fun RefreshWaveHost(content: @Composable () -> Unit) {
     }
 }
 
+// Trace the zero-distance contour of the same bent front as the shader.
+internal fun buildWaveFrontPath(
+    model: VerticalWaveModel,
+    frame: VerticalWaveFrame,
+    pxPerPoint: Float,
+    offsetX: Float = 0f,
+    offsetY: Float = 0f,
+    path: Path = Path(),
+): Path {
+    path.reset()
+    val hostHeightPx = model.height * pxPerPoint
+    val centerX = model.centerX * pxPerPoint - offsetX
+    val centerY = hostHeightPx - model.centerY * pxPerPoint - offsetY
+    for (i in 0 until 128) {
+        val angle = i * PI / 64
+        val dx = cos(angle).toFloat()
+        val dy = sin(angle).toFloat()
+        val shoulder = sign(dx) * frame.spine
+        val s = (shoulder + dx * frame.radius) * 0.0058f
+        val bend = 0.62f * sin(s + frame.time * 1.1f) + 0.38f * sin(s * 2.1f - frame.time * 1.5f + 1.7f)
+        val radius = frame.radius - frame.swell * bend * hypot(dx * frame.squash, dy)
+        val x = centerX + (shoulder + dx * radius) * pxPerPoint / frame.squash
+        val y = centerY - dy * radius * pxPerPoint
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    return path
+}
+
 // Pre-Android 13 has no RuntimeShader. Keep the same front, timing and particles.
 private fun DrawScope.drawFallbackBand(
     model: VerticalWaveModel,
     frame: VerticalWaveFrame,
 ) {
     val px = density * model.scale
-    val center = Offset(model.centerX * px, size.height - model.centerY * px)
     val palette = listOf(Color(0xFF7EC4FF), Color(0xFFB428E6), Color(0xFFEB64A0), Color(0xFFFFB07A), Color(0xFF7ED9EE))
     val brush = Brush.horizontalGradient(palette)
     if (frame.glow > 0f) {
-        // Trace the zero-distance contour of the same bent front as the shader.
-        val path = Path()
-        for (i in 0 until 128) {
-            val angle = i * PI / 64
-            val dx = cos(angle).toFloat()
-            val dy = sin(angle).toFloat()
-            val shoulder = sign(dx) * frame.spine
-            val s = (shoulder + dx * frame.radius) * 0.0058f
-            val bend = 0.62f * sin(s + frame.time * 1.1f) + 0.38f * sin(s * 2.1f - frame.time * 1.5f + 1.7f)
-            val radius = frame.radius - frame.swell * bend * hypot(dx * frame.squash, dy)
-            val x = center.x + (shoulder + dx * radius) * px / frame.squash
-            val y = center.y - dy * radius * px
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
+        val path = buildWaveFrontPath(model, frame, px)
         for (step in 1..8) {
             drawPath(path, brush, alpha = frame.glow * 0.14f, style = Stroke(width = step * 28f * px))
         }

@@ -2,12 +2,11 @@ package dev.dimension.flare.ui.screen.media
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.window.DialogProperties
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.scene.DialogSceneStrategy
 import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.ui.component.BottomSheetSceneStrategy
+import dev.dimension.flare.ui.component.MediaOverlaySceneStrategy
 import dev.dimension.flare.ui.model.withProxy
 import dev.dimension.flare.ui.route.Route
 import kotlinx.collections.immutable.toImmutableList
@@ -18,15 +17,10 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
     onBack: () -> Unit,
     uriHandler: UriHandler,
 ) {
+    val viewerMetadata = MediaOverlaySceneStrategy.mediaOverlay()
+
     entry<Route.Media.Image>(
-        metadata =
-            DialogSceneStrategy.dialog(
-                dialogProperties =
-                    DialogProperties(
-                        usePlatformDefaultWidth = false,
-                        decorFitsSystemWindows = false,
-                    ),
-            ),
+        metadata = viewerMetadata,
     ) { args ->
         MediaScreen(
             uri = args.uri,
@@ -41,14 +35,7 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
     }
 
     entry<Route.Media.RawMedia>(
-        metadata =
-            DialogSceneStrategy.dialog(
-                dialogProperties =
-                    DialogProperties(
-                        usePlatformDefaultWidth = false,
-                        decorFitsSystemWindows = false,
-                    ),
-            ),
+        metadata = viewerMetadata,
     ) { args ->
         RawMediaScreen(
             medias =
@@ -70,14 +57,7 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
     }
 
     entry<Route.Media.StatusMedia>(
-        metadata =
-            DialogSceneStrategy.dialog(
-                dialogProperties =
-                    DialogProperties(
-                        usePlatformDefaultWidth = false,
-                        decorFitsSystemWindows = false,
-                    ),
-            ),
+        metadata = viewerMetadata,
     ) { args ->
         StatusMediaScreen(
             statusKey = args.statusKey,

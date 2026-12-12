@@ -84,9 +84,12 @@ import dev.dimension.flare.ui.component.AdaptiveGridOverflow
 import dev.dimension.flare.ui.component.AudioPlayer
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDividerDefaults
+import dev.dimension.flare.ui.component.LocalMediaSharedElementCoordinator
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.LocalTimelineCarouselItem
 import dev.dimension.flare.ui.component.LocalTimelinePlayback
+import dev.dimension.flare.ui.component.MediaSharedElementKey
+import dev.dimension.flare.ui.component.MediaSharedElementSourceBox
 import dev.dimension.flare.ui.component.MediaVideoBadge
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.TimelineCarouselItem
@@ -243,6 +246,7 @@ internal fun StatusMediaComponent(
                     StatusMediaItem(
                         post = post,
                         media = data[index],
+                        mediaIndex = index,
                         mediaCount = data.size,
                         onMediaClick = { openMedia(index) },
                         hideSensitive = hideSensitive,
@@ -263,6 +267,7 @@ internal fun StatusMediaComponent(
                         StatusMediaItem(
                             post = post,
                             media = data[index],
+                            mediaIndex = index,
                             mediaCount = data.size,
                             onMediaClick = { openMedia(index) },
                             hideSensitive = hideSensitive,
@@ -545,6 +550,7 @@ private fun Shape.forGridMedia(
 private fun StatusMediaItem(
     post: UiTimelineV2.Post,
     media: UiMedia,
+    mediaIndex: Int,
     mediaCount: Int,
     onMediaClick: () -> Unit,
     hideSensitive: Boolean,
@@ -568,73 +574,116 @@ private fun StatusMediaItem(
     var isMenuExpanded by remember(media.url) {
         mutableStateOf(false)
     }
-    Box(modifier = modifier.border(Dp.Hairline, borderColor, shape)) {
-        CompositionLocalProvider(
-            LocalTimelineAppearance provides
-                appearanceSettings.copy(
-                    videoAutoplay =
-                        if (hideSensitive) {
-                            VideoAutoplay.NEVER
-                        } else {
-                            appearanceSettings.videoAutoplay
+    val sharedElementCoordinator = LocalMediaSharedElementCoordinator.current
+    val supportsSharedElement = !hideSensitive && (media is UiMedia.Image || media is UiMedia.Gif)
+    val sharedElementKey =
+        if (supportsSharedElement) {
+            MediaSharedElementKey.Status(post.statusKey.toString(), mediaIndex)
+        } else {
+            null
+        }
+    val mediaTrueAspectRatio =
+        when (media) {
+            is UiMedia.Image -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
+            is UiMedia.Gif -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
+            else -> null
+        }
+    val isSourceVisible =
+        sharedElementKey == null ||
+            sharedElementCoordinator == null ||
+            !sharedElementCoordinator.isViewerOpen ||
+            sharedElementCoordinator.activeKey != sharedElementKey
+    val handleMediaClick: () -> Unit = {
+        if (sharedElementKey != null) {
+            sharedElementCoordinator?.beginOpen(sharedElementKey)
+        }
+        onMediaClick()
+    }
+    val borderModifier =
+        if (isSourceVisible) {
+            Modifier.border(Dp.Hairline, borderColor, shape)
+        } else {
+            Modifier
+        }
+    Box(modifier = modifier.then(borderModifier)) {
+        val renderMedia: @Composable () -> Unit = {
+            CompositionLocalProvider(
+                LocalTimelineAppearance provides
+                    appearanceSettings.copy(
+                        videoAutoplay =
+                            if (hideSensitive) {
+                                VideoAutoplay.NEVER
+                            } else {
+                                appearanceSettings.videoAutoplay
+                            },
+                    ),
+            ) {
+                val mediaModifier =
+                    Modifier
+                        .let { if (fillContainer) it.fillMaxSize() else it }
+                        .clipToBounds()
+                        .pointerHoverIcon(PointerIcon.Hand)
+                if (mediaActionConfig != null && !hideSensitive) {
+                    TimelineMediaMenuBox(
+                        expanded = isMenuExpanded,
+                        onExpandedChange = {
+                            isMenuExpanded = it
                         },
-                ),
-        ) {
-            val mediaModifier =
-                Modifier
-                    .let { if (fillContainer) it.fillMaxSize() else it }
-                    .clipToBounds()
-                    .pointerHoverIcon(PointerIcon.Hand)
-            if (mediaActionConfig != null && !hideSensitive) {
-                TimelineMediaMenuBox(
-                    expanded = isMenuExpanded,
-                    onExpandedChange = {
-                        isMenuExpanded = it
-                    },
-                    onClick = {
-                        onMediaClick()
-                    },
-                    modifier = mediaModifier,
-                    menu = {
-                        TimelineMediaDropdownMenu(
-                            expanded = isMenuExpanded,
+                        onClick = handleMediaClick,
+                        modifier = mediaModifier,
+                        menu = {
+                            TimelineMediaDropdownMenu(
+                                expanded = isMenuExpanded,
+                                media = media,
+                                showDownloadAll = mediaCount > 1,
+                                mediaActionConfig = mediaActionConfig,
+                                onDismissRequest = {
+                                    isMenuExpanded = false
+                                },
+                                onAction = { action ->
+                                    isMenuExpanded = false
+                                    mediaActionConfig.handler.handle(
+                                        post = post,
+                                        media = media,
+                                        action = action,
+                                    )
+                                },
+                            )
+                        },
+                    ) {
+                        MediaItem(
                             media = media,
-                            showDownloadAll = mediaCount > 1,
-                            mediaActionConfig = mediaActionConfig,
-                            onDismissRequest = {
-                                isMenuExpanded = false
-                            },
-                            onAction = { action ->
-                                isMenuExpanded = false
-                                mediaActionConfig.handler.handle(
-                                    post = post,
-                                    media = media,
-                                    action = action,
-                                )
-                            },
+                            modifier = if (fillContainer) Modifier.fillMaxSize() else Modifier,
+                            keepAspectRatio = keepAspectRatio,
+                            contentScale = contentScale,
                         )
-                    },
-                ) {
+                    }
+                } else {
                     MediaItem(
                         media = media,
-                        modifier = if (fillContainer) Modifier.fillMaxSize() else Modifier,
+                        modifier =
+                            mediaModifier.clickable {
+                                handleMediaClick()
+                            },
                         keepAspectRatio = keepAspectRatio,
                         contentScale = contentScale,
                     )
                 }
-            } else {
-                MediaItem(
-                    media = media,
-                    modifier =
-                        mediaModifier.clickable {
-                            onMediaClick()
-                        },
-                    keepAspectRatio = keepAspectRatio,
-                    contentScale = contentScale,
-                )
             }
         }
-        if (!media.description.isNullOrEmpty()) {
+        if (sharedElementKey != null) {
+            MediaSharedElementSourceBox(
+                key = sharedElementKey,
+                shape = shape,
+                aspectRatio = mediaTrueAspectRatio,
+                modifier = if (fillContainer) Modifier.fillMaxSize() else Modifier,
+            ) {
+                renderMedia()
+            }
+        } else {
+            renderMedia()
+        }
+        if (isSourceVisible && !media.description.isNullOrEmpty()) {
             PlatformFlyoutContainer(
                 modifier = Modifier.align(Alignment.BottomEnd),
                 content = { requestShowFlyout ->
@@ -673,7 +722,7 @@ private fun StatusMediaItem(
                 },
             )
         }
-        if (overflowCount > 0) {
+        if (isSourceVisible && overflowCount > 0) {
             AdaptiveGridOverflow(overflowCount, Modifier.matchParentSize())
         }
     }

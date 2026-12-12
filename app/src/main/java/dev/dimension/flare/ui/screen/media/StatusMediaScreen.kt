@@ -4,11 +4,11 @@ import android.Manifest
 import android.content.ClipData
 import android.content.Context
 import android.os.Build
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -90,7 +90,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -101,7 +100,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.C
@@ -110,6 +108,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.window.core.layout.WindowSizeClass
 import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.memory.MemoryCache
 import coil3.size.Size
@@ -154,8 +153,11 @@ import dev.dimension.flare.ui.component.LiquidGlassLoadingIndicator
 import dev.dimension.flare.ui.component.LocalFloatingVideoController
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalInsideGlassButtonGroup
+import dev.dimension.flare.ui.component.LocalMediaSharedElementCoordinator
+import dev.dimension.flare.ui.component.LocalSharedTransitionScope
 import dev.dimension.flare.ui.component.LocalSurfaceHazeState
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
+import dev.dimension.flare.ui.component.MediaSharedElementKey
 import dev.dimension.flare.ui.component.MediaViewerPlayback
 import dev.dimension.flare.ui.component.MediaViewerSelection
 import dev.dimension.flare.ui.component.PictureInPictureIcon
@@ -163,10 +165,12 @@ import dev.dimension.flare.ui.component.SurfaceBindingManager
 import dev.dimension.flare.ui.component.UgoiraPlayer
 import dev.dimension.flare.ui.component.VideoPlayer
 import dev.dimension.flare.ui.component.accessibleDescription
+import dev.dimension.flare.ui.component.mediaSharedElementTarget
 import dev.dimension.flare.ui.component.onMediaDownloadProgress
 import dev.dimension.flare.ui.component.placeholder
 import dev.dimension.flare.ui.component.platform.PlatformIconButton
 import dev.dimension.flare.ui.component.platform.PlatformTextButton
+import dev.dimension.flare.ui.component.recordedMediaSharedElementAspectRatio
 import dev.dimension.flare.ui.component.rememberMediaImageRequest
 import dev.dimension.flare.ui.component.status.CommonStatusComponent
 import dev.dimension.flare.ui.component.status.ListEmptyView
@@ -273,6 +277,7 @@ internal fun StatusMediaScreen(
                 ?.asTimelinePostItem()
                 ?.presentation
                 ?.quotes ?: persistentListOf(),
+        sharedElementStatusKey = statusKey.toString(),
         onExpandToFullScreen = onExpandToFullScreen,
         surfaceBindingManager = surfaceBindingManager,
     )
@@ -295,16 +300,12 @@ internal fun MediaViewerScreen(
     fileNames: (List<UiMedia>) -> Map<String, UiMedia>,
     status: UiTimelineV2.Post? = null,
     quotes: ImmutableList<UiTimelineV2.Post> = persistentListOf(),
+    sharedElementStatusKey: String? = null,
     onExpandToFullScreen: ((Int) -> Unit)? = null,
     surfaceBindingManager: SurfaceBindingManager = koinInject(),
 ) {
     val floatingVideoController = LocalFloatingVideoController.current
     val showPost = LocalGlobalAppearance.current.showPostInMediaViewer
-    val view = LocalView.current
-    LaunchedEffect(view) {
-        // The background fades with the swipe; the window dim would linger until dismissal.
-        (view.parent as? DialogWindowProvider)?.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-    }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
     val isBigScreen = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)
@@ -402,22 +403,49 @@ internal fun MediaViewerScreen(
         val motionScheme = MaterialTheme.motionScheme
         val mediaItems = medias.takeSuccess().orEmpty()
         MediaViewerSelection(mediaItems.map { it.url }, pagerState.currentPage)
+        val sharedElementCoordinator = LocalMediaSharedElementCoordinator.current
+        val currentPageSharedElementKey =
+            if (sharedElementStatusKey != null) {
+                MediaSharedElementKey.Status(sharedElementStatusKey, pagerState.currentPage)
+            } else {
+                mediaItems.getOrNull(pagerState.currentPage)?.url?.let(MediaSharedElementKey::Url)
+                    ?: preview?.let(MediaSharedElementKey::Url)
+            }
+        LaunchedEffect(sharedElementCoordinator, currentPageSharedElementKey) {
+            if (sharedElementCoordinator != null && currentPageSharedElementKey != null && sharedElementCoordinator.isViewerOpen) {
+                sharedElementCoordinator.updateActiveKey(currentPageSharedElementKey)
+            }
+        }
+        var dismissed by remember { mutableStateOf(false) }
+        val safeOnDismiss: () -> Unit = {
+            if (!dismissed) {
+                dismissed = true
+                onDismiss()
+            }
+        }
         val overlayHazeState = rememberHazeState()
         val swiperState =
             rememberSwiperState(
-                onDismiss = onDismiss,
+                onDismiss = safeOnDismiss,
             )
+        val backdropAlpha = (1f - swiperState.progress).coerceIn(0f, 1f)
+        val chromeAlpha = (1f - swiperState.progress * 2f).coerceIn(0f, 1f)
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 1 - swiperState.progress))
-                    .alpha(1 - swiperState.progress),
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = backdropAlpha)),
         ) {
             MediaPostSheet(
                 post = status,
                 quotes = quotes,
-                visible = showPost && !isBigScreen && state.showUi && !state.isLandscapeViewing,
+                visible =
+                    showPost &&
+                        !isBigScreen &&
+                        state.showUi &&
+                        !state.isLandscapeViewing &&
+                        swiperState.progress == 0f &&
+                        sharedElementCoordinator?.isViewerOpen != false,
                 uriHandler = uriHandler,
             ) { postPeekHeight ->
                 Row {
@@ -437,9 +465,18 @@ internal fun MediaViewerScreen(
                                 val pageImage = mediaItems.getOrNull(index)?.takeIf { it is UiMedia.Image || it is UiMedia.Gif }
                                 val displayedImage = pageImage?.let(translation::displayed)
                                 var pageLoad by remember(displayedImage) { mutableStateOf<ViewerImageLoad?>(null) }
+                                val pageHazeState = rememberHazeState()
+                                val pageSharedElementKey =
+                                    if (pagerState.currentPage == index) {
+                                        currentPageSharedElementKey
+                                    } else {
+                                        null
+                                    }
+                                val isMediaLoaded = medias is UiState.Success
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     AnimatedContent(
                                         medias,
+                                        modifier = Modifier.fillMaxSize().hazeSource(pageHazeState),
                                         transitionSpec = {
                                             fadeIn() togetherWith fadeOut()
                                         },
@@ -462,6 +499,12 @@ internal fun MediaViewerScreen(
                                                 ImageItem(
                                                     onOriginalLoad = if (media == pageImage) { load -> pageLoad = load } else null,
                                                     translating = translation.item(media).loading,
+                                                    sharedElementKey =
+                                                        if (isMediaLoaded && (media is UiMedia.Image || media is UiMedia.Gif)) {
+                                                            pageSharedElementKey
+                                                        } else {
+                                                            null
+                                                        },
                                                     modifier =
                                                         Modifier
                                                             .fillMaxSize(),
@@ -563,6 +606,7 @@ internal fun MediaViewerScreen(
                                                 ImageItem(
                                                     media = preview.toUiImage(proxy = previewProxy),
                                                     description = null,
+                                                    sharedElementKey = if (!isMediaLoaded) pageSharedElementKey else null,
                                                     onClick = { /*TODO*/ },
                                                     setLockPager = {
                                                         if (!isBigScreen) {
@@ -588,10 +632,12 @@ internal fun MediaViewerScreen(
                                     }
                                     val loadingOriginal =
                                         pageImage != null && displayedImage?.isRemote == true && !translation.item(pageImage).loading
-                                    ImageLoadingIndicator(
-                                        pending = medias is UiState.Loading || (loadingOriginal && pageLoad?.finished != true),
-                                        progress = { pageLoad?.fraction },
-                                    )
+                                    CompositionLocalProvider(LocalSurfaceHazeState provides pageHazeState) {
+                                        ImageLoadingIndicator(
+                                            pending = medias is UiState.Loading || (loadingOriginal && pageLoad?.finished != true),
+                                            progress = { pageLoad?.fraction },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -600,7 +646,8 @@ internal fun MediaViewerScreen(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .align(Alignment.TopCenter),
+                                    .align(Alignment.TopCenter)
+                                    .alpha(chromeAlpha),
                             enter =
                                 slideInVertically(
                                     motionScheme.defaultSpatialSpec(),
@@ -617,9 +664,7 @@ internal fun MediaViewerScreen(
                             ) {
                                 GlassIconButton(
                                     hazeState = overlayHazeState,
-                                    onClick = {
-                                        onDismiss.invoke()
-                                    },
+                                    onClick = safeOnDismiss,
                                 ) {
                                     FAIcon(
                                         FontAwesomeIcons.Solid.Xmark,
@@ -650,7 +695,7 @@ internal fun MediaViewerScreen(
                                                             onExpandToFullScreen?.invoke(pageIndex)
                                                         },
                                                     )
-                                                    onDismiss.invoke()
+                                                    safeOnDismiss()
                                                 },
                                             ) {
                                                 FAIcon(
@@ -772,6 +817,7 @@ internal fun MediaViewerScreen(
                             modifier =
                                 Modifier
                                     .align(Alignment.BottomCenter)
+                                    .alpha(chromeAlpha)
                                     .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
                                     .padding(
                                         start = 16.dp,
@@ -1555,7 +1601,7 @@ internal fun ImageLoadingIndicator(
     }
 }
 
-@OptIn(ExperimentalTelephotoApi::class)
+@OptIn(ExperimentalTelephotoApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun ImageItem(
     media: UiMedia?,
@@ -1566,6 +1612,7 @@ internal fun ImageItem(
     modifier: Modifier = Modifier,
     onLoadError: () -> Unit = {},
     translating: Boolean = false,
+    sharedElementKey: MediaSharedElementKey? = null,
     onOriginalLoad: ((ViewerImageLoad) -> Unit)? = null,
 ) {
     val loadingEffect by animateFloatAsState(
@@ -1635,8 +1682,37 @@ internal fun ImageItem(
             onOriginalLoad(load)
         }
     }
+    val imageHazeState = rememberHazeState()
+    val sharedTransitionScope = LocalSharedTransitionScope.current
+    val sharedElementCoordinator = LocalMediaSharedElementCoordinator.current
+    val isSharedTransitionActive =
+        sharedElementKey != null &&
+            (
+                sharedTransitionScope?.isTransitionActive == true ||
+                    (sharedElementCoordinator?.isTransitioning == true && sharedElementCoordinator.activeKey == sharedElementKey)
+            )
+    val knownMediaRatio =
+        when (media) {
+            is UiMedia.Image -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
+            is UiMedia.Gif -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
+            is UiMedia.Video -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
+            is UiMedia.Ugoira -> if (media.width > 0f && media.height > 0f) media.width / media.height else null
+            is UiMedia.Audio, null -> null
+        }
+    val widthToHeightRatio =
+        when {
+            imageAspect > 0f -> 1f / imageAspect
+            knownMediaRatio != null && knownMediaRatio.isFinite() && knownMediaRatio > 0f -> knownMediaRatio
+            else -> sharedElementKey?.let(::recordedMediaSharedElementAspectRatio)
+        }
+    val sharedBoundsModifier =
+        if (widthToHeightRatio != null && !isLongImage) {
+            Modifier.aspectRatio(widthToHeightRatio)
+        } else {
+            Modifier.fillMaxSize()
+        }
 
-    Box(modifier) {
+    Box(modifier, contentAlignment = alignment) {
         ZoomableAsyncImage(
             model = request,
             contentDescription = description,
@@ -1644,8 +1720,17 @@ internal fun ImageItem(
             modifier =
                 Modifier
                     .matchParentSize()
+                    .hazeSource(imageHazeState)
                     .blur((8 * loadingEffect).dp)
-                    .alpha(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 1f else 1f - 0.2f * loadingEffect),
+                    .alpha(
+                        if (isSharedTransitionActive) {
+                            0f
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            1f
+                        } else {
+                            1f - 0.2f * loadingEffect
+                        },
+                    ),
             contentScale = contentScale,
             alignment = alignment,
             onClick = {
@@ -1656,16 +1741,36 @@ internal fun ImageItem(
             },
             onDoubleClick = DoubleClickToZoomListener.cycle(2f),
         )
+        if (sharedElementKey != null) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(alignment)
+                        .then(sharedBoundsModifier)
+                        .mediaSharedElementTarget(key = sharedElementKey)
+                        .alpha(if (isSharedTransitionActive) 1f else 0f),
+            ) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    contentScale = if (isLongImage) ContentScale.FillWidth else ContentScale.Crop,
+                    alignment = alignment,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
         AnimatedVisibility(
             visible = translating || (media != null && !media.isRemote && !requestEnded),
             modifier = Modifier.align(Alignment.Center),
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
         ) {
-            LiquidGlassLoadingIndicator(
-                contained = true,
-                modifier = if (translating) Modifier.semantics { contentDescription = loadingDescription } else Modifier,
-            )
+            CompositionLocalProvider(LocalSurfaceHazeState provides imageHazeState) {
+                LiquidGlassLoadingIndicator(
+                    contained = true,
+                    modifier = if (translating) Modifier.semantics { contentDescription = loadingDescription } else Modifier,
+                )
+            }
         }
     }
 }

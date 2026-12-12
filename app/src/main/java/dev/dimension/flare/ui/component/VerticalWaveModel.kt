@@ -168,7 +168,8 @@ internal class VerticalWaveModel(
 
     companion object {
         const val DURATION_MS = 3620
-        private const val GATHER = 0.5
+        internal const val GATHER = 0.5
+        internal const val REVEAL_END_SECONDS = 2.85f
         private val particles = Array(64) { Particle(it + 1) }
 
         fun fromWindow(

@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 internal class VerticalWaveShaders {
     private val lens = RuntimeShader(FIELD + LENS)
     private val band = RuntimeShader(FIELD + BAND)
+    private val revealNew = RuntimeShader(FIELD + REVEAL)
+    private val revealOld = RuntimeShader(FIELD + REVEAL)
     private val paint = Paint()
     private val lumps = FloatArray(7 * 3)
     private var blurScale = 0f
@@ -85,6 +87,25 @@ internal class VerticalWaveShaders {
         band.setFloatUniform("lumps", lumps)
         paint.shader = band
         canvas.drawRect(0f, 0f, model.width * pxPerPoint, model.height * pxPerPoint, paint)
+    }
+
+    fun reveal(
+        model: VerticalWaveModel,
+        frame: VerticalWaveFrame,
+        pxPerPoint: Float,
+        contentOffsetX: Float,
+        contentOffsetY: Float,
+        inverted: Boolean = false,
+    ): androidx.compose.ui.graphics.RenderEffect? {
+        if (frame.time >= VerticalWaveModel.REVEAL_END_SECONDS) return null
+        val flight = (frame.time - VerticalWaveModel.GATHER.toFloat()).coerceAtLeast(0f)
+        val launchRamp = (flight / 0.08f).coerceIn(0f, 1f)
+        val launchMask = launchRamp * launchRamp * (3f - 2f * launchRamp)
+        val shader = if (inverted) revealOld else revealNew
+        shader.setField(model, frame, pxPerPoint)
+        shader.setFloatUniform("contentOffset", contentOffsetX, contentOffsetY)
+        shader.setFloatUniform("revealEdge", -52f, 28f, launchMask, if (inverted) 1f else 0f)
+        return RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
 }
 
@@ -310,5 +331,28 @@ half4 main(float2 pos) {
     float noise = dither(pos) * 2.0 / 255.0;
     float alpha = clamp(total + noise, 0.0, 1.0);
     return half4(clamp(rgb + noise, 0.0, 1.0) * alpha, alpha);
+}
+"""
+
+private const val REVEAL = """
+uniform shader content;
+uniform float2 contentOffset;
+uniform float4 revealEdge;
+
+half4 main(float2 pos) {
+    float launch = revealEdge.z;
+    float invert = revealEdge.w;
+    float reveal = 0.0;
+    if (launch > 0.001) {
+        float2 p = wavePoint(pos + contentOffset);
+        float2 q = p - origin;
+        float2 normal;
+        float g;
+        float d = field(q, normal, g);
+        reveal = (1.0 - smoothstep(revealEdge.x, revealEdge.y, d)) * launch;
+    }
+    float mask = mix(reveal, 1.0 - reveal, invert);
+    if (mask <= 0.001) return half4(0);
+    return half4(content.eval(pos) * mask);
 }
 """
