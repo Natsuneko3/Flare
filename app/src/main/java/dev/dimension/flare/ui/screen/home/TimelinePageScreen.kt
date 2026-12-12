@@ -56,6 +56,7 @@ internal fun TimelinePageScreen(
             RefreshContainer(
                 onRefresh = state::refreshSync,
                 isRefreshing = state.isRefreshing,
+                isContentLoaded = state.listState is dev.dimension.flare.common.PagingState.Success,
                 indicatorPadding = padding,
                 modifier = Modifier.fillMaxSize(),
                 content = {

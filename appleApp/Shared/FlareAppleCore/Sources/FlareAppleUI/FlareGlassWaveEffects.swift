@@ -73,7 +73,7 @@ private enum FlareGlassWaveShaders {
             bundles.append(resources)
         }
         bundles.append(.main)
-        let required = Set(["flareVoiceWaveGlow", "flareDistortionWave"])
+        let required = Set(["flareVoiceWaveGlow"])
         for bundle in bundles {
             if let library = try? device.makeDefaultLibrary(bundle: bundle),
                required.isSubset(of: library.functionNames) {
@@ -272,10 +272,6 @@ public struct FlareVoiceWaveGlow<Content: View>: View {
 // MARK: - Distortion Wave Transition Overlay
 
 public struct FlareDistortionWaveOverlay<Trigger: Equatable, Content: View>: View {
-    @Environment(\.self) private var environment
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @Environment(\.colorScheme) private var colorScheme
-
     private let trigger: Trigger
     private let direction: FlareGlassWaveDirection
     private let duration: TimeInterval
@@ -284,12 +280,8 @@ public struct FlareDistortionWaveOverlay<Trigger: Equatable, Content: View>: Vie
     private let playOnAppear: Bool
     private let reduceMotionOverride: Bool?
     private let progressOverride: Double?
+    private let cornerRadiusOverride: Double?
     private let content: Content
-
-    @State private var waveStartDate: Date?
-    @State private var isAnimating = false
-    @State private var hasAppeared = false
-    @State private var boundsSize: CGSize = .zero
 
     public init(
         trigger: Trigger,
@@ -300,6 +292,7 @@ public struct FlareDistortionWaveOverlay<Trigger: Equatable, Content: View>: Vie
         playOnAppear: Bool = false,
         reduceMotionOverride: Bool? = nil,
         progressOverride: Double? = nil,
+        cornerRadiusOverride: Double? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.trigger = trigger
@@ -310,171 +303,33 @@ public struct FlareDistortionWaveOverlay<Trigger: Equatable, Content: View>: Vie
         self.playOnAppear = playOnAppear
         self.reduceMotionOverride = reduceMotionOverride
         self.progressOverride = progressOverride
+        self.cornerRadiusOverride = cornerRadiusOverride
         self.content = content()
     }
 
-    private var reduceMotion: Bool {
-        reduceMotionOverride ?? systemReduceMotion
+    private var resolvedStyle: FlareDistortionWaveStyle {
+        switch direction {
+        case .vertical: .verticalDown
+        case .horizontal: .horizontal
+        case .center: .centerShowcase
+        }
     }
 
     @ViewBuilder
     public var body: some View {
-        if direction == .vertical, progressOverride == nil {
+        if duration <= 0 {
+            content
+        } else {
             FlareLibrariesDistortionWaveView(
                 trigger: trigger,
-                style: .verticalDown,
+                style: resolvedStyle,
                 appearance: .dark,
                 playOnAppear: playOnAppear,
-                reduceMotionOverride: reduceMotionOverride
+                reduceMotionOverride: reduceMotionOverride,
+                progressOverride: progressOverride,
+                cornerRadiusOverride: cornerRadiusOverride
             ) {
                 content
-            }
-        } else {
-            legacyBody
-        }
-    }
-
-    private var legacyBody: some View {
-        SwiftUI.TimelineView(.animation(paused: !isAnimating || reduceMotion || progressOverride != nil)) { timeline in
-            let progress = resolvedProgress(at: timeline.date)
-            let strength = FlareGlassWaveMetrics.distortionBandStrength(progress: progress)
-            let active = !reduceMotion && strength > 0.001
-
-            applyWaveEffect(
-                active: active,
-                progress: progress,
-                strength: strength
-            )
-            .onChange(of: timeline.date) { _, now in
-                if isAnimating, resolvedProgress(at: now) >= 1.0 {
-                    isAnimating = false
-                    waveStartDate = nil
-                }
-            }
-        }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { boundsSize = $0 }
-        .onAppear {
-            guard !hasAppeared else { return }
-            hasAppeared = true
-            guard playOnAppear, progressOverride == nil, !reduceMotion, duration > 0 else { return }
-            waveStartDate = Date()
-            isAnimating = true
-        }
-        .onChange(of: trigger) { _, _ in
-            guard progressOverride == nil, !reduceMotion, duration > 0 else { return }
-            waveStartDate = Date()
-            isAnimating = true
-        }
-    }
-
-    private func resolvedProgress(at date: Date) -> Double {
-        if let progressOverride {
-            return min(max(progressOverride, 0), 1)
-        }
-        guard isAnimating, let waveStartDate else { return 1.0 }
-        return FlareGlassWaveMetrics.distortionProgress(
-            elapsed: date.timeIntervalSince(waveStartDate),
-            duration: duration
-        )
-    }
-
-    @ViewBuilder
-    private func applyWaveEffect(active: Bool, progress: Double, strength: Double) -> some View {
-        if !active {
-            content
-        } else if let library = FlareGlassWaveShaders.library, boundsSize.width > 0, boundsSize.height > 0 {
-            let primary = primaryColor.resolve(in: environment)
-            let secondary = secondaryColor.resolve(in: environment)
-            content
-                .layerEffect(
-                    Shader(
-                        function: library.flareDistortionWave,
-                        arguments: [
-                            .float4(Float(boundsSize.width), Float(boundsSize.height), Float(progress), Float(strength)),
-                            .float4(primary.red, primary.green, primary.blue, primary.opacity),
-                            .float4(secondary.red, secondary.green, secondary.blue, secondary.opacity),
-                            .float4(Float(direction.rawValue), colorScheme == .dark ? 1.0 : 0.0, 0, 0),
-                        ]
-                    ),
-                    maxSampleOffset: CGSize(width: 34, height: 34)
-                )
-        } else {
-            content.overlay {
-                fallbackWaveOverlay(progress: progress, strength: strength)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-
-    private func fallbackWaveOverlay(progress: Double, strength: Double) -> some View {
-        let alpha = (colorScheme == .dark ? 0.42 : 0.34) * strength
-
-        return Canvas { context, size in
-            guard size.width > 0, size.height > 0 else { return }
-            switch direction {
-            case .center:
-                let maxRadius = hypot(size.width, size.height) * 0.68
-                let radius = max(1, progress * maxRadius)
-                let inner = max(0, radius - maxRadius * 0.24) / radius
-                let mid1 = min(max(inner + (1 - inner) * 0.30, 0.05), 0.92)
-                let mid2 = min(max(inner + (1 - inner) * 0.62, 0.08), 0.95)
-                let mid3 = min(max(inner + (1 - inner) * 0.85, 0.12), 0.98)
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                context.fill(
-                    Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                    with: .radialGradient(
-                        Gradient(stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .clear, location: min(max(inner, 0), 0.88)),
-                            .init(color: FlareSpectralPalette.magenta.opacity(alpha * 0.72), location: mid1),
-                            .init(color: FlareSpectralPalette.violet.opacity(alpha * 0.95), location: mid2),
-                            .init(color: FlareSpectralPalette.cyan.opacity(alpha), location: mid3),
-                            .init(color: .clear, location: 1),
-                        ]),
-                        center: center,
-                        startRadius: 0,
-                        endRadius: radius
-                    )
-                )
-            case .horizontal:
-                let band = size.width * 0.32
-                let frontX = -band + progress * (size.width + band * 2)
-                context.fill(
-                    Path(CGRect(origin: .zero, size: size)),
-                    with: .linearGradient(
-                        Gradient(colors: [
-                            .clear,
-                            FlareSpectralPalette.amber.opacity(alpha * 0.55),
-                            FlareSpectralPalette.magenta.opacity(alpha * 0.82),
-                            FlareSpectralPalette.violet.opacity(alpha * 0.95),
-                            FlareSpectralPalette.cyan.opacity(alpha),
-                            primaryColor.opacity(alpha * 0.55),
-                            .clear,
-                        ]),
-                        startPoint: CGPoint(x: frontX - band, y: 0),
-                        endPoint: CGPoint(x: frontX + band, y: 0)
-                    )
-                )
-            case .vertical:
-                let band = size.height * 0.32
-                let frontY = -band + progress * (size.height + band * 2)
-                context.fill(
-                    Path(CGRect(origin: .zero, size: size)),
-                    with: .linearGradient(
-                        Gradient(colors: [
-                            .clear,
-                            FlareSpectralPalette.amber.opacity(alpha * 0.55),
-                            FlareSpectralPalette.magenta.opacity(alpha * 0.82),
-                            FlareSpectralPalette.violet.opacity(alpha * 0.95),
-                            FlareSpectralPalette.cyan.opacity(alpha),
-                            secondaryColor.opacity(alpha * 0.55),
-                            .clear,
-                        ]),
-                        startPoint: CGPoint(x: 0, y: frontY - band),
-                        endPoint: CGPoint(x: 0, y: frontY + band)
-                    )
-                )
             }
         }
     }

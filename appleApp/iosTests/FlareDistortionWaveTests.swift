@@ -25,12 +25,12 @@ final class FlareDistortionWaveTests: XCTestCase {
         XCTAssertEqual(down.amplitude, 38.0, accuracy: 1e-6)
         XCTAssertEqual(down.lensWidth, 162.0, accuracy: 1e-6)
         XCTAssertEqual(down.aberration, 0.84, accuracy: 1e-6)
-        XCTAssertEqual(down.swell, 40.0, accuracy: 1e-6)
+        XCTAssertEqual(down.swell, 48.0, accuracy: 1e-6)
         XCTAssertEqual(down.blur, 26.0, accuracy: 1e-6)
-        XCTAssertEqual(down.blurAhead, 115.0, accuracy: 1e-6)
-        XCTAssertEqual(down.blurBehind, 360.0, accuracy: 1e-6)
-        XCTAssertEqual(down.rimWidth, 20.0, accuracy: 1e-6)
-        XCTAssertEqual(down.rimUnevenness, 1.42, accuracy: 1e-6)
+        XCTAssertEqual(down.blurAhead, 105.0, accuracy: 1e-6)
+        XCTAssertEqual(down.blurBehind, 340.0, accuracy: 1e-6)
+        XCTAssertEqual(down.rimWidth, 22.0, accuracy: 1e-6)
+        XCTAssertEqual(down.rimUnevenness, 1.55, accuracy: 1e-6)
         XCTAssertEqual(down.rimSoftness, 420.0, accuracy: 1e-6)
         XCTAssertEqual(down.particleCount, 72)
         XCTAssertEqual(down.palette, .colorful)
@@ -137,5 +137,43 @@ final class FlareDistortionWaveTests: XCTestCase {
         let pB = FlareDistortionWaveParticle(index: 7, style: style)
         XCTAssertEqual(pA.opacity(on: front), pB.opacity(on: front), accuracy: 1e-6)
         XCTAssertEqual(pA.point(on: front, source: source), pB.point(on: front, source: source))
+    }
+
+    func testCenterShowcaseAndHorizontalHaveOrganicDispersionAndPostWaveRimResidue() {
+        let size = CGSize(width: 393, height: 852)
+        let center = FlareDistortionWaveStyle.centerShowcase
+        XCTAssertEqual(center.type, .center)
+        XCTAssertEqual(center.palette, .colorful)
+        XCTAssertFalse(center.holdSource)
+        XCTAssertGreaterThan(center.aberration, 0.75)
+        XCTAssertGreaterThanOrEqual(center.swell, 30.0)
+        XCTAssertGreaterThan(center.rimUnevenness, 1.2)
+        XCTAssertGreaterThan(center.duration, 3.5)
+
+        let centerSource = flareDefaultDistortionWaveSource(type: center.type, in: size)
+        let midCenter = FlareDistortionWaveFront(progress: 0.20, source: centerSource, size: size, style: center)
+        XCTAssertTrue(midCenter.launched)
+        XCTAssertEqual(midCenter.hold, 0.0, accuracy: 1e-6)
+        XCTAssertGreaterThan(midCenter.energy, 0.6)
+        XCTAssertGreaterThan(midCenter.glow, 0.6)
+        XCTAssertEqual(midCenter.packed(virtualScale: 1.0).count, 20)
+
+        let residueCenter = FlareDistortionWaveFront(progress: 0.58, source: centerSource, size: size, style: center)
+        XCTAssertEqual(residueCenter.energy, 0.0, accuracy: 1e-6)
+        XCTAssertEqual(residueCenter.glow, 0.0, accuracy: 1e-6)
+        XCTAssertGreaterThan(residueCenter.rim, 0.85)
+
+        let horizontal = FlareDistortionWaveStyle.horizontal
+        XCTAssertEqual(horizontal.type, .horizontal)
+        XCTAssertGreaterThan(horizontal.aberration, 0.75)
+        XCTAssertGreaterThanOrEqual(horizontal.swell, 28.0)
+        XCTAssertGreaterThan(horizontal.duration, 3.5)
+        let horizSource = flareDefaultDistortionWaveSource(type: horizontal.type, in: size)
+        let residueHoriz = FlareDistortionWaveFront(progress: 0.58, source: horizSource, size: size, style: horizontal)
+        XCTAssertEqual(residueHoriz.energy, 0.0, accuracy: 1e-6)
+        XCTAssertGreaterThan(residueHoriz.rim, 0.85)
+
+        XCTAssertEqual(flareDistortionWaveVirtualScale(for: size), 1.0, accuracy: 0.001)
+        XCTAssertEqual(flareDistortionWaveVirtualScale(for: CGSize(width: 320, height: 100)), 0.6, accuracy: 0.001)
     }
 }

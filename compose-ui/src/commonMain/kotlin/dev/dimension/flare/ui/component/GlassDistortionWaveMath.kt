@@ -343,17 +343,17 @@ public data class GlassDistortionWaveStyle(
     public val amplitude: Double = 36.0,
     public val lensWidth: Double = 150.0,
     public val aberration: Double = 0.82,
-    public val swell: Double = 24.0,
+    public val swell: Double = 38.0,
     public val blur: Double = 18.0,
     public val blurAhead: Double = 90.0,
     public val blurBehind: Double = 240.0,
-    public val lead: Double = 130.0,
-    public val tail: Double = 305.0,
+    public val lead: Double = 118.0,
+    public val tail: Double = 295.0,
     public val strength: Double = 0.94,
-    public val rimWidth: Double = 16.0,
-    public val rimUnevenness: Double = 1.15,
-    public val rimStrength: Double = 0.90,
-    public val rimSoftness: Double = 330.0,
+    public val rimWidth: Double = 13.5,
+    public val rimUnevenness: Double = 1.12,
+    public val rimStrength: Double = 0.84,
+    public val rimSoftness: Double = 340.0,
     public val cornerRadius: Double = 44.0,
     public val rimPulse: Double = 0.65,
     public val hairlineWidth: Double = 1.5,
@@ -370,6 +370,7 @@ public data class GlassDistortionWaveStyle(
     public val particleGap: Double = 24.0,
     public val particleLife: Double = 2.25,
     public val particleSpread: Double = 1.0,
+    public val holdSource: Boolean = true,
     public val palette: GlassDistortionWavePalette = GlassDistortionWavePalette.Colorful,
 ) {
     public val durationSeconds: Double
@@ -417,16 +418,16 @@ public data class GlassDistortionWaveStyle(
                 amplitude = 38.0,
                 lensWidth = 162.0,
                 aberration = 0.84,
-                swell = 40.0,
+                swell = 48.0,
                 blur = 26.0,
-                blurAhead = 115.0,
-                blurBehind = 360.0,
-                lead = 148.0,
-                tail = 335.0,
+                blurAhead = 105.0,
+                blurBehind = 340.0,
+                lead = 118.0,
+                tail = 305.0,
                 strength = 0.94,
-                rimWidth = 20.0,
-                rimUnevenness = 1.42,
-                rimStrength = 0.94,
+                rimWidth = 15.5,
+                rimUnevenness = 1.22,
+                rimStrength = 0.86,
                 rimSoftness = 420.0,
                 rimPulse = 0.72,
                 hairlineWidth = 1.4,
@@ -441,7 +442,37 @@ public data class GlassDistortionWaveStyle(
                 particleLife = 2.65,
             )
 
-        public val Horizontal: GlassDistortionWaveStyle = GlassDistortionWaveStyle(type = GlassDistortionWaveType.Horizontal)
+        public val Horizontal: GlassDistortionWaveStyle =
+            GlassDistortionWaveStyle(
+                type = GlassDistortionWaveType.Horizontal,
+                anticipation = 0.36,
+                travel = 2.32,
+                linger = 0.45,
+                rimFade = 2.55,
+                amplitude = 36.0,
+                lensWidth = 152.0,
+                aberration = 0.82,
+                swell = 42.0,
+                blur = 20.0,
+                blurAhead = 96.0,
+                blurBehind = 260.0,
+                lead = 116.0,
+                tail = 295.0,
+                strength = 0.94,
+                rimWidth = 14.5,
+                rimUnevenness = 1.18,
+                rimStrength = 0.85,
+                rimSoftness = 360.0,
+                rimPulse = 0.68,
+                hairlineWidth = 1.5,
+                hairlineOpacity = 0.92,
+                hairlineWhite = 0.95,
+                hairlineLinger = 0.48,
+                hairlineFade = 2.55,
+                particleCount = 70,
+                particleSize = 2.2,
+                particleLife = 2.40,
+            )
 
         public val Center: GlassDistortionWaveStyle =
             GlassDistortionWaveStyle(
@@ -461,13 +492,14 @@ public data class GlassDistortionWaveStyle(
                 particleSize = 1.8,
                 particleLife = 3.93,
                 particleSpread = 0.64,
+                holdSource = true,
                 palette = GlassDistortionWavePalette.Green,
                 cornerRadius = 48.0,
                 pull = 14.4,
                 inhale = 33.6,
                 amplitude = 20.4,
                 lensWidth = 90.0,
-                swell = 13.2,
+                swell = 26.0,
                 blur = 10.8,
                 blurAhead = 54.0,
                 blurBehind = 144.0,
@@ -478,7 +510,73 @@ public data class GlassDistortionWaveStyle(
                 particleFlight = 18.0,
                 particleGap = 11.0,
             )
+
+        /**
+         * Full-screen / card showcase center wave aligned 1:1 with Libraries.dev's colorful
+         * optical stack: organic multi-harmonic wave front, 5-tap spectral chromatic aberration,
+         * progressive Gaussian blur, OKLab luminous core, star particles, and lingering 7-lump
+         * irregular border glow + hairline residue.
+         */
+        public val CenterShowcase: GlassDistortionWaveStyle =
+            GlassDistortionWaveStyle(
+                type = GlassDistortionWaveType.Center,
+                anticipation = 0.28,
+                travel = 2.40,
+                linger = 0.55,
+                rimFade = 2.50,
+                pull = 22.0,
+                inhale = 48.0,
+                gatherGlow = 0.35,
+                gatherDots = 1.0,
+                amplitude = 36.0,
+                lensWidth = 152.0,
+                aberration = 0.82,
+                swell = 44.0,
+                blur = 22.0,
+                blurAhead = 96.0,
+                blurBehind = 275.0,
+                lead = 116.0,
+                tail = 295.0,
+                strength = 0.92,
+                rimWidth = 14.5,
+                rimUnevenness = 1.18,
+                rimStrength = 0.85,
+                rimSoftness = 370.0,
+                cornerRadius = 44.0,
+                rimPulse = 0.68,
+                hairlineWidth = 1.5,
+                hairlineOpacity = 0.92,
+                hairlineWhite = 0.95,
+                hairlineLinger = 0.48,
+                hairlineFade = 2.55,
+                defaultLean = 0.0,
+                particleCount = 72,
+                particleSize = 2.1,
+                particleReach = 150.0,
+                particleFlight = 30.0,
+                particleGap = 24.0,
+                particleLife = 2.50,
+                particleSpread = 0.95,
+                holdSource = false,
+                palette = GlassDistortionWavePalette.Colorful,
+            )
     }
+}
+
+private const val PHONE_REFERENCE_AREA: Double = 393.0 * 852.0
+
+/**
+ * Computes the virtual coordinate scale factor matching Libraries.dev `controller.ts`
+ * (`clamp(sqrt((w * h) / (393 * 852)), 0.6, 2.2)`), so both full-screen layouts and
+ * compact cards preserve the same optical wave proportions and crisp border residue.
+ */
+public fun computeDistortionWaveVirtualScale(
+    widthDp: Float,
+    heightDp: Float,
+): Float {
+    val w = max(widthDp.toDouble(), 1.0)
+    val h = max(heightDp.toDouble(), 1.0)
+    return sqrt((w * h) / PHONE_REFERENCE_AREA).coerceIn(0.6, 2.2).toFloat()
 }
 
 public fun defaultDistortionWaveSource(
@@ -687,7 +785,8 @@ public data class GlassWaveFront(
                 if (d > reach) reach = d
             }
 
-            val crossed = reach + (style.swell + COVER_ZONE) * fullSquash
+            val maxDynamicSwell = style.swell + min(reach * 0.20, 118.0)
+            val crossed = reach + (maxDynamicSwell + COVER_ZONE) * fullSquash
             val settleFrom = if (downward) DOWNWARD_SETTLE_START else SETTLE_START
             val settleTo = if (downward) DOWNWARD_SETTLE_END else SETTLE_END
             val settling = 1.0 - smooth(settleFrom, settleTo, x)
@@ -707,7 +806,7 @@ public data class GlassWaveFront(
             val squashEnd = if (downward) 0.22 else 0.28
             val squash = 1.0 + (fullSquash - 1.0) * smooth(0.0, squashEnd, moved)
             val energy = smooth(0.0, 0.05, x) * settling
-            val swellRampEnd = if (downward) 0.10 else 0.24
+            val swellRampEnd = if (downward) 0.10 else 0.20
             val currentSwell = style.swell * smooth(0.0, swellRampEnd, moved)
             val gravity = style.pull * gathered * (1.0 - smooth(0.0, RELEASE_SECONDS, sinceLaunch))
             val gatheredGlow = min(GATHERED_GLOW_PEAK * max(style.gatherGlow, 0.0), 1.0)
@@ -719,7 +818,7 @@ public data class GlassWaveFront(
                 }
 
             val clearStart = startRadius - style.rimSoftness
-            val clearEnd = reach + (style.rimSoftness + style.swell) * fullSquash
+            val clearEnd = reach + (style.rimSoftness + maxDynamicSwell) * fullSquash
             val clearRadius =
                 clearStart +
                     (clearEnd - clearStart) *
@@ -766,7 +865,7 @@ public data class GlassWaveFront(
                 ring = ring,
                 sideways = sideways,
                 downward = downward,
-                hold = if (ring) startRadius else 0.0,
+                hold = if (ring && style.holdSource) startRadius else 0.0,
             )
         }
     }

@@ -57,7 +57,8 @@ android {
     )
 
     defaultConfig {
-        versionCode = androidReleaseProperties.getProperty("versionCode").toInt()
+        versionCode = providers.gradleProperty("flare.localVersionCode").orNull?.toInt()
+            ?: androidReleaseProperties.getProperty("versionCode").toInt()
         versionName = androidReleaseProperties.getProperty("versionName")
     }
 

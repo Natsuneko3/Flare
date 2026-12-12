@@ -178,6 +178,7 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                     trigger = "cold_start_home",
                     direction = GlassWaveDirection.Center,
                     playOnMount = true,
+                    useWindowCorners = true,
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     NavigationSuiteScaffold2(

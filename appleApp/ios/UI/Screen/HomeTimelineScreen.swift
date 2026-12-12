@@ -25,7 +25,6 @@ struct HomeTimelineScreen: View {
     @State private var changeLogPresenter: KotlinPresenter<ChangeLogPresenterState>
     @State private var changeLogAccessoryHost = ChangeLogAccessoryHost()
     @State private var settledAccountKey: String?
-    @State private var accountSwitchTick: Int = 0
     private let currentVersion: String
 
     init(
@@ -116,11 +115,10 @@ struct HomeTimelineScreen: View {
                             )
                                 .id("\(tab.id):\(tab.contentSourceKey)")
                         }
-                        .flareDistortionWave(trigger: accountSwitchTick, direction: .horizontal)
                         .onChange(of: activeAccountKey, initial: true) { _, newValue in
                             guard let newValue else { return }
                             if let settledAccountKey, settledAccountKey != newValue {
-                                accountSwitchTick += 1
+                                FlareDistortionWaveCoordinator.shared.triggerWave(style: .horizontal)
                             }
                             settledAccountKey = newValue
                         }

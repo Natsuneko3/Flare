@@ -1,8 +1,11 @@
 package dev.dimension.flare.ui.component
 
+import android.graphics.BlendMode
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
+import android.graphics.Shader
 import android.os.Build
+import android.util.Log
 import android.view.RoundedCorner
 import android.view.View
 import androidx.annotation.RequiresApi
@@ -26,7 +29,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
@@ -41,13 +43,22 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /*
- * Android AGSL + Compose Canvas renderer ported 1:1 from Jakub Antalik's
- * Libraries.dev (DistortionWavesKit / packages/distortion-waves), MIT License.
+ * Android AGSL + hardware RenderEffect + Compose Canvas renderer ported 1:1 from
+ * Jakub Antalik's Libraries.dev (DistortionWavesKit / packages/distortion-waves), MIT License.
  * Copyright (c) 2026 Jakub Antalik.
  */
+
+private const val NEAR_BLUR_VIRTUAL_PT: Float = 7f
 
 @Stable
 public class RefreshDistortionWaveController {
@@ -76,8 +87,10 @@ public fun GlassDistortionWaveBox(
     focus: GlassDistortionWavePoint? = null,
     appearance: GlassDistortionWaveAppearance = GlassDistortionWaveAppearance.Dark,
     useWindowCorners: Boolean = false,
+    cornerRadiusDp: Double? = null,
     playOnMount: Boolean = false,
     reduceMotionOverride: Boolean? = null,
+    progressOverride: Float? = null,
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -94,7 +107,13 @@ public fun GlassDistortionWaveBox(
     val progressAnim = remember { Animatable(0f) }
     var isRunning by remember { mutableStateOf(false) }
 
-    LaunchedEffect(trigger, enabled, reduceMotion, playOnMount) {
+    LaunchedEffect(trigger, enabled, reduceMotion, playOnMount, progressOverride, style.durationMillis) {
+        if (progressOverride != null) {
+            isRunning = false
+            activeLightSurface = resolvedLight
+            progressAnim.snapTo(progressOverride.coerceIn(0f, 1f))
+            return@LaunchedEffect
+        }
         val shouldStart =
             if (!hasMounted) {
                 hasMounted = true
@@ -130,17 +149,21 @@ public fun GlassDistortionWaveBox(
         }
     }
 
-    val progress = progressAnim.value
-    val live =
+    val scrubActive = progressOverride != null && progressOverride > 0f && progressOverride < 1f
+    val waveActive =
         enabled &&
             !reduceMotion &&
-            isRunning &&
-            progress > 0f &&
-            progress < 1f &&
+            (isRunning || scrubActive) &&
             containerSizePx.width > 0 &&
             containerSizePx.height > 0
-    val widthDp = containerSizePx.width / density
-    val heightDp = containerSizePx.height / density
+    val effectiveLight = if (progressOverride != null) resolvedLight else activeLightSurface
+    val widthDp = (containerSizePx.width / density).coerceAtLeast(1f)
+    val heightDp = (containerSizePx.height / density).coerceAtLeast(1f)
+    val virtualScale = computeDistortionWaveVirtualScale(widthDp, heightDp)
+    val virtualWidth = widthDp / virtualScale
+    val virtualHeight = heightDp / virtualScale
+    val pxPerPt = density * virtualScale
+
     val windowCornerDp =
         if (useWindowCorners) {
             resolveWindowCornerRadiusDp(hostView, density)
@@ -148,51 +171,68 @@ public fun GlassDistortionWaveBox(
             null
         }
     val effectiveStyle =
-        remember(style, activeLightSurface, windowCornerDp) {
-            val adapted = if (activeLightSurface) style.light() else style
-            if (windowCornerDp != null && windowCornerDp > 0.0) {
-                adapted.copy(cornerRadius = windowCornerDp)
-            } else {
-                adapted
-            }
+        remember(style, effectiveLight, windowCornerDp, cornerRadiusDp, widthDp, heightDp, virtualScale) {
+            val adapted = if (effectiveLight) style.light() else style
+            val rawCornerDp =
+                when {
+                    cornerRadiusDp != null && cornerRadiusDp >= 0.0 -> cornerRadiusDp
+                    windowCornerDp != null && windowCornerDp > 0.0 -> windowCornerDp
+                    else -> adapted.cornerRadius
+                }
+            val clampedCornerDp = min(rawCornerDp, min(widthDp, heightDp).toDouble() * 0.45)
+            val thinScale = sqrt(virtualScale.toDouble())
+            adapted.copy(
+                cornerRadius = clampedCornerDp / virtualScale.toDouble(),
+                hairlineWidth = adapted.hairlineWidth / thinScale,
+                particleSize = adapted.particleSize / thinScale,
+            )
         }
     val resolvedSource =
-        remember(source, sourceInWindowPx, boxOriginInWindowPx, density, effectiveStyle.type, widthDp, heightDp) {
+        remember(
+            source,
+            sourceInWindowPx,
+            boxOriginInWindowPx,
+            density,
+            virtualScale,
+            effectiveStyle.type,
+            virtualWidth,
+            virtualHeight,
+        ) {
             when {
                 source != null -> {
-                    source
+                    GlassDistortionWaveRect(
+                        x = source.x / virtualScale,
+                        y = source.y / virtualScale,
+                        width = source.width / virtualScale,
+                        height = source.height / virtualScale,
+                    )
                 }
 
                 sourceInWindowPx != null -> {
                     GlassDistortionWaveRect(
-                        x = (sourceInWindowPx.x - boxOriginInWindowPx.x) / density,
-                        y = (sourceInWindowPx.y - boxOriginInWindowPx.y) / density,
-                        width = sourceInWindowPx.width / density,
-                        height = sourceInWindowPx.height / density,
+                        x = (sourceInWindowPx.x - boxOriginInWindowPx.x) / pxPerPt,
+                        y = (sourceInWindowPx.y - boxOriginInWindowPx.y) / pxPerPt,
+                        width = sourceInWindowPx.width / pxPerPt,
+                        height = sourceInWindowPx.height / pxPerPt,
                     )
                 }
 
                 else -> {
-                    defaultDistortionWaveSource(effectiveStyle.type, widthDp, heightDp)
+                    defaultDistortionWaveSource(effectiveStyle.type, virtualWidth, virtualHeight)
                 }
             }
         }
-    val front =
-        if (live) {
-            GlassWaveFront.compute(
-                progress = progress.toDouble(),
-                source = resolvedSource,
-                widthDp = widthDp,
-                heightDp = heightDp,
-                style = effectiveStyle,
-                focus = focus,
-            )
-        } else {
-            null
+    val resolvedFocus =
+        remember(focus, virtualScale) {
+            focus?.let { GlassDistortionWavePoint(it.x / virtualScale, it.y / virtualScale) }
         }
     val particles =
         remember(effectiveStyle.particleCount, effectiveStyle.particleSize, effectiveStyle.particleLife) {
             List(effectiveStyle.particleCount) { idx -> GlassWaveParticle(idx, effectiveStyle) }
+        }
+    val packedPalette =
+        remember(effectiveStyle.palette) {
+            effectiveStyle.palette.packedOklab7()
         }
     val agslHolder =
         if (Build.VERSION.SDK_INT >= 33) {
@@ -201,15 +241,20 @@ public fun GlassDistortionWaveBox(
             null
         }
 
-    val lensActive = live && front != null && (front.energy > 0.0005 || front.gravity > 0.01)
+    // Defer progressAnim.value reads into graphicsLayer / Canvas draw scopes so the wrapped
+    // content tree incurs zero recompositions during the 3.6-4.2s wave + rim residue animation.
     val contentModifier =
-        if (Build.VERSION.SDK_INT >= 33 && lensActive && agslHolder != null) {
+        if (Build.VERSION.SDK_INT >= 33 && waveActive && agslHolder != null) {
             Modifier.applyDistortionWaveLens(
                 holder = agslHolder,
-                front = front,
+                progressProvider = { progressOverride ?: progressAnim.value },
+                source = resolvedSource,
+                focus = resolvedFocus,
                 style = effectiveStyle,
+                virtualWidth = virtualWidth,
+                virtualHeight = virtualHeight,
                 sizePx = containerSizePx,
-                density = density,
+                pxPerPt = pxPerPt,
             )
         } else {
             Modifier
@@ -221,25 +266,34 @@ public fun GlassDistortionWaveBox(
                 containerSizePx = coords.size
                 boxOriginInWindowPx = coords.positionInWindow()
             },
+        propagateMinConstraints = true,
     ) {
         Box(
             modifier = contentModifier,
+            propagateMinConstraints = true,
             content = content,
         )
-        if (live && front != null) {
-            val lumps =
-                GlassWaveRim.lumps(
-                    time = front.time,
-                    widthDp = front.width,
-                    heightDp = front.height,
-                    cornerRadius = effectiveStyle.cornerRadius,
-                    pulse = effectiveStyle.rimPulse,
-                )
-            val packedPalette =
-                remember(effectiveStyle.palette) {
-                    effectiveStyle.palette.packedOklab7()
-                }
+        if (waveActive) {
             Canvas(modifier = Modifier.matchParentSize()) {
+                val progress = (progressOverride ?: progressAnim.value).coerceIn(0f, 1f)
+                if (progress <= 0f || progress >= 1f) return@Canvas
+                val front =
+                    GlassWaveFront.compute(
+                        progress = progress.toDouble(),
+                        source = resolvedSource,
+                        widthDp = virtualWidth,
+                        heightDp = virtualHeight,
+                        style = effectiveStyle,
+                        focus = resolvedFocus,
+                    )
+                val lumps =
+                    GlassWaveRim.lumps(
+                        time = front.time,
+                        widthDp = front.width,
+                        heightDp = front.height,
+                        cornerRadius = effectiveStyle.cornerRadius,
+                        pulse = effectiveStyle.rimPulse,
+                    )
                 var drewAgslBand = false
                 if (Build.VERSION.SDK_INT >= 33 && agslHolder != null && drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
                     drewAgslBand =
@@ -249,23 +303,25 @@ public fun GlassDistortionWaveBox(
                             style = effectiveStyle,
                             packedPalette = packedPalette,
                             lumps = lumps,
-                            density = density,
-                            isLight = activeLightSurface,
+                            pxPerPt = pxPerPt,
+                            isLight = effectiveLight,
                         )
                 }
                 if (!drewAgslBand) {
                     drawFallbackWaveBand(
                         front = front,
                         style = effectiveStyle,
-                        isLight = activeLightSurface,
+                        lumps = lumps,
+                        pxPerPt = pxPerPt,
+                        isLight = effectiveLight,
                     )
                 }
                 drawWaveParticles(
                     front = front,
                     source = resolvedSource,
                     particles = particles,
-                    density = density,
-                    isLight = activeLightSurface,
+                    pxPerPt = pxPerPt,
+                    isLight = effectiveLight,
                 )
             }
         }
@@ -275,7 +331,7 @@ public fun GlassDistortionWaveBox(
 private fun resolveWindowCornerRadiusDp(
     view: View,
     density: Float,
-): Double? {
+): Double {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 38.0
     val insets = view.rootWindowInsets ?: return 38.0
     val topLeft = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius ?: 0
@@ -289,9 +345,12 @@ private fun resolveWindowCornerRadiusDp(
 @RequiresApi(33)
 private class DistortionWaveAgslHolder {
     var lensShader: RuntimeShader? = null
+    var nearBlurMaskShader: RuntimeShader? = null
+    var farBlurMaskShader: RuntimeShader? = null
     var bandShader: RuntimeShader? = null
     var bandBrush: ShaderBrush? = null
     var lensFailed: Boolean = false
+    var blurMaskFailed: Boolean = false
     var bandFailed: Boolean = false
 
     fun obtainLensShader(): RuntimeShader? {
@@ -299,8 +358,29 @@ private class DistortionWaveAgslHolder {
         lensShader?.let { return it }
         return try {
             RuntimeShader(GLASS_DISTORTION_WAVE_LENS_AGSL).also { lensShader = it }
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
+            Log.e("GlassDistortionWave", "Lens AGSL compile failed", e)
             lensFailed = true
+            null
+        }
+    }
+
+    fun obtainBlurMaskShaders(): Pair<RuntimeShader, RuntimeShader>? {
+        if (blurMaskFailed) return null
+        val near = nearBlurMaskShader
+        val far = farBlurMaskShader
+        if (near != null && far != null) {
+            return near to far
+        }
+        return try {
+            val createdNear = RuntimeShader(GLASS_DISTORTION_WAVE_BLUR_MASK_AGSL)
+            val createdFar = RuntimeShader(GLASS_DISTORTION_WAVE_BLUR_MASK_AGSL)
+            nearBlurMaskShader = createdNear
+            farBlurMaskShader = createdFar
+            createdNear to createdFar
+        } catch (e: IllegalArgumentException) {
+            Log.e("GlassDistortionWave", "BlurMask AGSL compile failed", e)
+            blurMaskFailed = true
             null
         }
     }
@@ -318,7 +398,8 @@ private class DistortionWaveAgslHolder {
             bandShader = created
             bandBrush = brush
             created to brush
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
+            Log.e("GlassDistortionWave", "Band AGSL compile failed", e)
             bandFailed = true
             null
         }
@@ -326,55 +407,171 @@ private class DistortionWaveAgslHolder {
 }
 
 @RequiresApi(33)
-private fun Modifier.applyDistortionWaveLens(
-    holder: DistortionWaveAgslHolder,
+private fun configureBlurMaskShader(
+    shader: RuntimeShader,
     front: GlassWaveFront,
     style: GlassDistortionWaveStyle,
+    pxPerPt: Float,
+    blurTotalVirtual: Float,
+    fromVirtual: Float,
+    toVirtual: Float,
+) {
+    shader.setFloatUniform("uPxPerPt", pxPerPt)
+    shader.setFloatUniform(
+        "uField0",
+        front.originX.toFloat(),
+        front.originY.toFloat(),
+        front.spine.toFloat(),
+        front.radius.toFloat(),
+    )
+    shader.setFloatUniform(
+        "uField1",
+        front.squash.toFloat(),
+        front.time.toFloat(),
+        front.energy.toFloat(),
+        front.swell.toFloat(),
+    )
+    shader.setFloatUniform(
+        "uField2",
+        front.gravity.toFloat(),
+        front.tilt.toFloat(),
+        if (front.ring) 1f else 0f,
+        front.hold.toFloat(),
+    )
+    shader.setFloatUniform(
+        "uBlurRange",
+        style.blurAhead.toFloat(),
+        style.blurBehind.toFloat(),
+    )
+    shader.setFloatUniform(
+        "uBlurParams",
+        blurTotalVirtual,
+        fromVirtual,
+        toVirtual,
+    )
+}
+
+@RequiresApi(33)
+private fun Modifier.applyDistortionWaveLens(
+    holder: DistortionWaveAgslHolder,
+    progressProvider: () -> Float,
+    source: GlassDistortionWaveRect,
+    focus: GlassDistortionWavePoint?,
+    style: GlassDistortionWaveStyle,
+    virtualWidth: Float,
+    virtualHeight: Float,
     sizePx: IntSize,
-    density: Float,
+    pxPerPt: Float,
 ): Modifier =
     graphicsLayer {
-        val shader = holder.obtainLensShader()
-        if (shader == null || sizePx.width <= 0 || sizePx.height <= 0) {
+        val progress = progressProvider().coerceIn(0f, 1f)
+        if (progress <= 0f || progress >= 1f || sizePx.width <= 0 || sizePx.height <= 0) {
             renderEffect = null
             return@graphicsLayer
         }
-        shader.setFloatUniform("uSizePx", sizePx.width.toFloat(), sizePx.height.toFloat())
-        shader.setFloatUniform("uDensity", density)
-        shader.setFloatUniform(
+        val front =
+            GlassWaveFront.compute(
+                progress = progress.toDouble(),
+                source = source,
+                widthDp = virtualWidth,
+                heightDp = virtualHeight,
+                style = style,
+                focus = focus,
+            )
+        val lensActive = front.energy > 0.0005 || front.gravity > 0.01
+        if (!lensActive) {
+            renderEffect = null
+            return@graphicsLayer
+        }
+        val lensShader = holder.obtainLensShader()
+        if (lensShader == null) {
+            renderEffect = null
+            return@graphicsLayer
+        }
+        lensShader.setFloatUniform("uSizePx", sizePx.width.toFloat(), sizePx.height.toFloat())
+        lensShader.setFloatUniform("uPxPerPt", pxPerPt)
+        lensShader.setFloatUniform(
             "uField0",
             front.originX.toFloat(),
             front.originY.toFloat(),
             front.spine.toFloat(),
             front.radius.toFloat(),
         )
-        shader.setFloatUniform(
+        lensShader.setFloatUniform(
             "uField1",
             front.squash.toFloat(),
             front.time.toFloat(),
             front.energy.toFloat(),
             front.swell.toFloat(),
         )
-        shader.setFloatUniform(
+        lensShader.setFloatUniform(
             "uField2",
             front.gravity.toFloat(),
             front.tilt.toFloat(),
             if (front.ring) 1f else 0f,
             front.hold.toFloat(),
         )
-        shader.setFloatUniform(
+        lensShader.setFloatUniform(
             "uLensParams",
             style.amplitude.toFloat(),
             style.lensWidth.toFloat(),
             style.aberration.toFloat(),
-            style.blur.toFloat(),
         )
-        shader.setFloatUniform(
-            "uBlurRange",
-            style.blurAhead.toFloat(),
-            style.blurBehind.toFloat(),
-        )
-        renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+        val lensEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "content")
+
+        // 1:1 Libraries.dev progressive Gaussian blur stack: sharp -> near blur (7pt) -> far blur
+        // using hardware separable RenderEffect.createBlurEffect masked by waveBlurMask, then
+        // fed into the 5-tap spectral chromatic aberration lens pass.
+        val blurMasks =
+            if (front.energy > 0.0005 && style.blur > 0.5) {
+                holder.obtainBlurMaskShaders()
+            } else {
+                null
+            }
+        val composedEffect =
+            if (blurMasks != null) {
+                runCatching {
+                    val nearVirtual = min(NEAR_BLUR_VIRTUAL_PT, max(style.blur.toFloat() * 0.45f, 1.5f))
+                    val farVirtual = max(style.blur.toFloat(), nearVirtual + 0.5f)
+                    val nearPx = (nearVirtual * pxPerPt).coerceIn(1f, 140f)
+                    val farPx = (farVirtual * pxPerPt).coerceIn(nearPx + 0.5f, 220f)
+
+                    configureBlurMaskShader(
+                        shader = blurMasks.first,
+                        front = front,
+                        style = style,
+                        pxPerPt = pxPerPt,
+                        blurTotalVirtual = farVirtual,
+                        fromVirtual = 0f,
+                        toVirtual = nearVirtual,
+                    )
+                    configureBlurMaskShader(
+                        shader = blurMasks.second,
+                        front = front,
+                        style = style,
+                        pxPerPt = pxPerPt,
+                        blurTotalVirtual = farVirtual,
+                        fromVirtual = nearVirtual,
+                        toVirtual = farVirtual,
+                    )
+
+                    val sharp = RenderEffect.createOffsetEffect(0f, 0f)
+                    val nearBlur = RenderEffect.createBlurEffect(nearPx, nearPx, Shader.TileMode.CLAMP)
+                    val nearMask = RenderEffect.createRuntimeShaderEffect(blurMasks.first, "content")
+                    val nearLayer = RenderEffect.createChainEffect(nearMask, nearBlur)
+                    val withNear = RenderEffect.createBlendModeEffect(sharp, nearLayer, BlendMode.SRC_OVER)
+
+                    val farBlur = RenderEffect.createBlurEffect(farPx, farPx, Shader.TileMode.CLAMP)
+                    val farMask = RenderEffect.createRuntimeShaderEffect(blurMasks.second, "content")
+                    val farLayer = RenderEffect.createChainEffect(farMask, farBlur)
+                    val progressiveBlurred = RenderEffect.createBlendModeEffect(withNear, farLayer, BlendMode.SRC_OVER)
+
+                    RenderEffect.createChainEffect(lensEffect, progressiveBlurred)
+                }.getOrDefault(lensEffect)
+            } else {
+                lensEffect
+            }
+        renderEffect = composedEffect.asComposeRenderEffect()
     }
 
 @RequiresApi(33)
@@ -384,14 +581,14 @@ private fun DrawScope.drawAgslWaveBand(
     style: GlassDistortionWaveStyle,
     packedPalette: FloatArray,
     lumps: FloatArray,
-    density: Float,
+    pxPerPt: Float,
     isLight: Boolean,
 ): Boolean {
     val pair = holder.obtainBandShaderAndBrush() ?: return false
     val shader = pair.first
     val brush = pair.second
     shader.setFloatUniform("uSizeDp", front.width.toFloat(), front.height.toFloat())
-    shader.setFloatUniform("uDensity", density)
+    shader.setFloatUniform("uPxPerPt", pxPerPt)
     shader.setFloatUniform(
         "uField0",
         front.originX.toFloat(),
@@ -463,7 +660,7 @@ private fun DrawScope.drawWaveParticles(
     front: GlassWaveFront,
     source: GlassDistortionWaveRect,
     particles: List<GlassWaveParticle>,
-    density: Float,
+    pxPerPt: Float,
     isLight: Boolean,
 ) {
     val coreColor = if (isLight) Color(0.05f, 0.05f, 0.05f, 1f) else Color.White
@@ -471,12 +668,12 @@ private fun DrawScope.drawWaveParticles(
     for (particle in particles) {
         val alpha = particle.opacity(front)
         if (alpha <= 0.002f) continue
-        val pointDp = particle.positionDp(front, source)
-        val center = Offset(pointDp.x * density, pointDp.y * density)
+        val pointPt = particle.positionDp(front, source)
+        val center = Offset(pointPt.x * pxPerPt, pointPt.y * pxPerPt)
         if (center.x < -10f || center.x > size.width + 10f || center.y < -10f || center.y > size.height + 10f) {
             continue
         }
-        val radiusPx = (particle.sizeDp * density * 0.5f).coerceAtLeast(1.1f)
+        val radiusPx = (particle.sizeDp * pxPerPt * 0.5f).coerceAtLeast(1.1f)
         drawCircle(
             color = haloColor.copy(alpha = (haloColor.alpha * alpha).coerceIn(0f, 1f)),
             radius = radiusPx * 1.85f,
@@ -493,9 +690,10 @@ private fun DrawScope.drawWaveParticles(
 private fun DrawScope.drawFallbackWaveBand(
     front: GlassWaveFront,
     style: GlassDistortionWaveStyle,
+    lumps: FloatArray,
+    pxPerPt: Float,
     isLight: Boolean,
 ) {
-    val density = this.density
     val colors =
         style.palette.colors.map { c ->
             Color(
@@ -506,12 +704,13 @@ private fun DrawScope.drawFallbackWaveBand(
         }
     if (front.glow > 0.005) {
         val bandAlpha = (front.glow * style.strength).toFloat().coerceIn(0f, 1f)
-        val centerPx = Offset(front.originX.toFloat() * density, front.originY.toFloat() * density)
-        val radiusPx = (front.radius.toFloat() * density).coerceAtLeast(12f)
-        val leadPx = style.lead.toFloat() * density
-        val tailPx = style.tail.toFloat() * density
+        val centerPx = Offset(front.originX.toFloat() * pxPerPt, front.originY.toFloat() * pxPerPt)
+        val radiusPx = (front.radius.toFloat() * pxPerPt).coerceAtLeast(12f)
+        val leadPx = style.lead.toFloat() * pxPerPt
+        val tailPx = style.tail.toFloat() * pxPerPt
         val inner = ((radiusPx - tailPx) / (radiusPx + leadPx)).coerceIn(0f, 0.85f)
         val peak = (radiusPx / (radiusPx + leadPx)).coerceIn(inner + 0.03f, 0.96f)
+        val coreColor = if (isLight) colors[2 % colors.size] else Color.White
         val brush =
             Brush.radialGradient(
                 colorStops =
@@ -519,7 +718,7 @@ private fun DrawScope.drawFallbackWaveBand(
                         0f to Color.Transparent,
                         inner to Color.Transparent,
                         ((inner + peak) * 0.5f) to colors[1 % colors.size].copy(alpha = bandAlpha * 0.68f),
-                        (peak - 0.02f).coerceAtLeast(inner) to Color.White.copy(alpha = bandAlpha * 0.72f),
+                        (peak - 0.02f).coerceAtLeast(inner) to coreColor.copy(alpha = bandAlpha * 0.72f),
                         peak to colors[3 % colors.size].copy(alpha = bandAlpha),
                         1f to Color.Transparent,
                     ),
@@ -530,60 +729,168 @@ private fun DrawScope.drawFallbackWaveBand(
     }
     if (front.rim > 0.01) {
         val rimAlpha = front.rim.toFloat().coerceIn(0f, 1f)
-        val cornerPx = style.cornerRadius.toFloat() * density
-        val strokePx = style.rimWidth.toFloat() * density
-        drawRoundRect(
-            brush = Brush.sweepGradient(colors + colors.first()),
-            topLeft = Offset(strokePx * 0.5f, strokePx * 0.5f),
-            size = Size((size.width - strokePx).coerceAtLeast(1f), (size.height - strokePx).coerceAtLeast(1f)),
-            cornerRadius = CornerRadius(cornerPx, cornerPx),
-            alpha = rimAlpha * 0.52f,
-            style = Stroke(width = strokePx),
-        )
-        if (style.hairlineWidth > 0.0) {
-            val hairColor = if (isLight) Color(0.05f, 0.05f, 0.05f, 1f) else Color.White
-            drawRoundRect(
-                color = hairColor.copy(alpha = (rimAlpha * style.hairlineOpacity.toFloat()).coerceIn(0f, 1f)),
-                cornerRadius = CornerRadius(cornerPx, cornerPx),
-                style = Stroke(width = style.hairlineWidth.dp.toPx()),
+        val halfW = front.width * 0.5
+        val halfH = front.height * 0.5
+        val r = min(style.cornerRadius, min(halfW, halfH))
+        val ex = max(halfW - r, 0.0)
+        val ey = max(halfH - r, 0.0)
+        val arc = 0.5 * PI * r
+        val perimeter = max(4.0 * (ex + ey + arc), 1.0)
+
+        // Draw each of the 7 irregular breathing/drifting rim lumps at its true perimeter location.
+        for (idx in 0 until GlassWaveRim.LUMP_COUNT) {
+            val rawCentre = lumps[idx * 3].toDouble()
+            val lengthPt = max(lumps[idx * 3 + 1].toDouble(), 1.0)
+            val depth = max(lumps[idx * 3 + 2].toDouble(), 0.05)
+            val sMod = rawCentre - perimeter * floor(rawCentre / perimeter)
+            val pt = pointOnRoundedPerimeter(sMod, halfW, halfH, r, ex, ey, arc)
+            val distFromOrigin = hypot(pt.x - front.originX, pt.y - front.originY)
+            val d = distFromOrigin - front.radius
+            val reached = 1.0 - GlassWaveFront.smooth(-style.lead * 0.75, style.lead * 0.55, d)
+            val kept = GlassWaveFront.smooth(-style.rimSoftness, style.rimSoftness, distFromOrigin - front.clearRadius)
+            val shimmer = 0.5 + 0.5 * sin(front.time * 3.1 - (sMod / perimeter) * 4.0 * PI)
+            val lumpAlpha =
+                (rimAlpha * reached * kept * (0.45 + 0.55 * min(depth / 2.2, 1.0)) * (0.72 + 0.28 * shimmer))
+                    .toFloat()
+                    .coerceIn(0f, 0.92f)
+            if (lumpAlpha <= 0.01f) continue
+            val lumpRadiusPx =
+                max(
+                    (style.rimWidth * (1.2 + depth * style.rimUnevenness) * pxPerPt).toFloat(),
+                    (lengthPt * 0.65 * pxPerPt).toFloat(),
+                ).coerceAtLeast(18f)
+            val lumpCenterPx = Offset(pt.x * pxPerPt, pt.y * pxPerPt)
+            val lumpColor = colors[idx % colors.size]
+            drawCircle(
+                brush =
+                    Brush.radialGradient(
+                        0f to lumpColor.copy(alpha = lumpAlpha),
+                        0.55f to lumpColor.copy(alpha = lumpAlpha * 0.42f),
+                        1f to Color.Transparent,
+                        center = lumpCenterPx,
+                        radius = lumpRadiusPx,
+                    ),
+                radius = lumpRadiusPx,
+                center = lumpCenterPx,
             )
+        }
+
+        if (style.hairlineWidth > 0.0 && style.hairlineOpacity > 0.0) {
+            val hairReach =
+                GlassWaveFront.smooth(
+                    -style.rimSoftness,
+                    style.rimSoftness,
+                    max(front.width, front.height) - front.hairClearRadius,
+                )
+            val hairAlpha = (rimAlpha * style.hairlineOpacity * hairReach).toFloat().coerceIn(0f, 1f)
+            if (hairAlpha > 0.01f) {
+                val cornerPx = (r * pxPerPt).toFloat()
+                val hairColor = if (isLight) Color(0.05f, 0.05f, 0.05f, 1f) else Color.White
+                drawRoundRect(
+                    color = hairColor.copy(alpha = hairAlpha),
+                    cornerRadius = CornerRadius(cornerPx, cornerPx),
+                    style = Stroke(width = (style.hairlineWidth * pxPerPt).toFloat().coerceAtLeast(1f)),
+                )
+            }
         }
     }
 }
 
-private const val GLASS_DISTORTION_WAVE_LENS_AGSL: String = """
-uniform shader content;
-uniform float2 uSizePx;
-uniform float uDensity;
-uniform float4 uField0;
-uniform float4 uField1;
-uniform float4 uField2;
-uniform float4 uLensParams;
-uniform float2 uBlurRange;
+private fun pointOnRoundedPerimeter(
+    s: Double,
+    halfW: Double,
+    halfH: Double,
+    r: Double,
+    ex: Double,
+    ey: Double,
+    arc: Double,
+): GlassDistortionWavePoint {
+    val seg0 = ex
+    val seg1 = seg0 + arc
+    val seg2 = seg1 + 2.0 * ey
+    val seg3 = seg2 + arc
+    val seg4 = seg3 + 2.0 * ex
+    val seg5 = seg4 + arc
+    val seg6 = seg5 + 2.0 * ey
+    val seg7 = seg6 + arc
+    val cx: Double
+    val cy: Double
+    when {
+        s < seg0 -> {
+            cx = s
+            cy = -halfH
+        }
 
+        s < seg1 && r > 0.0 -> {
+            val a = (s - seg0) / r
+            cx = ex + r * sin(a)
+            cy = -ey - r * cos(a)
+        }
+
+        s < seg2 -> {
+            cx = halfW
+            cy = -ey + (s - seg1)
+        }
+
+        s < seg3 && r > 0.0 -> {
+            val a = (s - seg2) / r
+            cx = ex + r * cos(a)
+            cy = ey + r * sin(a)
+        }
+
+        s < seg4 -> {
+            cx = ex - (s - seg3)
+            cy = halfH
+        }
+
+        s < seg5 && r > 0.0 -> {
+            val a = (s - seg4) / r
+            cx = -ex - r * sin(a)
+            cy = ey + r * cos(a)
+        }
+
+        s < seg6 -> {
+            cx = -halfW
+            cy = ey - (s - seg5)
+        }
+
+        s < seg7 && r > 0.0 -> {
+            val a = (s - seg6) / r
+            cx = -ex - r * cos(a)
+            cy = -ey - r * sin(a)
+        }
+
+        else -> {
+            cx = -ex + (s - seg7)
+            cy = -halfH
+        }
+    }
+    return GlassDistortionWavePoint((halfW + cx).toFloat(), (halfH + cy).toFloat())
+}
+
+private const val GLASS_DISTORTION_WAVE_FIELD_AGSL: String = """
 struct Field {
     float d;
     float2 n;
+    float2 q;
     float2 raw;
+    float g;
 };
 
-float heldAt(float2 p) {
-    float hold = uField2.w;
+float heldAt(float2 p, float2 origin, float hold) {
     if (hold <= 0.0) return 1.0;
-    return smoothstep(hold * 0.9, hold * 1.8, length(p - uField0.xy));
+    return smoothstep(hold * 0.9, hold * 1.8, length(p - origin));
 }
 
-Field fieldAt(float2 p) {
-    float2 raw = p - uField0.xy;
-    float cs = cos(uField2.y);
-    float sn = sin(uField2.y);
-    float2 q = float2(cs * raw.x + sn * raw.y, -sn * raw.x + cs * raw.y);
-    float spine = uField0.z;
-    float radius = uField0.w;
-    float squash = uField1.x;
-    float time = uField1.y;
-    float swell = uField1.w;
-
+float2 organicDistAndG(
+    float2 q,
+    float spine,
+    float radius,
+    float squash,
+    float time,
+    float swell,
+    float ringFlag
+) {
     float mx = q.x * squash;
     float2 v = float2(max(abs(mx) - spine, 0.0), q.y);
     float l = max(length(v), 0.001);
@@ -591,87 +898,110 @@ Field fieldAt(float2 p) {
     float2 grad = float2(v.x * sx * squash, v.y) / l;
     float g = max(length(grad), 0.001);
 
-    float bend;
-    float tangentSlope = 0.0;
-    if (uField2.z > 0.5) {
-        float a = atan(q.y, q.x);
-        bend = 0.62 * sin(2.0 * a + time * 1.1) + 0.38 * sin(3.0 * a - time * 1.5 + 1.7);
-        tangentSlope = (1.24 * cos(2.0 * a + time * 1.1) + 1.14 * cos(3.0 * a - time * 1.5 + 1.7)) / max(l, 48.0);
-    } else {
-        float a = atan(q.y, mx);
-        float radialGate = smoothstep(18.0, 115.0, l);
-        float p1 = 2.0 * a + time * 1.22 + 0.45;
-        float p2 = 3.0 * a - time * 1.58 + 1.70;
-        float p3 = 4.0 * a + time * 0.95 - 0.85;
-        float angular = 0.48 * sin(p1) + 0.34 * sin(p2) + 0.18 * cos(p3);
-        float s = mx * 0.0095 + q.y * 0.0036;
-        float spatial = 0.58 * sin(s + time * 1.12) + 0.42 * sin(s * 2.15 - time * 1.48 + 1.70);
-        bend = mix(spatial, 0.62 * angular + 0.38 * spatial, radialGate);
-        float dAngular = 0.96 * cos(p1) + 1.02 * cos(p2) - 0.72 * sin(p3);
-        tangentSlope = radialGate * 0.62 * dAngular / max(l, 48.0);
-    }
+    float a = ringFlag > 0.5 ? atan(q.y, q.x) : atan(q.y, mx);
+    float aWarp = a
+        + 0.42 * sin(2.0 * a + time * 1.15 + 0.50)
+        + 0.28 * cos(3.0 * a - time * 1.45 + 1.70);
 
-    float2 baseN = grad / g;
-    float2 tangent = float2(-baseN.y, baseN.x);
-    float2 n = normalize(baseN + tangent * (swell * tangentSlope));
-    Field outField;
-    outField.d = (l - radius) / g + swell * bend;
-    outField.n = float2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
-    outField.raw = raw;
-    return outField;
+    float angular =
+        0.32 * sin(2.0 * aWarp + time * 1.35 + 0.40) +
+        0.30 * cos(3.0 * aWarp - time * 1.75 + 1.90) +
+        0.24 * sin(4.0 * aWarp + time * 2.10 - 0.80) +
+        0.18 * cos(5.0 * aWarp - time * 2.45 + 2.50) +
+        0.12 * sin(6.0 * aWarp + time * 1.65 + 1.10);
+
+    float fx = q.x * 0.017;
+    float fy = q.y * 0.015;
+    float flowShape =
+        0.52 * sin(fx + 0.65 * sin(fy - time * 1.40) + time * 1.55) +
+        0.48 * cos(fy * 1.15 - 0.70 * cos(fx + time * 1.25) - time * 1.85 + 1.30);
+    float bend = 0.62 * angular + 0.38 * flowShape;
+
+    float radiusAmp = swell + min(max(radius, 0.0) * 0.20, 118.0) * smoothstep(24.0, 150.0, radius);
+    float safeLocalAmp = min(radiusAmp, l * 0.26) * smoothstep(18.0, 75.0, l);
+    float d = (l - radius) / g + safeLocalAmp * bend;
+    return float2(d, g);
 }
 
+Field fieldAt(
+    float2 p,
+    float2 origin,
+    float spine,
+    float radius,
+    float squash,
+    float time,
+    float swell,
+    float tilt,
+    float ringFlag
+) {
+    float2 raw = p - origin;
+    float cs = cos(tilt);
+    float sn = sin(tilt);
+    float2 q = float2(cs * raw.x + sn * raw.y, -sn * raw.x + cs * raw.y);
+
+    float2 dg = organicDistAndG(q, spine, radius, squash, time, swell, ringFlag);
+    float d = dg.x;
+    float g = dg.y;
+    float dx = organicDistAndG(q + float2(4.0, 0.0), spine, radius, squash, time, swell, ringFlag).x - d;
+    float dy = organicDistAndG(q + float2(0.0, 4.0), spine, radius, squash, time, swell, ringFlag).x - d;
+    float2 n = normalize(float2(dx, dy) + float2(0.00001, 0.0));
+
+    Field outField;
+    outField.d = d;
+    outField.n = float2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
+    outField.q = q;
+    outField.raw = raw;
+    outField.g = g;
+    return outField;
+}
+"""
+
+private const val GLASS_DISTORTION_WAVE_BLUR_MASK_AGSL: String =
+    """
+uniform shader content;
+uniform float uPxPerPt;
+uniform float4 uField0;
+uniform float4 uField1;
+uniform float4 uField2;
+uniform float2 uBlurRange;
+uniform float3 uBlurParams;
+""" + GLASS_DISTORTION_WAVE_FIELD_AGSL + """
+half4 main(float2 fragCoord) {
+    float2 p = fragCoord / max(uPxPerPt, 0.001);
+    Field w = fieldAt(p, uField0.xy, uField0.z, uField0.w, uField1.x, uField1.y, uField1.w, uField2.y, uField2.z);
+    float u = w.d / max(w.d > 0.0 ? uBlurRange.x : uBlurRange.y, 0.001);
+    float radius = uField1.z * uBlurParams.x * exp(-u * u) * heldAt(p, uField0.xy, uField2.w);
+    float t = clamp((radius - uBlurParams.y) / max(uBlurParams.z - uBlurParams.y, 0.001), 0.0, 1.0);
+    float mask = t * t * (3.0 - 2.0 * t);
+    if (mask <= 0.001) {
+        return half4(0.0);
+    }
+    return content.eval(fragCoord) * half(mask);
+}
+"""
+
+private const val GLASS_DISTORTION_WAVE_LENS_AGSL: String =
+    """
+uniform shader content;
+uniform float2 uSizePx;
+uniform float uPxPerPt;
+uniform float4 uField0;
+uniform float4 uField1;
+uniform float4 uField2;
+uniform float3 uLensParams;
+""" + GLASS_DISTORTION_WAVE_FIELD_AGSL + """
 half4 sampleClamped(float2 px) {
     float2 clamped = clamp(px, float2(0.5), max(uSizePx - 0.5, float2(0.5)));
     return content.eval(clamped);
 }
 
-float jitterAngle(float2 px) {
-    return fract(52.9829189 * fract(dot(px, float2(0.06711056, 0.00583715)))) * 6.2831853;
-}
-
-half4 sampleGaussianSpiral32(float2 centerPx, float radiusPx, float phaseOffset) {
-    if (radiusPx < 0.55) {
-        return sampleClamped(centerPx);
-    }
-    half4 acc = half4(0.0);
-    float total = 0.0;
-    for (int i = 0; i < 32; ++i) {
-        float fi = float(i) + 0.5;
-        float radial = fi / 32.0;
-        float angle = fi * 2.39996323 + phaseOffset;
-        float weight = exp(-2.15 * radial);
-        float2 offset = sqrt(radial) * radiusPx * float2(cos(angle), sin(angle));
-        acc += sampleClamped(centerPx + offset) * half(weight);
-        total += weight;
-    }
-    return acc / half(max(total, 0.001));
-}
-
-half4 sampleGaussianSpiral18(float2 centerPx, float radiusPx, float phaseOffset) {
-    if (radiusPx < 0.55) {
-        return sampleClamped(centerPx);
-    }
-    half4 acc = half4(0.0);
-    float total = 0.0;
-    for (int i = 0; i < 18; ++i) {
-        float fi = float(i) + 0.5;
-        float radial = fi / 18.0;
-        float angle = fi * 2.39996323 + phaseOffset;
-        float weight = exp(-2.15 * radial);
-        float2 offset = sqrt(radial) * radiusPx * float2(cos(angle), sin(angle));
-        acc += sampleClamped(centerPx + offset) * half(weight);
-        total += weight;
-    }
-    return acc / half(max(total, 0.001));
-}
-
 half4 main(float2 fragCoord) {
-    float2 p = fragCoord / max(uDensity, 0.001);
-    Field w = fieldAt(p);
+    float scale = max(uPxPerPt, 0.001);
+    float2 p = fragCoord / scale;
+    Field w = fieldAt(p, uField0.xy, uField0.z, uField0.w, uField1.x, uField1.y, uField1.w, uField2.y, uField2.z);
     float energy = uField1.z;
     float gravity = uField2.x;
-    float held = heldAt(p);
+    float held = heldAt(p, uField0.xy, uField2.w);
 
     float lensScale = uLensParams.y * (w.d > 0.0 ? 0.85 : 1.5);
     float u = w.d / max(lensScale, 0.001);
@@ -683,23 +1013,15 @@ half4 main(float2 fragCoord) {
     float2 s = p - swollen + inward * (gravity * exp(-r / 900.0) * held);
     float2 split = (swollen - inward * (gravity * exp(-r / 240.0) * held)) * uLensParams.z;
 
-    float bu = w.d / max(w.d > 0.0 ? uBlurRange.x : uBlurRange.y, 0.001);
-    float blurRadiusPx = energy * uLensParams.w * exp(-bu * bu) * held * uDensity;
-    float2 disp = s - p;
-    if (blurRadiusPx < 0.55 && dot(split, split) < 0.0625 && dot(disp, disp) < 0.0025) {
-        return sampleClamped(fragCoord);
-    }
-    float basePhase = jitterAngle(fragCoord) * 0.14;
-
     if (dot(split, split) < 0.0625) {
-        return sampleGaussianSpiral32(s * uDensity, blurRadiusPx, basePhase);
+        return sampleClamped(s * scale);
     }
 
-    half4 c0 = sampleGaussianSpiral18((s - split) * uDensity, blurRadiusPx, basePhase);
-    half4 c1 = sampleGaussianSpiral18((s - split * 0.5) * uDensity, blurRadiusPx, basePhase + 1.256637);
-    half4 c2 = sampleGaussianSpiral18(s * uDensity, blurRadiusPx, basePhase + 2.513274);
-    half4 c3 = sampleGaussianSpiral18((s + split * 0.5) * uDensity, blurRadiusPx, basePhase + 3.769911);
-    half4 c4 = sampleGaussianSpiral18((s + split) * uDensity, blurRadiusPx, basePhase + 5.026548);
+    half4 c0 = sampleClamped((s - split) * scale);
+    half4 c1 = sampleClamped((s - split * 0.5) * scale);
+    half4 c2 = sampleClamped(s * scale);
+    half4 c3 = sampleClamped((s + split * 0.5) * scale);
+    half4 c4 = sampleClamped((s + split) * scale);
 
     half3 rgb =
         c0.rgb * half3(0.571, 0.000, 0.000) +
@@ -712,9 +1034,10 @@ half4 main(float2 fragCoord) {
 }
 """
 
-private const val GLASS_DISTORTION_WAVE_BAND_AGSL: String = """
+private const val GLASS_DISTORTION_WAVE_BAND_AGSL: String =
+    """
 uniform float2 uSizeDp;
-uniform float uDensity;
+uniform float uPxPerPt;
 uniform float4 uField0;
 uniform float4 uField1;
 uniform float4 uField2;
@@ -722,68 +1045,29 @@ uniform float3 uField3;
 uniform float3 uBandParams;
 uniform float4 uRimParams;
 uniform float4 uHairParams;
-uniform float3 pal0, pal1, pal2, pal3, pal4, pal5, pal6, palAhead, palBehind;
-uniform float3 lump0, lump1, lump2, lump3, lump4, lump5, lump6;
+uniform float3 pal0;
+uniform float3 pal1;
+uniform float3 pal2;
+uniform float3 pal3;
+uniform float3 pal4;
+uniform float3 pal5;
+uniform float3 pal6;
+uniform float3 palAhead;
+uniform float3 palBehind;
+uniform float3 lump0;
+uniform float3 lump1;
+uniform float3 lump2;
+uniform float3 lump3;
+uniform float3 lump4;
+uniform float3 lump5;
+uniform float3 lump6;
 
 const float PI = 3.14159265;
-
-struct Field {
-    float d;
-    float2 q;
-    float g;
-};
 
 float sq(float x) {
     return x * x;
 }
-
-float heldAt(float2 p) {
-    float hold = uField3.x;
-    if (hold <= 0.0) return 1.0;
-    return smoothstep(hold * 0.9, hold * 1.8, length(p - uField0.xy));
-}
-
-Field fieldAt(float2 p) {
-    float2 raw = p - uField0.xy;
-    float cs = cos(uField2.z);
-    float sn = sin(uField2.z);
-    float2 q = float2(cs * raw.x + sn * raw.y, -sn * raw.x + cs * raw.y);
-    float spine = uField0.z;
-    float radius = uField0.w;
-    float squash = uField1.x;
-    float time = uField1.y;
-    float swell = uField1.w;
-
-    float mx = q.x * squash;
-    float2 v = float2(max(abs(mx) - spine, 0.0), q.y);
-    float l = max(length(v), 0.001);
-    float sx = q.x >= 0.0 ? 1.0 : -1.0;
-    float2 grad = float2(v.x * sx * squash, v.y) / l;
-    float g = max(length(grad), 0.001);
-
-    float bend;
-    if (uField2.w > 0.5) {
-        float a = atan(q.y, q.x);
-        bend = 0.62 * sin(2.0 * a + time * 1.1) + 0.38 * sin(3.0 * a - time * 1.5 + 1.7);
-    } else {
-        float a = atan(q.y, mx);
-        float radialGate = smoothstep(18.0, 115.0, l);
-        float angular =
-            0.48 * sin(2.0 * a + time * 1.22 + 0.45) +
-            0.34 * sin(3.0 * a - time * 1.58 + 1.70) +
-            0.18 * cos(4.0 * a + time * 0.95 - 0.85);
-        float s = mx * 0.0095 + q.y * 0.0036;
-        float spatial = 0.58 * sin(s + time * 1.12) + 0.42 * sin(s * 2.15 - time * 1.48 + 1.70);
-        bend = mix(spatial, 0.62 * angular + 0.38 * spatial, radialGate);
-    }
-
-    Field outField;
-    outField.d = (l - radius) / g + swell * bend;
-    outField.q = q;
-    outField.g = g;
-    return outField;
-}
-
+""" + GLASS_DISTORTION_WAVE_FIELD_AGSL + """
 float continuousRectSDF(float2 p, float2 halfSize, float radius) {
     float a = min(radius * 1.528665, min(halfSize.x, halfSize.y));
     float2 q = abs(p) - (halfSize - a);
@@ -797,43 +1081,6 @@ float continuousRectSDF(float2 p, float2 halfSize, float radius) {
     return (norm - 1.0) * a / max(length(gg), 0.001);
 }
 
-float2 perimeterAt(float2 p, float2 halfSize, float r) {
-    float ex = max(halfSize.x - r, 0.0);
-    float ey = max(halfSize.y - r, 0.0);
-    float arc = 0.5 * PI * r;
-    float P = max(4.0 * (ex + ey + arc), 1.0);
-    float ax = abs(p.x);
-    float ay = abs(p.y);
-    if (ax > ex && ay > ey) {
-        float sx = p.x >= 0.0 ? 1.0 : -1.0;
-        float sy = p.y >= 0.0 ? 1.0 : -1.0;
-        float2 v = p - float2(sx * ex, sy * ey);
-        float a;
-        float base;
-        if (p.x >= 0.0 && p.y < 0.0) {
-            a = atan(v.x, -v.y);
-            base = ex;
-        } else if (p.x >= 0.0) {
-            a = atan(v.y, v.x);
-            base = ex + arc + 2.0 * ey;
-        } else if (p.y >= 0.0) {
-            a = atan(-v.x, v.y);
-            base = 3.0 * ex + 2.0 * arc + 2.0 * ey;
-        } else {
-            a = atan(-v.y, -v.x);
-            base = 3.0 * ex + 3.0 * arc + 4.0 * ey;
-        }
-        return float2(base + r * clamp(a, 0.0, 0.5 * PI), P);
-    }
-    bool sideHit = ax > ex ? true : (ay > ey ? false : (halfSize.x - ax) < (halfSize.y - ay));
-    if (sideHit) {
-        float sCoord = p.x >= 0.0 ? ex + arc + (p.y + ey) : 3.0 * ex + 3.0 * arc + 2.0 * ey + (ey - p.y);
-        return float2(sCoord, P);
-    }
-    float topBottom = p.y < 0.0 ? (p.x >= 0.0 ? p.x : P + p.x) : ex + 2.0 * arc + 2.0 * ey + (ex - p.x);
-    return float2(topBottom, P);
-}
-
 float lumpTerm(float s, float P, float3 lump) {
     float ds = s - lump.x;
     ds -= P * floor(ds / P + 0.5);
@@ -842,7 +1089,7 @@ float lumpTerm(float s, float P, float3 lump) {
 }
 
 float rimThickness(float s, float P, float time) {
-    float t = 0.08 +
+    float t = 0.02 +
         lumpTerm(s, P, lump0) +
         lumpTerm(s, P, lump1) +
         lumpTerm(s, P, lump2) +
@@ -851,7 +1098,7 @@ float rimThickness(float s, float P, float time) {
         lumpTerm(s, P, lump5) +
         lumpTerm(s, P, lump6);
     float u = (s / max(P, 1.0)) * 2.0 * PI;
-    float organic = 1.0 + 0.22 * sin(3.0 * u + time * 1.15) + 0.14 * cos(5.0 * u - time * 1.45 + 0.9);
+    float organic = 1.0 + 0.28 * sin(3.0 * u + time * 1.15) + 0.18 * cos(5.0 * u - time * 1.45 + 0.9);
     return (t / 1.0498) * organic;
 }
 
@@ -867,7 +1114,9 @@ float3 pickPalette(int idx) {
 
 float3 paletteAt(float u) {
     float x = fract(u) * 7.0;
-    int i = min(int(floor(x)), 6);
+    int i = int(floor(x));
+    if (i < 0) i = 0;
+    if (i > 6) i = 6;
     int j = i == 6 ? 0 : i + 1;
     float m = fract(x);
     m = m * m * (3.0 - 2.0 * m);
@@ -902,7 +1151,7 @@ float dither(float2 px) {
 }
 
 half4 main(float2 fragCoord) {
-    float2 p = fragCoord / max(uDensity, 0.001);
+    float2 p = fragCoord / max(uPxPerPt, 0.001);
     float glow = uField1.z;
     float rim = uField2.y;
     float rimWidth = uRimParams.x;
@@ -917,13 +1166,17 @@ half4 main(float2 fragCoord) {
 
     float2 c = p - uSizeDp * 0.5;
     float inset = max(-continuousRectSDF(c, uSizeDp * 0.5, cornerRadius), 0.0);
-    float maxRimInset = max(rimWidth * 4.2 * (1.0 + 2.2 * unevenness), hairWidth * 0.5 + 1.5);
+    float halfMinDim = min(uSizeDp.x, uSizeDp.y) * 0.5;
+    float maxRimInset = min(
+        max(rimWidth * 2.4 * (1.0 + 1.15 * unevenness), hairWidth * 0.5 + 1.5),
+        halfMinDim * 0.42
+    );
     bool nearEdge = rim > 0.0 && inset < maxRimInset;
     if (glow <= 0.0 && !nearEdge) {
         return half4(0.0);
     }
 
-    Field w = fieldAt(p);
+    Field w = fieldAt(p, uField0.xy, uField0.z, uField0.w, uField1.x, uField1.y, uField1.w, uField2.z, uField2.w);
     float d = w.d;
     float time = uField1.y;
     float lead = uBandParams.x;
@@ -937,24 +1190,27 @@ half4 main(float2 fragCoord) {
     float orientSign = cos(uField2.z) < 0.0 ? -1.0 : 1.0;
     float along = (w.q.x * orientSign) * (3.628 / max(spanAxis, 1.0));
     float lobes = ring
-        ? 0.5 + 0.5 * sin(2.0 * turn + time * 1.4) * cos(turn - time * 0.7 + 1.2)
+        ? 0.5 + 0.5 * (
+            0.62 * sin(2.0 * turn + time * 1.4) * cos(turn - time * 0.7 + 1.2) +
+            0.38 * sin(3.0 * turn - time * 1.1 + 0.8)
+        )
         : 0.5 + 0.5 * (
-            0.58 * sin(along * 1.7 + arcTurn * 1.5 + time * 1.42) * cos(along * 0.8 - arcTurn + time * 0.72 + 1.1) +
+            0.58 * sin(along * 1.7 + arcTurn * 2.0 + time * 1.42) * cos(along * 0.8 - arcTurn + time * 0.72 + 1.1) +
             0.42 * sin(3.0 * arcTurn - time * 1.18 + 0.6)
         );
 
-    float localLead = lead * mix(0.76, 1.26, lobes);
+    float localLead = lead * mix(0.58, 1.45, lobes);
     float bandA = 0.0;
     if (glow > 0.0 && d < localLead) {
         if (d >= 0.0) {
             float k = 1.0 - d / max(localLead, 0.001);
             bandA = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
         } else {
-            float tailSpan = max(tail * mix(0.48, 1.38, lobes), 0.001);
+            float tailSpan = max(tail * mix(0.42, 1.52, lobes), 0.001);
             float base = max(1.0 - clamp(-d / tailSpan, 0.0, 1.0), 0.00001);
             bandA = pow(base, 2.15);
         }
-        bandA *= glow * strength * mix(0.62, 1.0, exp(-inset / 150.0)) * heldAt(p);
+        bandA *= glow * strength * mix(0.62, 1.0, exp(-inset / 150.0)) * heldAt(p, uField0.xy, uField3.x);
     }
 
     float around = atan(c.y / max(uSizeDp.y, 1.0), c.x / max(uSizeDp.x, 1.0));
@@ -962,28 +1218,30 @@ half4 main(float2 fragCoord) {
     float hairA = 0.0;
     float shimmer = 0.5;
     if (nearEdge) {
-        float2 edge = perimeterAt(c, uSizeDp * 0.5, cornerRadius);
+        float rr = min(cornerRadius, halfMinDim);
+        float P = max(4.0 * (max(uSizeDp.x * 0.5 - rr, 0.0) + max(uSizeDp.y * 0.5 - rr, 0.0) + 0.5 * PI * rr), 1.0);
+        float sSmooth = fract(around / (2.0 * PI) + 0.25) * P;
         float thickness = 1.0;
         if (unevenness > 0.0) {
-            thickness = max(1.0 + (rimThickness(edge.x, edge.y, time) - 1.0) * unevenness, 0.03);
+            thickness = clamp(1.0 + (rimThickness(sSmooth, P, time) - 1.0) * unevenness, 0.02, 2.85);
         }
-        float wRim = max(rimWidth * thickness, 0.001);
+        float wRim = clamp(rimWidth * thickness, 0.001, halfMinDim * 0.24);
         float kCore = inset / wRim;
-        float kHalo = inset / (wRim * 1.75);
-        float edgeGuard = 1.0 - smoothstep(maxRimInset * 0.68, maxRimInset, inset);
-        float hug = (0.72 * exp(-kCore * kCore) + 0.28 * exp(-kHalo * kHalo)) * edgeGuard;
-        float lumpPresence = unevenness > 0.0 ? smoothstep(0.05, 0.88, thickness) : 1.0;
+        float kHalo = inset / (wRim * 1.42);
+        float edgeGuard = 1.0 - smoothstep(maxRimInset * 0.48, maxRimInset, inset);
+        float hug = (0.78 * exp(-kCore * kCore) + 0.22 * exp(-kHalo * kHalo)) * edgeGuard;
+        float lumpPresence = unevenness > 0.0 ? smoothstep(0.18, 0.95, thickness) : 1.0;
         float reached = 1.0 - smoothstep(-lead * 0.75, lead * 0.55, d);
-        float lumpHold = (min(thickness, 2.6) - 1.0) * rimSoftness * 0.36;
+        float lumpHold = (min(thickness, 2.8) - 1.0) * rimSoftness * 0.40;
         float kept = smoothstep(-rimSoftness, rimSoftness, d + (uField0.w - uField2.x) / w.g + lumpHold);
-        shimmer = 0.5 + 0.5 * sin(time * 3.1 - edge.x / edge.y * 4.0 * PI);
+        shimmer = 0.5 + 0.5 * sin(time * 3.1 - (sSmooth / P) * 4.0 * PI);
         rimA = hug * lumpPresence * reached * kept * rim * mix(1.0, 0.68 + 0.32 * shimmer, pulse);
 
         if (hairWidth > 0.0) {
             float line = 1.0 - smoothstep(hairWidth * 0.5, hairWidth * 0.5 + 0.85, inset);
             float hairKept = smoothstep(-rimSoftness, rimSoftness, d + (uField0.w - uField3.y) / w.g + lumpHold * 0.5);
             hairA = line * reached * hairKept * rim * hairOpacity
-                * mix(0.32, 1.0, smoothstep(0.08, 1.45, thickness))
+                * mix(0.28, 1.0, smoothstep(0.12, 1.50, thickness))
                 * mix(1.0, 0.52 + 0.48 * shimmer, pulse);
         }
     }
@@ -994,18 +1252,19 @@ half4 main(float2 fragCoord) {
         return half4(0.0);
     }
 
-    float flow = 0.62 + (ring ? turn / (2.0 * PI) : along * 0.22 + 0.06 * sin(arcTurn * 2.0 + time * 0.8)) +
-        time * 0.13 + d * 0.0015 + (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));
+    float originFade = smoothstep(20.0, 110.0, length(w.q));
+    float flow = 0.58 + (ring ? turn / (2.0 * PI) * originFade : along * 0.19 + 0.07 * sin(arcTurn * 2.0 + time * 0.95) * originFade) +
+        time * 0.13 + d * 0.0012 + (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));
     float3 lab = paletteAt(flow);
-    lab = mix(lab, palAhead, 0.52 * exp(-sq((d - 32.0) / 56.0)));
-    lab = mix(lab, palBehind, 0.52 * exp(-sq((d + 88.0) / 78.0)));
-    lab.yz *= 1.24;
-    float crestW = mix(20.0, 34.0, lobes);
-    float crest = 0.54 * exp(-sq((d + 8.0) / crestW)) + 0.22 * exp(-sq((d + 18.0) / (crestW * 2.1)));
+    lab = mix(lab, palAhead, 0.22 * exp(-sq((d - 26.0) / 56.0)));
+    lab = mix(lab, palBehind, 0.26 * exp(-sq((d + 84.0) / 82.0)));
+    lab.yz *= 1.18;
+    float crestW = mix(22.0, 44.0, lobes);
+    float crest = 0.54 * exp(-sq((d + 4.0) / crestW)) + 0.26 * exp(-sq((d + 16.0) / (crestW * 2.0)));
     lab = mix(lab, float3(0.99, 0.0, 0.0), crest * (1.0 - light));
 
     float3 rimLab = paletteAt(around / (2.0 * PI) + time * (0.11 + 0.22 * pulse) + inset * 0.0022);
-    rimLab.yz *= 1.20;
+    rimLab.yz *= 1.22;
     lab = mix(lab, rimLab, rimA / (rimA + bandA + 0.0001));
 
     float3 rgb = oklabToSRGB(lab);
@@ -1017,7 +1276,7 @@ half4 main(float2 fragCoord) {
 
     float noise = dither(fragCoord) * 2.0 / 255.0;
     float outAlpha = clamp(total + noise, 0.0, 1.0);
-    float3 outPremul = clamp(rgb * total + noise, 0.0, 1.0);
-    return half4(half3(outPremul), half(outAlpha));
+    float3 outRgb = clamp(rgb + noise, 0.0, 1.0);
+    return half4(half3(outRgb * outAlpha), half(outAlpha));
 }
 """

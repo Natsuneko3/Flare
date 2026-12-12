@@ -29,12 +29,12 @@ class GlassDistortionWaveMathTest {
         assertEquals(2.36, topDown.travel, 1e-6)
         assertEquals(0.92, topDown.linger, 1e-6)
         assertEquals(2.45, topDown.rimFade, 1e-6)
-        assertEquals(40.0, topDown.swell, 1e-6)
+        assertEquals(48.0, topDown.swell, 1e-6)
         assertEquals(26.0, topDown.blur, 1e-6)
-        assertEquals(115.0, topDown.blurAhead, 1e-6)
-        assertEquals(360.0, topDown.blurBehind, 1e-6)
-        assertEquals(20.0, topDown.rimWidth, 1e-6)
-        assertEquals(1.42, topDown.rimUnevenness, 1e-6)
+        assertEquals(105.0, topDown.blurAhead, 1e-6)
+        assertEquals(340.0, topDown.blurBehind, 1e-6)
+        assertEquals(22.0, topDown.rimWidth, 1e-6)
+        assertEquals(1.55, topDown.rimUnevenness, 1e-6)
         assertEquals(420.0, topDown.rimSoftness, 1e-6)
         assertEquals(4.17, topDown.durationSeconds, 1e-6)
         assertEquals(4170, topDown.durationMillis)
@@ -131,5 +131,42 @@ class GlassDistortionWaveMathTest {
         val particleB = GlassWaveParticle(index = 7, style = style)
         assertEquals(particleA.opacity(front), particleB.opacity(front))
         assertEquals(particleA.positionDp(front, source), particleB.positionDp(front, source))
+    }
+
+    @Test
+    fun centerShowcaseAndHorizontalHaveOrganicDispersionAndPostWaveRimResidue() {
+        val center = GlassDistortionWaveStyle.CenterShowcase
+        assertEquals(GlassDistortionWaveType.Center, center.type)
+        assertEquals(GlassDistortionWavePalette.Colorful, center.palette)
+        assertFalse(center.holdSource)
+        assertTrue(center.aberration > 0.75)
+        assertTrue(center.swell >= 30.0)
+        assertTrue(center.rimUnevenness > 1.2)
+        assertTrue(center.durationSeconds > 3.5)
+
+        val centerSource = defaultDistortionWaveSource(center.type, widthDp = 393f, heightDp = 852f)
+        val midCenter = GlassWaveFront.compute(0.20, centerSource, 393f, 852f, center)
+        assertTrue(midCenter.launched)
+        assertEquals(0.0, midCenter.hold, 1e-6)
+        assertTrue(midCenter.energy > 0.6)
+        assertTrue(midCenter.glow > 0.6)
+
+        val residueCenter = GlassWaveFront.compute(0.58, centerSource, 393f, 852f, center)
+        assertEquals(0.0, residueCenter.energy, 1e-6)
+        assertEquals(0.0, residueCenter.glow, 1e-6)
+        assertTrue(residueCenter.rim > 0.85)
+
+        val horizontal = GlassDistortionWaveStyle.Horizontal
+        assertEquals(GlassDistortionWaveType.Horizontal, horizontal.type)
+        assertTrue(horizontal.aberration > 0.75)
+        assertTrue(horizontal.swell >= 28.0)
+        assertTrue(horizontal.durationSeconds > 3.5)
+        val horizSource = defaultDistortionWaveSource(horizontal.type, widthDp = 393f, heightDp = 852f)
+        val residueHoriz = GlassWaveFront.compute(0.58, horizSource, 393f, 852f, horizontal)
+        assertEquals(0.0, residueHoriz.energy, 1e-6)
+        assertTrue(residueHoriz.rim > 0.85)
+
+        assertEquals(1.0f, computeDistortionWaveVirtualScale(393f, 852f), 0.001f)
+        assertEquals(0.6f, computeDistortionWaveVirtualScale(320f, 100f), 0.001f)
     }
 }

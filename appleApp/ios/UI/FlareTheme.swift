@@ -11,6 +11,7 @@ struct FlareTheme<Content: View>: View {
     @State private var openedURL: URL? = nil
     @State private var appSettings = AppSettings.companion.default
     @State private var globalAppearance: GlobalAppearance = GlobalAppearance.companion.Default
+    @State private var lastThemeForWave: Theme? = nil
     @State private var timelineAppearance: TimelineAppearance = TimelineAppearance.companion.Default
     private let sizes: [DynamicTypeSize] =
       [.xSmall, .small, .medium, .large, .xLarge, .xxLarge, .xxxLarge]
@@ -25,7 +26,6 @@ struct FlareTheme<Content: View>: View {
             .preferredColorScheme(
                 globalAppearance.theme == .system ? nil : (globalAppearance.theme == .dark ? .dark : .light)
             )
-            .flareDistortionWave(trigger: globalAppearance.theme, direction: .center)
             .dynamicTypeSize(sizes[min(max(Int(globalAppearance.fontSizeDiff) + 2, 0), sizes.count - 1)])
             .environment(\.openURL, OpenURLAction { url in
                 guard url.isWebURL else {
@@ -51,7 +51,12 @@ struct FlareTheme<Content: View>: View {
                 timelineAppearance = timelineAppearance.withAppSettings(newValue)
             }
             .onSuccessOf(of: presenter.state.globalAppearance) { newValue in
+                let previousTheme = lastThemeForWave
+                lastThemeForWave = newValue.theme
                 globalAppearance = newValue
+                if let previousTheme, previousTheme != newValue.theme {
+                    FlareDistortionWaveCoordinator.shared.triggerWave(style: .centerShowcase)
+                }
             }
             .onSuccessOf(of: presenter.state.timelineAppearance) { newValue in
                 timelineAppearance = newValue.withAppSettings(appSettings)

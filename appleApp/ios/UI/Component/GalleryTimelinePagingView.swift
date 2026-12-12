@@ -317,6 +317,7 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
         }
         collectionView.isReadingLayoutReady = { [weak self] _ in self?.isApplyingSnapshot == false }
         collectionView.onReadingLayoutChanged = { [weak self] in self?.scheduleVisiblePagingAccess() }
+        collectionView.onRefreshPresentationEnded = { [weak self] in self?.scheduleRefreshWaveIfReady() }
         collectionView.readingIndexPath = { [weak self] id in self?.dataSource.indexPath(for: id) }
         collectionView.readingItemIDs = { [weak self] in
             guard let self else { return [] }
@@ -444,23 +445,29 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
         guard hasPendingRefreshWave,
               !isRefreshWaveDispatchScheduled,
               isViewLoaded,
-              view.window != nil,
+              view.window?.isKeyWindow == true,
+              currentData?.state == .loaded,
               !isUserRefreshing,
               !stillRefreshing,
+              !refreshControl.isRefreshing,
+              !collectionView.isPresentingRefresh,
               !isApplyingSnapshot,
               pendingContent == nil else {
             return
         }
         isRefreshWaveDispatchScheduled = true
-        DispatchQueue.main.async { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self else { return }
             self.isRefreshWaveDispatchScheduled = false
             let busy = self.currentData.map(self.pagingIsRefreshing) ?? true
             guard self.hasPendingRefreshWave,
                   self.isViewLoaded,
-                  self.view.window != nil,
+                  self.view.window?.isKeyWindow == true,
+                  self.currentData?.state == .loaded,
                   !self.isUserRefreshing,
                   !busy,
+                  !self.refreshControl.isRefreshing,
+                  !self.collectionView.isPresentingRefresh,
                   !self.isApplyingSnapshot,
                   self.pendingContent == nil else {
                 return
@@ -513,6 +520,7 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
         }
 
         if isRefreshing {
+            hasPendingRefreshWave = true
             guard !suppressInitialRefreshIndicator || hasCompletedInitialRefreshCycle || isUserRefreshing else {
                 if refreshControl.isRefreshing {
                     collectionView.cancelRefresh()

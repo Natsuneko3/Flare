@@ -693,6 +693,8 @@ internal fun TimelineItemContent(
     val context = LocalContext.current
     RefreshContainer(
         modifier = modifier,
+        enableDistortionWave = isCurrentlyVisible,
+        isContentLoaded = state.listState is dev.dimension.flare.common.PagingState.Success,
         refreshWaveTrigger = refreshWaveTrigger,
         onRefresh = {
             val sourceKey = item.id to item.contentSourceKey

@@ -76,6 +76,7 @@ internal fun AppearanceThemeScreen(
     GlassDistortionWaveOverlay(
         trigger = globalAppearance.theme,
         direction = GlassWaveDirection.Center,
+        useWindowCorners = true,
     ) {
         FlareScaffold(
             topBar = {

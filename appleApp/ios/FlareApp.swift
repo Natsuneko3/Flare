@@ -8,6 +8,7 @@ import UIKit
 @main
 struct FlareApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    @State private var hasTriggeredColdStartWave = false
 
     init() {
         MediaCacheMaintenance.configure()
@@ -82,7 +83,12 @@ struct FlareApp: App {
                 BackportFlareRoot()
             }
         }
-        .flareDistortionWave(trigger: true, direction: .center, playOnAppear: true)
+        .task {
+            guard !hasTriggeredColdStartWave else { return }
+            hasTriggeredColdStartWave = true
+            try? await Task.sleep(for: .milliseconds(120))
+            FlareDistortionWaveCoordinator.shared.triggerWave(style: .centerShowcase)
+        }
     }
     
     func configureAudioSessionForMixing() {
