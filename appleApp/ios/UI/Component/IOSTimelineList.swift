@@ -38,7 +38,6 @@ extension EnvironmentValues {
 private struct IOSTimelineList: View {
     let request: TimelineListRequest
     @Environment(\.self) private var environment
-    @Environment(\.refresh) private var refreshAction: RefreshAction?
     @State private var headers = TimelineHeaderViews()
 
     var body: some View {
@@ -48,14 +47,7 @@ private struct IOSTimelineList: View {
                 detailStatusKey: nil,
                 userData: users,
                 columnCount: TimelineColumnPolicy.adaptive.columnCount(for: geometry.size.width),
-                accessoryItems: headers.update(request.headers, environment: environment),
-                onUserRefresh: { sourceView, sourceRectInWindow in
-                    guard refreshAction != nil else { return }
-                    FlareDistortionWaveCoordinator.shared.triggerRefreshWave(
-                        from: sourceView,
-                        sourceRectInWindow: sourceRectInWindow
-                    )
-                }
+                accessoryItems: headers.update(request.headers, environment: environment)
             )
             .ignoresSafeArea(edges: .vertical)
         }

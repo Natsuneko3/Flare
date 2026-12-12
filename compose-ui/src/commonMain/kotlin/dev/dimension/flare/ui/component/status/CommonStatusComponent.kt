@@ -145,11 +145,9 @@ import dev.dimension.flare.ui.component.DateTimeText
 import dev.dimension.flare.ui.component.EmojiImage
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDividerDefaults
-import dev.dimension.flare.ui.component.GlassWaveDirection
 import dev.dimension.flare.ui.component.HorizontalDivider
 import dev.dimension.flare.ui.component.LocalPostLineSpacing
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
-import dev.dimension.flare.ui.component.PlatformDistortionWaveOverlay
 import dev.dimension.flare.ui.component.RichText
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.allowLinkAnnotation
@@ -179,7 +177,6 @@ import dev.dimension.flare.ui.model.onError
 import dev.dimension.flare.ui.model.onLoading
 import dev.dimension.flare.ui.model.onSuccess
 import dev.dimension.flare.ui.model.pluginPostEntityKey
-import dev.dimension.flare.ui.model.takeSuccess
 import dev.dimension.flare.ui.render.RenderContent
 import dev.dimension.flare.ui.render.RenderRun
 import dev.dimension.flare.ui.render.UiRichText
@@ -1073,23 +1070,17 @@ private fun TranslationComponent(
                 targetLanguage = targetLanguage,
             )
         }
-        PlatformDistortionWaveOverlay(
-            trigger = state.takeSuccess(),
-            direction = GlassWaveDirection.Vertical,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            state
-                .onSuccess {
-                    PlatformText(text = it)
-                }.onLoading {
-                    PlatformText(
-                        text = "Lores ipsum dolor sit amet",
-                        modifier = Modifier.placeholder(true),
-                    )
-                }.onError {
-                    PlatformText(text = it.message ?: "Error")
-                }
-        }
+        state
+            .onSuccess {
+                PlatformText(text = it)
+            }.onLoading {
+                PlatformText(
+                    text = "Lores ipsum dolor sit amet",
+                    modifier = Modifier.placeholder(true),
+                )
+            }.onError {
+                PlatformText(text = it.message ?: "Error")
+            }
     }
     if (enabledTranslate) {
         Spacer(modifier = Modifier.height(8.dp))

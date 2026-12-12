@@ -110,9 +110,7 @@ struct MediaViewerScreen: View {
                     ZStack(alignment: .bottom) {
                         LazyPager(data: medias, page: pagerSelectedIndex) { media in
                             let translating = imageTranslation.state.item(media: media).loading
-                            let displayedUrl = imageTranslation.state.displayed(media: media).url
                             mediaContent(media)
-                                .flareDistortionWave(trigger: displayedUrl, direction: .vertical)
                                 .blur(radius: translating ? 8 : 0)
                                 .overlay {
                                     if translating {

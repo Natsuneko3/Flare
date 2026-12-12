@@ -56,8 +56,6 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FavIcon
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
-import dev.dimension.flare.ui.component.GlassDistortionWaveOverlay
-import dev.dimension.flare.ui.component.GlassWaveDirection
 import dev.dimension.flare.ui.component.RssRichText
 import dev.dimension.flare.ui.component.TranslationButton
 import dev.dimension.flare.ui.component.TranslationRetryButton
@@ -281,46 +279,40 @@ internal fun RssDetailScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    GlassDistortionWaveOverlay(
-                                        trigger = (tldrState as? UiState.Success)?.data,
-                                        direction = GlassWaveDirection.Vertical,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        AnimatedContent(tldrState) {
-                                            it
-                                                .onSuccess {
-                                                    Text(
-                                                        text = it,
-                                                        modifier =
-                                                            Modifier
-                                                                .padding(
-                                                                    horizontal = screenHorizontalPadding,
-                                                                    vertical = 8.dp,
-                                                                ),
-                                                    )
-                                                }.onLoading {
-                                                    LinearWavyProgressIndicator(
-                                                        modifier =
-                                                            Modifier
-                                                                .padding(
-                                                                    horizontal = screenHorizontalPadding,
-                                                                    vertical = 8.dp,
-                                                                ),
-                                                    )
-                                                }.onError {
-                                                    Text(
-                                                        text = stringResource(R.string.rss_detail_tldr_error),
-                                                        color = MaterialTheme.colorScheme.error,
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        modifier =
-                                                            Modifier
-                                                                .padding(
-                                                                    horizontal = screenHorizontalPadding,
-                                                                    vertical = 8.dp,
-                                                                ),
-                                                    )
-                                                }
-                                        }
+                                    AnimatedContent(tldrState) {
+                                        it
+                                            .onSuccess {
+                                                Text(
+                                                    text = it,
+                                                    modifier =
+                                                        Modifier
+                                                            .padding(
+                                                                horizontal = screenHorizontalPadding,
+                                                                vertical = 8.dp,
+                                                            ),
+                                                )
+                                            }.onLoading {
+                                                LinearWavyProgressIndicator(
+                                                    modifier =
+                                                        Modifier
+                                                            .padding(
+                                                                horizontal = screenHorizontalPadding,
+                                                                vertical = 8.dp,
+                                                            ),
+                                                )
+                                            }.onError {
+                                                Text(
+                                                    text = stringResource(R.string.rss_detail_tldr_error),
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    modifier =
+                                                        Modifier
+                                                            .padding(
+                                                                horizontal = screenHorizontalPadding,
+                                                                vertical = 8.dp,
+                                                            ),
+                                                )
+                                            }
                                     }
                                 }
                             }

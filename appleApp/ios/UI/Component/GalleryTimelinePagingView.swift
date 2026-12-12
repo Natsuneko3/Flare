@@ -11,8 +11,6 @@ struct UIGalleryTimelinePagingView: UIViewControllerRepresentable {
     let data: PagingState<UiTimelineV2>?
     var suppressInitialRefreshIndicator = false
     var onIsAtTopChanged: (Bool) -> Void = { _ in }
-    var externalRefreshWaveTick: Int = 0
-    var onUserRefresh: ((UIView?, CGRect?) -> Void)? = nil
     @Environment(\.timelineAppearance) private var timelineAppearance
     @Environment(\.globalAppearance.postLineSpacing) private var postLineSpacing
     @Environment(\.translateConfig) private var translateConfig
@@ -37,8 +35,6 @@ struct UIGalleryTimelinePagingView: UIViewControllerRepresentable {
         controller.refreshCallback = refreshAction.map { action in
             { await action() }
         }
-        controller.onUserRefresh = onUserRefresh
-        controller.observeExternalRefreshWaveTick(externalRefreshWaveTick)
         controller.openURL = { url in openURL.callAsFunction(url) }
         controller.onSessionChallenge = launchSessionChallenge
         controller.onIsAtTopChanged = onIsAtTopChanged
@@ -63,8 +59,6 @@ struct UIGalleryTimelinePagingView: UIViewControllerRepresentable {
         controller.refreshCallback = refreshAction.map { action in
             { await action() }
         }
-        controller.onUserRefresh = onUserRefresh
-        controller.observeExternalRefreshWaveTick(externalRefreshWaveTick)
         controller.appearance = GalleryUIKitAppearance(
             timeline: timelineAppearance,
             postLineSpacing: postLineSpacing,
@@ -196,11 +190,6 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
     }
 
     var refreshCallback: (() async -> Void)?
-    var onUserRefresh: ((UIView?, CGRect?) -> Void)?
-    private var lastExternalRefreshWaveTick: Int?
-    private var hasPendingRefreshWave = false
-    private var isRefreshWaveDispatchScheduled = false
-    private var lastRefreshIndicatorCenterInWindow: CGPoint?
     var suppressInitialRefreshIndicator = false
     var openURL: ((URL) -> Void)?
     var onSessionChallenge: ((SessionChallengeException, @escaping () -> Void) -> Void)?
@@ -269,7 +258,6 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updateColumnCount()
-        captureRefreshIndicatorCenterIfVisible()
         restoreBookmarkIfReady()
         updateReadingBookmark()
         scheduleVisiblePagingAccess()
@@ -317,7 +305,6 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
         }
         collectionView.isReadingLayoutReady = { [weak self] _ in self?.isApplyingSnapshot == false }
         collectionView.onReadingLayoutChanged = { [weak self] in self?.scheduleVisiblePagingAccess() }
-        collectionView.onRefreshPresentationEnded = { [weak self] in self?.scheduleRefreshWaveIfReady() }
         collectionView.readingIndexPath = { [weak self] id in self?.dataSource.indexPath(for: id) }
         collectionView.readingItemIDs = { [weak self] in
             guard let self else { return [] }
@@ -385,116 +372,8 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
 
     // MARK: - Refresh
 
-    private static let loadingWaveSourceDiameter: CGFloat = 44
-
-    private func captureRefreshIndicatorCenterIfVisible() {
-        guard isViewLoaded,
-              let collectionView,
-              let window = view.window,
-              refreshControl.window != nil,
-              refreshControl.isRefreshing || isUserRefreshing || collectionView.isPresentingRefresh else {
-            return
-        }
-        let localCenter = CGPoint(x: refreshControl.bounds.midX, y: refreshControl.bounds.midY)
-        let centerInWindow = refreshControl.convert(localCenter, to: window)
-        let topAnchor = CGPoint(
-            x: collectionView.bounds.midX,
-            y: collectionView.contentOffset.y + collectionView.restingAdjustedTopInset
-        )
-        let topBarBottomY = collectionView.convert(topAnchor, to: window).y
-        let minVisibleY = max(window.safeAreaInsets.top, topBarBottomY - 8)
-        let maxVisibleY = max(minVisibleY + 96, window.bounds.height * 0.45)
-        guard centerInWindow.y >= minVisibleY, centerInWindow.y <= maxVisibleY else {
-            return
-        }
-        let centerX = collectionView.convert(CGPoint(x: collectionView.bounds.midX, y: 0), to: window).x
-        lastRefreshIndicatorCenterInWindow = CGPoint(x: centerX, y: centerInWindow.y)
-    }
-
-    private func resolvedLoadingIconRectInWindow() -> CGRect? {
-        guard isViewLoaded, let collectionView, let window = view.window else {
-            return nil
-        }
-        let diameter = Self.loadingWaveSourceDiameter
-        let radius = diameter * 0.5
-        let center: CGPoint
-        if let captured = lastRefreshIndicatorCenterInWindow {
-            center = captured
-        } else {
-            let topAnchor = CGPoint(
-                x: collectionView.bounds.midX,
-                y: collectionView.contentOffset.y + collectionView.restingAdjustedTopInset
-            )
-            let topAnchorInWindow = collectionView.convert(topAnchor, to: window)
-            let indicatorOffset = max(refreshControl.bounds.height, diameter) * 0.5 + refreshControl.transform.ty
-            center = CGPoint(
-                x: topAnchorInWindow.x,
-                y: max(topAnchorInWindow.y + max(indicatorOffset, radius * 0.8), window.safeAreaInsets.top + radius)
-            )
-        }
-        return CGRect(
-            x: center.x - radius,
-            y: center.y - radius,
-            width: diameter,
-            height: diameter
-        )
-    }
-
-    private func scheduleRefreshWaveIfReady() {
-        let stillRefreshing = currentData.map(pagingIsRefreshing) ?? true
-        guard hasPendingRefreshWave,
-              !isRefreshWaveDispatchScheduled,
-              isViewLoaded,
-              view.window?.isKeyWindow == true,
-              currentData?.state == .loaded,
-              !isUserRefreshing,
-              !stillRefreshing,
-              !refreshControl.isRefreshing,
-              !collectionView.isPresentingRefresh,
-              !isApplyingSnapshot,
-              pendingContent == nil else {
-            return
-        }
-        isRefreshWaveDispatchScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            guard let self else { return }
-            self.isRefreshWaveDispatchScheduled = false
-            let busy = self.currentData.map(self.pagingIsRefreshing) ?? true
-            guard self.hasPendingRefreshWave,
-                  self.isViewLoaded,
-                  self.view.window?.isKeyWindow == true,
-                  self.currentData?.state == .loaded,
-                  !self.isUserRefreshing,
-                  !busy,
-                  !self.refreshControl.isRefreshing,
-                  !self.collectionView.isPresentingRefresh,
-                  !self.isApplyingSnapshot,
-                  self.pendingContent == nil else {
-                return
-            }
-            let sourceRect = self.resolvedLoadingIconRectInWindow()
-            self.hasPendingRefreshWave = false
-            self.lastRefreshIndicatorCenterInWindow = nil
-            self.onUserRefresh?(self.viewIfLoaded, sourceRect)
-        }
-    }
-
-    func observeExternalRefreshWaveTick(_ tick: Int) {
-        guard let previous = lastExternalRefreshWaveTick else {
-            lastExternalRefreshWaveTick = tick
-            return
-        }
-        guard tick != previous else { return }
-        lastExternalRefreshWaveTick = tick
-        captureRefreshIndicatorCenterIfVisible()
-        hasPendingRefreshWave = true
-        scheduleRefreshWaveIfReady()
-    }
-
     @objc private func handleRefresh() {
-        hasPendingRefreshWave = true
         isUserRefreshing = true
-        captureRefreshIndicatorCenterIfVisible()
         collectionView.beginRefreshing(revealingIndicator: false)
         Task { @MainActor in
             if let refreshCallback {
@@ -504,7 +383,6 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
             if let data = currentData, !pagingIsRefreshing(data) {
                 collectionView.endRefreshing()
             }
-            scheduleRefreshWaveIfReady()
         }
     }
 
@@ -520,7 +398,6 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
         }
 
         if isRefreshing {
-            hasPendingRefreshWave = true
             guard !suppressInitialRefreshIndicator || hasCompletedInitialRefreshCycle || isUserRefreshing else {
                 if refreshControl.isRefreshing {
                     collectionView.cancelRefresh()
@@ -759,7 +636,6 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
             if let activeGapAnchor { restoreScrollAnchorIfNeeded(activeGapAnchor) }
             restoreBookmarkIfReady()
             scheduleVisiblePagingAccess()
-            scheduleRefreshWaveIfReady()
             return
         }
         let scrollAnchor = activeGapAnchor ?? (previousSignature != nil
@@ -785,11 +661,7 @@ final class UIGalleryTimelineController: UIViewController, UICollectionViewDeleg
             }
             self.restoreBookmarkIfReady()
             self.scheduleVisiblePagingAccess()
-            if let pendingContent = self.pendingContent {
-                self.submit(pendingContent)
-            } else {
-                self.scheduleRefreshWaveIfReady()
-            }
+            if let pendingContent = self.pendingContent { self.submit(pendingContent) }
         }
         if let scrollAnchor {
             UIView.performWithoutAnimation {

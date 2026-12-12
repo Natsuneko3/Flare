@@ -87,7 +87,6 @@ import dev.dimension.flare.ui.component.FlareDividerDefaults
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.GlassSkeletonBox
-import dev.dimension.flare.ui.component.GlassVoiceWaveGlow
 import dev.dimension.flare.ui.component.LocalBottomBarHeight
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.ProxyMarkdown
@@ -208,10 +207,7 @@ internal fun AgentChatScaffold(
         topBar = topBar,
         bottomBar = {
             Surface {
-                GlassVoiceWaveGlow(
-                    active = isRunning,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                Box {
                     HorizontalDivider(
                         modifier =
                             Modifier

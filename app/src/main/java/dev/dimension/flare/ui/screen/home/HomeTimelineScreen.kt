@@ -56,7 +56,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,10 +100,8 @@ import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.GlassButton
-import dev.dimension.flare.ui.component.GlassDistortionWaveOverlay
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.GlassSwap
-import dev.dimension.flare.ui.component.GlassWaveDirection
 import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
@@ -158,21 +155,6 @@ internal fun HomeTimelineScreen(
         timelinePresenter()
     }
     val scope = rememberCoroutineScope()
-    val activeAccountKey =
-        state.user
-            .takeSuccess()
-            ?.handle
-            ?.canonical
-    var settledAccountKey by remember { mutableStateOf<String?>(null) }
-    var accountSwitchTick by remember { mutableStateOf(0) }
-    LaunchedEffect(activeAccountKey) {
-        if (activeAccountKey != null) {
-            if (settledAccountKey != null && settledAccountKey != activeAccountKey) {
-                accountSwitchTick += 1
-            }
-            settledAccountKey = activeAccountKey
-        }
-    }
     val pagerStateResult =
         state.tabState.map { tabs ->
             rememberHomeTimelinePagerState(
@@ -489,40 +471,34 @@ internal fun HomeTimelineScreen(
                         }
                     }
 
-                    GlassDistortionWaveOverlay(
-                        trigger = accountSwitchTick,
-                        direction = GlassWaveDirection.Horizontal,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        HorizontalPager(
-                            state = pagerState,
-                            key = { index ->
-                                tabState.getOrNull(index)?.id ?: "timeline_$index"
-                            },
-                        ) { index ->
-                            val item = tabState.getOrNull(index)
-                            if (item != null) {
-                                val timelineAppearance = LocalTimelineAppearance.current
-                                CompositionLocalProvider(
-                                    LocalTimelineAppearance provides
-                                        remember(
-                                            item.appearancePatch,
-                                            timelineAppearance,
-                                        ) {
-                                            item.resolveTimelineAppearance(timelineAppearance)
-                                        },
-                                ) {
-                                    TimelineItemContent(
-                                        item = item,
-                                        contentPadding = contentPadding,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        changeLogState = state,
-                                        isHomeTimeline = true,
-                                        isCurrentlyVisible = pagerState.currentPage == index,
-                                        autoRefreshInterval =
-                                            LocalAppSettings.current.homeTimelineAutoRefreshInterval,
-                                    )
-                                }
+                    HorizontalPager(
+                        state = pagerState,
+                        key = { index ->
+                            tabState.getOrNull(index)?.id ?: "timeline_$index"
+                        },
+                    ) { index ->
+                        val item = tabState.getOrNull(index)
+                        if (item != null) {
+                            val timelineAppearance = LocalTimelineAppearance.current
+                            CompositionLocalProvider(
+                                LocalTimelineAppearance provides
+                                    remember(
+                                        item.appearancePatch,
+                                        timelineAppearance,
+                                    ) {
+                                        item.resolveTimelineAppearance(timelineAppearance)
+                                    },
+                            ) {
+                                TimelineItemContent(
+                                    item = item,
+                                    contentPadding = contentPadding,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    changeLogState = state,
+                                    isHomeTimeline = true,
+                                    isCurrentlyVisible = pagerState.currentPage == index,
+                                    autoRefreshInterval =
+                                        LocalAppSettings.current.homeTimelineAutoRefreshInterval,
+                                )
                             }
                         }
                     }
@@ -662,7 +638,6 @@ internal fun TimelineItemContent(
     LaunchedEffect(isCurrentlyVisible) {
         if (!isCurrentlyVisible) latestState.reading?.savePosition()
     }
-    var refreshWaveTrigger by remember { mutableIntStateOf(0) }
     LaunchedEffect(isHomeTimeline, autoRefreshInterval, isCurrentlyVisible, lifecycleOwner) {
         if (!isHomeTimeline || !isCurrentlyVisible || autoRefreshInterval == TimelineAutoRefreshInterval.DISABLED) {
             return@LaunchedEffect
@@ -671,7 +646,6 @@ internal fun TimelineItemContent(
             while (true) {
                 delay(autoRefreshInterval.minutes * 60_000L)
                 if (!latestState.isRefreshing) {
-                    refreshWaveTrigger++
                     latestState.refreshSuspend()
                 }
             }
@@ -683,7 +657,6 @@ internal fun TimelineItemContent(
             onScrollToTop = state.reading?.let { { it.showLatest() } },
             canRefreshAtTop = state.reading?.isAtLatest != false,
             onRefresh = {
-                refreshWaveTrigger++
                 state.refreshSync()
                 changeLogState?.dismissChangeLog()
             },
@@ -693,9 +666,6 @@ internal fun TimelineItemContent(
     val context = LocalContext.current
     RefreshContainer(
         modifier = modifier,
-        enableDistortionWave = isCurrentlyVisible,
-        isContentLoaded = state.listState is dev.dimension.flare.common.PagingState.Success,
-        refreshWaveTrigger = refreshWaveTrigger,
         onRefresh = {
             val sourceKey = item.id to item.contentSourceKey
             scope.launch {
@@ -724,6 +694,7 @@ internal fun TimelineItemContent(
             changeLogState?.dismissChangeLog()
         },
         isRefreshing = state.isRefreshing,
+        refreshWaveEnabled = isCurrentlyVisible,
         indicatorPadding = paddingWithStatusBar,
         content = {
             LazyStatusVerticalStaggeredGrid(

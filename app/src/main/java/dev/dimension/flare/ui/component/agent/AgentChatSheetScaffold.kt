@@ -25,7 +25,6 @@ import dev.dimension.flare.feature.agent.common.AgentChatHistoryMessage
 import dev.dimension.flare.feature.agent.common.AgentFailure
 import dev.dimension.flare.feature.agent.common.AgentInputRequest
 import dev.dimension.flare.ui.common.itemsIndexed
-import dev.dimension.flare.ui.component.GlassVoiceWaveGlow
 import dev.dimension.flare.ui.model.UiProfile
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
@@ -130,25 +129,20 @@ internal fun AgentChatSheetScaffold(
             retryAction = retryAction,
             modifier = Modifier.padding(horizontal = screenHorizontalPadding).padding(top = 8.dp),
         )
-        GlassVoiceWaveGlow(
-            active = isRunning,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            AgentChatInput(
-                state = textState,
-                canSend = canSend,
-                placeholder = inputPlaceholder,
-                sendContentDescription = sendContentDescription,
-                onSend = onSend,
-                modifier =
-                    Modifier
-                        .imePadding()
-                        .padding(
-                            horizontal = screenHorizontalPadding,
-                            vertical = 8.dp,
-                        ),
-            )
-        }
+        AgentChatInput(
+            state = textState,
+            canSend = canSend,
+            placeholder = inputPlaceholder,
+            sendContentDescription = sendContentDescription,
+            onSend = onSend,
+            modifier =
+                Modifier
+                    .imePadding()
+                    .padding(
+                        horizontal = screenHorizontalPadding,
+                        vertical = 8.dp,
+                    ),
+        )
     }
 }
 

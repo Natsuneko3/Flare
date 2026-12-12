@@ -21,7 +21,6 @@ final class TimelineCollectionView: UICollectionView {
     var isScrollInteractionActive: Bool { hasScrollGesture || isProgrammaticScrolling || isExternalScrollInteractionActive }
     var onProgrammaticScrollBegan: (() -> Void)?
     var onProgrammaticScrollEnded: (() -> Void)?
-    var onRefreshPresentationEnded: (() -> Void)?
     var preservesReadingPosition = true {
         didSet {
             if !preservesReadingPosition {
@@ -212,9 +211,6 @@ final class TimelineCollectionView: UICollectionView {
         isEndingRefresh = false
         restoreReadingPositionIfNeeded(animated: true)
         isEndingRefresh = isAnimatingRefreshCollapse
-        if !isEndingRefresh {
-            onRefreshPresentationEnded?()
-        }
     }
 
     private func withRefreshAnimations(_ action: () -> Void) {
@@ -308,14 +304,10 @@ final class TimelineCollectionView: UICollectionView {
 
     func endProgrammaticScrolling() {
         if isAnimatingRefreshCollapse { setNeedsLayout() }
-        let wasEndingRefresh = isEndingRefresh || isAnimatingRefreshCollapse
         isAnimatingRefreshCollapse = false
         isProgrammaticScrolling = false
         isEndingRefresh = false
         isRevealingRefresh = false
-        if wasEndingRefresh {
-            onRefreshPresentationEnded?()
-        }
     }
 
     override func didMoveToWindow() {

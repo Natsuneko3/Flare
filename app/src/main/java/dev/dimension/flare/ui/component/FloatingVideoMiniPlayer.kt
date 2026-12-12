@@ -877,10 +877,7 @@ private fun FloatingVideoMiniPlayerOverlay(
                     autoPlay = true,
                 )
 
-                GlassVoiceWaveGlow(
-                    active = !controller.isPaused && !controller.isMuted,
-                    level = 0.28f,
-                    height = 36.dp,
+                Box(
                     modifier =
                         Modifier
                             .fillMaxSize()

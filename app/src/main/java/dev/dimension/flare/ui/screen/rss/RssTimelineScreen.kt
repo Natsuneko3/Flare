@@ -66,7 +66,6 @@ internal fun RssTimelineScreen(
                     }
                 },
                 isRefreshing = state.listState.isRefreshing,
-                isContentLoaded = state.listState is dev.dimension.flare.common.PagingState.Success,
                 indicatorPadding = contentPadding,
                 content = {
                     LazyStatusVerticalStaggeredGrid(

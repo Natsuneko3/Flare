@@ -136,15 +136,6 @@ private struct FloatingVideoMiniPlayerCard: View {
                 .allowsHitTesting(false)
             }
 
-            FlareVoiceWaveGlow(
-                active: controller.isPlaying && !controller.isMuted,
-                level: 0.28,
-                height: 36
-            ) {
-                Color.clear
-            }
-            .allowsHitTesting(false)
-
             if controller.controlsVisible {
                 controlsOverlay
                     .transition(.opacity)

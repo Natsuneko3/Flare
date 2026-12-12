@@ -8,7 +8,6 @@ import UIKit
 @main
 struct FlareApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var hasTriggeredColdStartWave = false
 
     init() {
         MediaCacheMaintenance.configure()
@@ -33,9 +32,6 @@ struct FlareApp: App {
             }
             .overlay {
                 FloatingVideoMiniPlayerOverlay()
-            }
-            .overlay {
-                FlareRootDistortionWaveHost()
             }
             .modifier(IOSTimelineListEnvironment())
         .ugoiraExportStatus()
@@ -76,18 +72,10 @@ struct FlareApp: App {
 
     @ViewBuilder
     private var appRoot: some View {
-        Group {
-            if #available(iOS 18.0, *) {
-                FlareRoot()
-            } else {
-                BackportFlareRoot()
-            }
-        }
-        .task {
-            guard !hasTriggeredColdStartWave else { return }
-            hasTriggeredColdStartWave = true
-            try? await Task.sleep(for: .milliseconds(120))
-            FlareDistortionWaveCoordinator.shared.triggerWave(style: .centerShowcase)
+        if #available(iOS 18.0, *) {
+            FlareRoot()
+        } else {
+            BackportFlareRoot()
         }
     }
     

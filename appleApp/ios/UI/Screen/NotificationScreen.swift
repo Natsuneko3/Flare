@@ -15,7 +15,6 @@ struct NotificationScreen: View {
     @State private var filterSegmentsHeight: CGFloat = 0
     @State private var isAtTop = true
     @State private var isTabRefreshInFlight = false
-    @State private var refreshWaveTrigger = 0
 
     private var notificationItems: [NotificationAccountItem] {
         presenter.state.notifications
@@ -85,8 +84,7 @@ struct NotificationScreen: View {
             detailStatusKey: nil,
             key: timelineKey,
             topContentInset: horizontalSizeClass == .compact && !isSyncingAccountSelection ? filterSegmentsHeight + 8 : 0,
-            onIsAtTopChanged: { isAtTop = $0 },
-            refreshWaveTrigger: refreshWaveTrigger
+            onIsAtTopChanged: { isAtTop = $0 }
         )
             .id(timelineKey)
             .refreshable {
@@ -101,7 +99,6 @@ struct NotificationScreen: View {
                 Task {
                     defer { isTabRefreshInFlight = false }
                     try? await presenter.state.refreshSuspend()
-                    refreshWaveTrigger += 1
                 }
             }
             .detectScrolling()
