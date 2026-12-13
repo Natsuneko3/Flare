@@ -177,7 +177,6 @@ jobs:
       - name: F-Droid prebuild
         run: |
           rm -f gradle/gradle-daemon-jvm.properties
-          sed -i -e '/poolborges/d' settings.gradle.kts
           sed -i -e '/START Non-FOSS component/,/END Non-FOSS component/d' app/build.gradle.kts
       - name: Build F-Droid variant
         if: github.repository == 'flaresocialapp/Flare'
