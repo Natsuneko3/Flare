@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -77,6 +78,20 @@ internal fun calculatePullToRefreshTranslationY(
     return restingOffsetPx + dampedOverpull
 }
 
+private suspend fun captureOldSnapshotOrNull(
+    captureLayer: GraphicsLayer,
+    hasRecordedLayer: Boolean,
+): ImageBitmap? {
+    if (!hasRecordedLayer || captureLayer.size.width <= 0 || captureLayer.size.height <= 0) {
+        return null
+    }
+    return try {
+        captureLayer.toImageBitmap().takeIf { it.width > 0 && it.height > 0 }
+    } catch (_: Throwable) {
+        null
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RefreshContainer(
@@ -105,6 +120,7 @@ fun RefreshContainer(
     var snapshotCaptureFailed by remember { mutableStateOf(false) }
     var ringBounds by remember { mutableStateOf(Rect.Zero) }
     var contentTopLeftInWindow by remember { mutableStateOf(Offset.Zero) }
+    var contentSize by remember { mutableStateOf(IntSize.Zero) }
     val captureLayer = rememberGraphicsLayer()
     var hasRecordedLayer by remember { mutableStateOf(false) }
     var oldSnapshot by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -128,9 +144,10 @@ fun RefreshContainer(
     // timeline stays 100% live and scrollable throughout isRefreshing == true.
     LaunchedEffect(awaitingWaveAfterRefresh) {
         if (awaitingWaveAfterRefresh && oldSnapshot == null) {
-            try {
-                oldSnapshot = captureLayer.toImageBitmap()
-            } catch (_: Throwable) {
+            val captured = captureOldSnapshotOrNull(captureLayer, hasRecordedLayer)
+            if (captured != null) {
+                oldSnapshot = captured
+            } else {
                 snapshotCaptureFailed = true
             }
         }
@@ -165,9 +182,10 @@ fun RefreshContainer(
                 ringBounds = Rect.Zero
                 if (!source.isEmpty) {
                     if (revealEnabled && !userDismissedReveal && !snapshotCaptureFailed && hasRecordedLayer && oldSnapshot == null) {
-                        try {
-                            oldSnapshot = captureLayer.toImageBitmap()
-                        } catch (_: Throwable) {
+                        val captured = captureOldSnapshotOrNull(captureLayer, hasRecordedLayer)
+                        if (captured != null) {
+                            oldSnapshot = captured
+                        } else {
                             snapshotCaptureFailed = true
                         }
                     }
@@ -185,15 +203,45 @@ fun RefreshContainer(
         }
     }
 
+    val validSnapshot = oldSnapshot?.takeIf { it.width > 0 && it.height > 0 }
+    val hasValidContentGeometry =
+        contentSize.width > 0 &&
+            contentSize.height > 0 &&
+            contentTopLeftInWindow.x.isFinite() &&
+            contentTopLeftInWindow.y.isFinite()
+    val hasValidHostGeometry =
+        host != null &&
+            !host.hostBounds.isEmpty &&
+            host.hostBounds.left.isFinite() &&
+            host.hostBounds.top.isFinite() &&
+            host.activePxPerPoint > 0f &&
+            host.activePxPerPoint.isFinite()
+    val canDualLayerReveal =
+        revealEnabled &&
+            !userDismissedReveal &&
+            !snapshotCaptureFailed &&
+            hasValidContentGeometry &&
+            hasValidHostGeometry
+    val hasValidCaptureLayer =
+        hasRecordedLayer &&
+            captureLayer.size.width > 0 &&
+            captureLayer.size.height > 0
+
     val holdingOldBeforeWave =
         awaitingWaveAfterRefresh &&
-            (oldSnapshot != null || !snapshotCaptureFailed)
+            canDualLayerReveal &&
+            (validSnapshot != null || hasValidCaptureLayer)
+
+    val playingDualLayerReveal =
+        isPlayingWave &&
+            canDualLayerReveal &&
+            validSnapshot != null
 
     val shouldRecordLiveFrame =
         revealEnabled &&
             !isPlayingWave &&
             !holdingOldBeforeWave &&
-            oldSnapshot == null &&
+            validSnapshot == null &&
             (pulled || isRefreshing || pending)
 
     val latestIsRefreshing by rememberUpdatedState(isRefreshing)
@@ -220,16 +268,11 @@ fun RefreshContainer(
             }
     }
 
-    val showOldSnapshot =
-        !userDismissedReveal &&
-            (
-                (holdingOldBeforeWave && (oldSnapshot != null || hasRecordedLayer)) ||
-                    (isPlayingWave && oldSnapshot != null)
-            )
+    val showOldSnapshot = playingDualLayerReveal || holdingOldBeforeWave
 
     val newContentModifier =
         when {
-            isPlayingWave && host != null && oldSnapshot != null && !userDismissedReveal -> {
+            playingDualLayerReveal && host != null -> {
                 val wave = host.active
                 val model = host.activeModel
                 val pxPerPoint = host.activePxPerPoint
@@ -311,7 +354,7 @@ fun RefreshContainer(
                 Modifier
             }
 
-            isPlayingWave && host != null && oldSnapshot != null -> {
+            playingDualLayerReveal && host != null -> {
                 val wave = host.active
                 val model = host.activeModel
                 val pxPerPoint = host.activePxPerPoint
@@ -390,6 +433,7 @@ fun RefreshContainer(
                     Modifier
                         .onGloballyPositioned { coordinates ->
                             contentTopLeftInWindow = coordinates.boundsInWindow().topLeft
+                            contentSize = coordinates.size
                         }.pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -409,18 +453,17 @@ fun RefreshContainer(
                     content = content,
                 )
                 if (showOldSnapshot) {
-                    val snapshot = oldSnapshot
                     Canvas(modifier = Modifier.matchParentSize().then(oldSnapshotModifier)) {
-                        if (snapshot != null) {
+                        if (validSnapshot != null) {
                             val dstWidth = size.width.roundToInt()
                             val dstHeight = size.height.roundToInt()
                             if (dstWidth > 0 && dstHeight > 0) {
                                 drawImage(
-                                    image = snapshot,
+                                    image = validSnapshot,
                                     dstSize = IntSize(dstWidth, dstHeight),
                                 )
                             }
-                        } else if (hasRecordedLayer) {
+                        } else if (hasValidCaptureLayer) {
                             drawLayer(captureLayer)
                         }
                     }
