@@ -778,7 +778,6 @@ internal class TimelineResolver(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun resolveGroupLoader(item: UiGroupTimelineTabItem): Flow<RemoteLoader<UiTimelineV2>> =
         flowOf(item.children.filter { it.enabled })
-            .distinctUntilChangedByTabIds()
             .flatMapLatest { tabs ->
                 if (tabs.isEmpty()) {
                     flowOf(notSupported())
@@ -894,8 +893,3 @@ internal object MixedTimelineLoaderFactory {
         }
     }
 }
-
-private fun Flow<List<UiTimelineTabItem>>.distinctUntilChangedByTabIds(): Flow<List<UiTimelineTabItem>> =
-    distinctUntilChanged { old, new ->
-        old.map { it.id } == new.map { it.id }
-    }

@@ -71,7 +71,7 @@ internal class MixedTimelinePageLoader(
     ): Pair<String?, String?> {
         if (nextKey == null) return null to null
         if (boundarySources.isEmpty()) return null to nextKey
-        if (!orderedOnly && allSourcesHaveBoundary(boundarySources, orderedOnly)) return nextKey to null
+        if (!orderedOnly && allSourcesHaveBoundary(boundarySources)) return nextKey to null
         val gap = mutableListOf<SourcePage>()
         val tail = mutableListOf<SourcePage>()
         decodeContinuation(nextKey).forEachIndexed { index, page ->
@@ -97,15 +97,12 @@ internal class MixedTimelinePageLoader(
         return encodeContinuation(gap) to encodeContinuation(tail)
     }
 
-    private fun allSourcesHaveBoundary(
-        boundarySources: Set<String>,
-        orderedOnly: Boolean,
-    ): Boolean =
+    private fun allSourcesHaveBoundary(boundarySources: Set<String>): Boolean =
         sources.all { source ->
             if (source is MixedTimelinePageLoader) {
-                source.allSourcesHaveBoundary(boundarySources, orderedOnly)
+                source.allSourcesHaveBoundary(boundarySources)
             } else {
-                source.pagingKey in boundarySources && (!orderedOnly || source.canJoinTimeline)
+                source.pagingKey in boundarySources
             }
         }
 
