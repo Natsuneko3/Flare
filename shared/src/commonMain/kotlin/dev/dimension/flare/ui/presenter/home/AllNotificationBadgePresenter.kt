@@ -10,12 +10,10 @@ import dev.dimension.flare.data.repository.AccountRepository
 import dev.dimension.flare.data.repository.allAccountServicesFlow
 import dev.dimension.flare.di.koinInject
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration.Companion.minutes
 
-@WebPresenter("notificationBadge")
 public class AllNotificationBadgePresenter : PresenterBase<AllNotificationBadgePresenter.State>() {
     private val accountRepository: AccountRepository by koinInject()
 

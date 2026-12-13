@@ -9,7 +9,6 @@ import dev.dimension.flare.ui.model.UiIcon
 import dev.dimension.flare.ui.model.UiNumber
 import dev.dimension.flare.ui.model.onClicked
 import dev.dimension.flare.ui.route.DeeplinkRoute
-import dev.dimension.flare.web.shared.WebIgnore
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -120,7 +119,6 @@ public sealed class ActionMenu {
             clickEvent.onClicked
         }
 
-        @WebIgnore
         public fun menuTitle(
             label: String,
             showNumbers: Boolean,

@@ -27,12 +27,10 @@ import dev.dimension.flare.ui.render.applyTranslationJson
 import dev.dimension.flare.ui.render.toTranslationJson
 import dev.dimension.flare.ui.render.toUiPlainText
 import dev.dimension.flare.ui.render.uiRichTextOf
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-@WebPresenter("aiTranslationTest")
 public class AiTranslationTestPresenter : PresenterBase<AiTranslationTestPresenter.State>() {
     private val appDataStore by koinInject<AppDataStore>()
     private val aiCompletionService by koinInject<AiCompletionService>()

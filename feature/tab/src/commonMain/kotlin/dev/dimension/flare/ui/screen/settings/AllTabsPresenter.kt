@@ -27,13 +27,10 @@ import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.presenter.home.rss.RssSourcesPresenter
 import dev.dimension.flare.ui.presenter.list.PinnableTimelineTabPresenter
 import dev.dimension.flare.ui.presenter.settings.AccountsPresenter
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-@WebPresenter("allTabs")
 public class AllTabsPresenter : PresenterBase<AllTabsPresenter.State>() {
     private val platformRegistry: PlatformRegistry by koinInject()
 
@@ -141,7 +138,6 @@ public class AllTabsPresenter : PresenterBase<AllTabsPresenter.State>() {
     public interface State {
         public val rssTabs: ImmutableList<UiTimelineTabItem>
 
-        @WebIgnore
         public val guestPluginTabs: ImmutableList<GuestPluginTabGroup>
             get() = persistentListOf()
 

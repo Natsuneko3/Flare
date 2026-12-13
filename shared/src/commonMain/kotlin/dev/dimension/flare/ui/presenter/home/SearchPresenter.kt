@@ -46,8 +46,6 @@ import dev.dimension.flare.ui.model.takeSuccess
 import dev.dimension.flare.ui.model.toUiImage
 import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.render.toUiPlainText
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -86,7 +84,6 @@ public fun rememberDiscoverSearchState(discover: DiscoverState): SearchState {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@WebPresenter("search")
 public class SearchPresenter(
     private val accountType: AccountType,
     private val initialQuery: String = "",
@@ -256,7 +253,6 @@ public interface SearchState {
 
     public suspend fun refreshSuspend()
 
-    @WebIgnore
     public fun setAccount(profile: UiProfile)
 
     public fun setAccountKey(key: MicroBlogKey)

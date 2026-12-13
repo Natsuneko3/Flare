@@ -28,10 +28,8 @@ import dev.dimension.flare.ui.model.map
 import dev.dimension.flare.ui.model.withProxy
 import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.presenter.status.LogStatusHistoryPresenter
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.coroutines.flow.map
 
-@WebPresenter("localCacheSearch")
 public class LocalCacheSearchPresenter : PresenterBase<LocalCacheSearchPresenter.State>() {
     private val database: CacheDatabase by koinInject()
     private val accountRepository: AccountRepository by koinInject()

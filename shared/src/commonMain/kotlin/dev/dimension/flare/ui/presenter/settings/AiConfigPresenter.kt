@@ -24,8 +24,6 @@ import dev.dimension.flare.data.translation.pluginTranslationServiceOrNull
 import dev.dimension.flare.di.koinInject
 import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -67,7 +65,6 @@ public enum class TranslateProviderOption {
     IndexTranslate,
 }
 
-@WebPresenter("aiConfig")
 public class AiConfigPresenter(
     private val agentConfig: Boolean = false,
 ) : PresenterBase<AiConfigPresenter.State>() {
@@ -90,13 +87,10 @@ public class AiConfigPresenter(
         public val openAIContextWindow: String
         public val openAIExtraBody: String
 
-        @WebIgnore
         public val pluginTranslateProviders: List<PluginTranslationProvider> get() = emptyList()
 
-        @WebIgnore
         public val selectedTranslationPluginId: String? get() = null
 
-        @WebIgnore
         public fun selectTranslationPlugin(pluginId: String) {}
 
         public val translateProvider: TranslateProviderOption
@@ -171,7 +165,6 @@ public class AiConfigPresenter(
 
         public fun setShowOriginalWithTranslation(value: Boolean)
 
-        @WebIgnore
         public fun setAutoTranslateExcludedLanguages(value: List<String>)
 
         public fun setAutoTranslateExcludedLanguagesText(value: String)

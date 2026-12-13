@@ -12,7 +12,6 @@ import dev.dimension.flare.ui.model.mapper.fromRss
 import dev.dimension.flare.ui.render.UiDateTime
 import dev.dimension.flare.ui.render.UiRichText
 import dev.dimension.flare.ui.route.DeeplinkRoute
-import dev.dimension.flare.web.shared.WebExport
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -376,7 +375,7 @@ public sealed class UiTimelineV2 {
         override val itemKey: String? = null,
         val pluginId: String? = null,
         internal val authorSubtitleInternal: String? = null,
-        @WebExport val communityNote: UiCommunityNote? = null,
+        val communityNote: UiCommunityNote? = null,
         @Transient
         public val pluginWidgets: SerializableImmutableList<UiPluginWidgetCard> = persistentListOf(),
     ) : UiTimelineV2() {
@@ -437,7 +436,6 @@ public sealed class UiTimelineV2 {
             pluginWidgets = persistentListOf(),
         )
 
-        @WebExport
         val authorSubtitle: String
             get() = authorSubtitleInternal ?: user?.handle?.display.orEmpty()
 

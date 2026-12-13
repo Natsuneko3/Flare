@@ -15,10 +15,8 @@ import dev.dimension.flare.data.plugin.timelineProcessorServiceOrNull
 import dev.dimension.flare.data.repository.UgoiraRepository
 import dev.dimension.flare.di.koinInject
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.coroutines.launch
 
-@WebPresenter("storage")
 public class StoragePresenter : PresenterBase<StorageState>() {
     private val appDataStore by koinInject<dev.dimension.flare.data.datastore.AppDataStore>()
     private val appDatabase by koinInject<AppDatabase>()
