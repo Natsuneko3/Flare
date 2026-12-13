@@ -29,10 +29,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -169,10 +171,11 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                             ?.backStack
                             ?.hasVisibleMediaViewer() != true,
                     showFab =
-                        state.canComposeState.takeSuccess() == true &&
-                            state.topLevelBackStack.takeSuccess()?.currentKey is Route.Home,
+                        state.topLevelBackStack.takeSuccess()?.currentKey is Route.Home &&
+                            state.homeRefreshRegistry.hasTarget,
+                    isFabRefreshing = state.homeRefreshRegistry.isRefreshing,
                     onFabClicked = {
-                        state.navigate(Route.Compose.New)
+                        state.homeRefreshRegistry.refresh()
                     },
                     navigationSuiteColors =
                         NavigationSuiteDefaults.colors(
@@ -303,6 +306,27 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                     } else {
                                         null
                                     },
+                            )
+                        }
+                        if (layoutType == NavigationSuiteType.NavigationBar &&
+                            state.canComposeState.takeSuccess() == true
+                        ) {
+                            item(
+                                selected = false,
+                                onClick = {
+                                    state.navigate(Route.Compose.New)
+                                },
+                                icon = {
+                                    FAIcon(
+                                        imageVector = FontAwesomeIcons.Solid.Pen,
+                                        contentDescription = stringResource(id = R.string.compose_title),
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(id = R.string.compose_title),
+                                    )
+                                },
                             )
                         }
                     },
@@ -530,12 +554,13 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                             state.navigate(Route.Media.RawMedia(medias = items, index = index, preview = items[index].preview?.url))
                         },
                         LocalScrollToTopRegistry provides state.scrollToTopRegistry,
+                        LocalHomeRefreshRegistry provides state.homeRefreshRegistry,
                     ) {
                         Router(
                             backStack =
                                 state.topLevelBackStack.takeSuccess()?.backStack
                                     ?: remember {
-                                        androidx.compose.runtime.mutableStateListOf(
+                                        mutableStateListOf(
                                             currentRoute,
                                         )
                                     },
@@ -609,6 +634,10 @@ private fun presenter(uriHandler: UriHandler) =
             remember {
                 ScrollToTopRegistry()
             }
+        val homeRefreshRegistry =
+            remember {
+                HomeRefreshRegistry()
+            }
         val notificationState =
             remember {
                 AllNotificationBadgePresenter()
@@ -674,6 +703,7 @@ private fun presenter(uriHandler: UriHandler) =
             val notificationState = notificationState
             val tabs = tabs.tabs
             val scrollToTopRegistry = scrollToTopRegistry
+            val homeRefreshRegistry = homeRefreshRegistry
             val deeplinkPresenter = deeplinkPresenter
             val topLevelBackStack = topLevelBackStack
             val wideNavigationRailState = wideNavigationRailState
@@ -790,6 +820,76 @@ internal fun RegisterTabCallback(
             onDispose {
                 tabState.unregisterCallback(callback)
             }
+        }
+    }
+}
+
+internal class HomeRefreshTarget(
+    onRefresh: () -> Unit,
+    isRefreshing: Boolean = false,
+) {
+    var onRefresh: () -> Unit = onRefresh
+        internal set
+    var isRefreshing by mutableStateOf(isRefreshing)
+        internal set
+}
+
+internal class HomeRefreshRegistry {
+    private val targets = mutableStateListOf<HomeRefreshTarget>()
+
+    val hasTarget: Boolean
+        get() = targets.isNotEmpty()
+
+    val isRefreshing: Boolean
+        get() = targets.any { it.isRefreshing }
+
+    fun register(target: HomeRefreshTarget) {
+        if (!targets.contains(target)) {
+            targets.add(target)
+        }
+    }
+
+    fun unregister(target: HomeRefreshTarget) {
+        targets.remove(target)
+    }
+
+    fun refresh() {
+        if (targets.isEmpty() || isRefreshing) return
+        targets.toList().forEach { target ->
+            if (!target.isRefreshing) {
+                target.onRefresh.invoke()
+            }
+        }
+    }
+}
+
+private val LocalHomeRefreshRegistry =
+    androidx.compose.runtime.staticCompositionLocalOf<HomeRefreshRegistry?> {
+        null
+    }
+
+@Composable
+internal fun RegisterHomeRefreshCallback(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+) {
+    val registry = LocalHomeRefreshRegistry.current ?: return
+    val latestOnRefresh by rememberUpdatedState(onRefresh)
+    val target =
+        remember {
+            HomeRefreshTarget(
+                onRefresh = { latestOnRefresh.invoke() },
+                isRefreshing = isRefreshing,
+            )
+        }
+    SideEffect {
+        target.onRefresh = { latestOnRefresh.invoke() }
+        target.isRefreshing = isRefreshing
+    }
+    DisposableEffect(registry, target) {
+        registry.register(target)
+        onDispose {
+            registry.unregister(target)
         }
     }
 }
