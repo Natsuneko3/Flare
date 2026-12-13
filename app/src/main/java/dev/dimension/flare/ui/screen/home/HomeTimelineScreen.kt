@@ -1,5 +1,6 @@
 package dev.dimension.flare.ui.screen.home
 
+import android.animation.ValueAnimator
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -633,6 +634,15 @@ internal fun TimelineItemContent(
     val refreshTopTracker = rememberTimelineRefreshTopTracker()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var isButtonRefreshStarting by remember { mutableStateOf(false) }
+    var isProgrammaticWaveArming by remember { mutableStateOf(false) }
+    val effectiveIsRefreshing = state.isRefreshing || isProgrammaticWaveArming
+
+    LaunchedEffect(state.isRefreshing) {
+        if (state.isRefreshing) {
+            isProgrammaticWaveArming = false
+        }
+    }
 
     suspend fun snapRefreshedTimelineToTop() {
         if (latestVisibility) {
@@ -646,6 +656,94 @@ internal fun TimelineItemContent(
         }
         expandBottomBar?.invoke()
         latestState.lazyListState.snapToTopInterruptingScroll()
+    }
+
+    suspend fun executeTimelineRefresh(
+        sourceKey: Pair<String, String>,
+        onBeforeResultSnap: () -> Unit = {},
+    ) {
+        if (latestState.supportsRecommendationRefresh) {
+            var shouldSnapAfterOutcome = false
+            latestState.refreshTimelineFromPull(
+                onRecommendationsUpdated = {
+                    onBeforeResultSnap()
+                    if (latestSourceKey == sourceKey) {
+                        snapRefreshedTimelineToTop()
+                    }
+                },
+                onRecommendationOutcome = { outcome ->
+                    onBeforeResultSnap()
+                    if (latestSourceKey == sourceKey) {
+                        shouldSnapAfterOutcome = true
+                        if (latestVisibility && lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                            val message =
+                                when (outcome) {
+                                    RecommendationRefreshOutcome.NoNew -> R.string.for_you_no_new_recommendations
+                                    else -> R.string.for_you_refresh_failed
+                                }
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+            )
+            onBeforeResultSnap()
+            if (shouldSnapAfterOutcome && latestSourceKey == sourceKey) {
+                snapRefreshedTimelineToTop()
+            }
+        } else {
+            try {
+                latestState.refreshSuspend()
+            } finally {
+                onBeforeResultSnap()
+            }
+            if (latestSourceKey == sourceKey) {
+                snapRefreshedTimelineToTop()
+            }
+        }
+    }
+
+    fun triggerButtonRefresh() {
+        if (latestState.isRefreshing || isButtonRefreshStarting || isProgrammaticWaveArming) {
+            return
+        }
+        val sourceKey = latestSourceKey
+        isButtonRefreshStarting = true
+        refreshTopTracker.notifyRefreshRequested()
+        changeLogState?.dismissChangeLog()
+        scope.launch {
+            try {
+                val needsScrollToTop =
+                    latestState.reading?.isAtLatest == false ||
+                        latestState.lazyListState.firstVisibleItemIndex != 0 ||
+                        latestState.lazyListState.firstVisibleItemScrollOffset != 0
+                if (needsScrollToTop) {
+                    latestState.reading?.showLatest()
+                    topAppBarScrollBehavior?.state?.let {
+                        it.heightOffset = 0f
+                        it.contentOffset = 0f
+                    }
+                    expandBottomBar?.invoke()
+                    latestState.lazyListState.snapToTopInterruptingScroll()
+                    if (latestVisibility && ValueAnimator.areAnimatorsEnabled()) {
+                        withFrameNanos { }
+                    }
+                }
+                isProgrammaticWaveArming = true
+                if (latestVisibility && ValueAnimator.areAnimatorsEnabled()) {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                }
+                executeTimelineRefresh(
+                    sourceKey = sourceKey,
+                    onBeforeResultSnap = {
+                        isProgrammaticWaveArming = false
+                    },
+                )
+            } finally {
+                isProgrammaticWaveArming = false
+                isButtonRefreshStarting = false
+            }
+        }
     }
 
     SnapTimelineToTopOnRefreshEffect(
@@ -708,6 +806,12 @@ internal fun TimelineItemContent(
                 changeLogState?.dismissChangeLog()
             },
         )
+        if (isHomeTimeline) {
+            RegisterHomeRefreshCallback(
+                isRefreshing = effectiveIsRefreshing || isButtonRefreshStarting,
+                onRefresh = ::triggerButtonRefresh,
+            )
+        }
     }
     RefreshContainer(
         modifier = modifier,
@@ -715,41 +819,11 @@ internal fun TimelineItemContent(
             val sourceKey = item.id to item.contentSourceKey
             refreshTopTracker.notifyRefreshRequested()
             scope.launch {
-                if (state.supportsRecommendationRefresh) {
-                    var shouldSnapAfterOutcome = false
-                    state.refreshTimelineFromPull(
-                        onRecommendationsUpdated = {
-                            if (latestSourceKey == sourceKey) {
-                                snapRefreshedTimelineToTop()
-                            }
-                        },
-                        onRecommendationOutcome = { outcome ->
-                            if (latestSourceKey == sourceKey) {
-                                shouldSnapAfterOutcome = true
-                                if (latestVisibility && lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED) {
-                                    val message =
-                                        when (outcome) {
-                                            RecommendationRefreshOutcome.NoNew -> R.string.for_you_no_new_recommendations
-                                            else -> R.string.for_you_refresh_failed
-                                        }
-                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                    )
-                    if (shouldSnapAfterOutcome && latestSourceKey == sourceKey) {
-                        snapRefreshedTimelineToTop()
-                    }
-                } else {
-                    state.refreshSuspend()
-                    if (latestSourceKey == sourceKey) {
-                        snapRefreshedTimelineToTop()
-                    }
-                }
+                executeTimelineRefresh(sourceKey)
             }
             changeLogState?.dismissChangeLog()
         },
-        isRefreshing = state.isRefreshing,
+        isRefreshing = effectiveIsRefreshing,
         refreshWaveEnabled = isCurrentlyVisible,
         indicatorPadding = paddingWithStatusBar,
         content = {

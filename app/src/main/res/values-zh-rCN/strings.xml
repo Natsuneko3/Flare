@@ -14,6 +14,7 @@
     <string name="notification_tab_comments_title">评论</string>
     <string name="notification_tab_likes_title">喜欢</string>
     <string name="compose_title">撰写</string>
+    <string name="refresh">刷新</string>
     <string name="compose_reply_title">回复</string>
     <string name="compose_quote_title">引用</string>
     <string name="compose_vvo_comment_title">评论</string>
