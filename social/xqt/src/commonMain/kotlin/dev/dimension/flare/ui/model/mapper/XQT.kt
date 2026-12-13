@@ -6,7 +6,6 @@ import de.cketti.codepoints.deluxe.codePointSequence
 import dev.dimension.flare.common.Locale
 import dev.dimension.flare.common.decodeJson
 import dev.dimension.flare.common.encodeJson
-import dev.dimension.flare.common.isWebPlatform
 import dev.dimension.flare.data.database.cache.mapper.XQTTimeline
 import dev.dimension.flare.data.database.cache.mapper.tweets
 import dev.dimension.flare.data.datasource.microblog.ActionMenu
@@ -947,7 +946,7 @@ internal fun User.render(accountKey: MicroBlogKey): UiProfile {
             UiHandle(
                 raw = screenName,
                 host = accountKey.host,
-                displayOverride = if (isWebPlatform) null else "@$screenName",
+                displayOverride = "@$screenName",
             ),
         banner = legacy.profileBannerUrl.toUiImage(),
         description =
@@ -1369,7 +1368,7 @@ private fun Admin.render(accountKey: MicroBlogKey): UiProfile {
             UiHandle(
                 raw = twitterScreenName.orEmpty(),
                 host = accountKey.host,
-                displayOverride = if (isWebPlatform) null else "@${twitterScreenName.orEmpty()}",
+                displayOverride = "@${twitterScreenName.orEmpty()}",
             ),
         platformId = XQT_PLATFORM_ID,
         platformIcon = UiIcon.X.asType(),
