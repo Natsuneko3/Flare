@@ -5,6 +5,7 @@ import io
 import json
 import shutil
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -99,22 +100,21 @@ class GithubReleaseTests(unittest.TestCase):
             with self.subTest(key=key), patch.dict(os.environ, {**good,key:value}, clear=True), self.assertRaises(ValueError):
                 self.ci.require_ci()
 
-    def test_android_only_requires_manual_dispatch_on_the_release_branch(self):
-        source = 'a' * 40
+    def test_retired_instagram_dispatch_and_android_only_flag_are_rejected(self):
         env = dict(GITHUB_ACTIONS='true', GITHUB_REPOSITORY='Natsuneko3/Flare',
-                   GITHUB_REF=self.ci.ANDROID_ONLY_REF, GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_SHA=source)
-        with patch.dict(os.environ, env, clear=True):
-            self.assertEqual(self.ci.require_ci(android_only=True), source)
-            with patch.object(self.ci.publisher, 'source_state', return_value=(source, 'hash')):
-                self.assertEqual(self.ci.verify_build_source(android_only=True), (source, source))
-            with patch.object(self.ci.publisher, 'source_state', return_value=('b' * 40, 'hash')):
+                   GITHUB_REF='refs/heads/codex/instagram-native', GITHUB_SHA='a' * 40)
+        for event in ('push', 'workflow_dispatch'):
+            with self.subTest(event=event), patch.dict(os.environ, {**env, 'GITHUB_EVENT_NAME': event}, clear=True):
                 with self.assertRaises(ValueError):
-                    self.ci.verify_build_source(android_only=True)
-        for changes in ({'GITHUB_REF': 'refs/heads/master'}, {'GITHUB_EVENT_NAME': 'push'},
-                        {'GITHUB_REPOSITORY': 'someone/Flare'}):
-            with self.subTest(changes=changes), patch.dict(os.environ, {**env, **changes}, clear=True):
-                with self.assertRaises(ValueError):
-                    self.ci.require_ci(android_only=True)
+                    self.ci.require_ci()
+        with patch.dict(os.environ, {**env, 'GITHUB_REF': 'refs/heads/master',
+                                      'GITHUB_EVENT_NAME': 'workflow_dispatch'}, clear=True):
+            self.assertEqual(self.ci.require_ci(), env['GITHUB_SHA'])
+        for command in ('install-signing', 'plan', 'build', 'publish', 'cleanup'):
+            with self.subTest(command=command), patch('sys.argv', ['release', command, '--android-only']), \
+                    patch('sys.stderr', new_callable=io.StringIO), self.assertRaises(SystemExit) as error:
+                self.ci.main()
+            self.assertEqual(error.exception.code, 2)
 
     def test_build_context_binds_the_version_commit_to_the_triggering_source(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -208,6 +208,32 @@ class GithubReleaseTests(unittest.TestCase):
     def test_push_during_asset_upload_leaves_the_release_as_a_draft(self):
         self._exercise_ci_publication(False)
 
+    def test_release_filters_track_markdown_compiled_into_the_plugin_sdk(self):
+        root = Path(__file__).resolve().parents[1]
+        gradle = (root / 'feature/plugin/build.gradle.kts').read_text()
+        sdk = 'feature/plugin/sdk/skill/flare-plugin/'
+        inputs = {sdk + path for path in re.findall(r'^\s+"([^"]+\.md)",$', gradle, re.M)}
+        inputs.update(sdk + path for path in re.findall(r'sdk\.file\("([^"]+\.md)"\)', gradle))
+        inputs.update('feature/plugin/' + path for path in
+                      re.findall(r'layout\.projectDirectory\.file\("([^"]+\.md)"\)', gradle))
+        self.assertIn('feature/plugin/agent/README.md', inputs)
+        self.assertIn(sdk + 'references/publishing.md', inputs)
+        self.assertEqual(self.ci.BUNDLED_MARKDOWN, inputs)
+        workflow = (root / '.github/workflows/android-apk-release.yml').read_text()
+        paths = workflow.split('    paths:\n', 1)[1].split('  workflow_dispatch:', 1)[0]
+        patterns = re.findall(r"^      - '([^']+)'$", paths, re.M)
+        self.assertEqual(patterns[:3], ['**', '!**/*.md', '!.github/ISSUE_TEMPLATE/**'])
+        self.assertEqual(set(patterns[3:]), inputs)
+        for path in inputs:
+            self.assertFalse(self.ci.is_documentation(path), path)
+        for path in ['README.md', 'docs/setup.md', '.github/ISSUE_TEMPLATE/bug.yml',
+                     'feature/plugin/sdk/README.md', sdk + 'references/testing.md']:
+            self.assertTrue(self.ci.is_documentation(path), path)
+
+    def test_reserved_version_from_a_newer_line_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, 'older version line'):
+            self.ci.next_config(self.config(), None, [dict(versionName='1.9.4', versionCode=1848)])
+
     def test_docs_only_descendants_do_not_discard_an_application_update(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
@@ -227,6 +253,15 @@ class GithubReleaseTests(unittest.TestCase):
                 return actual_run(args,**kwargs)
             with patch.object(self.ci.publisher,'ROOT',root),patch.object(self.ci.publisher,'run',side_effect=run):
                 self.assertTrue(self.ci.source_can_publish(source))
+                bundled = root / 'feature/plugin/agent/README.md'
+                bundled.parent.mkdir(parents=True)
+                bundled.write_text('embedded documentation')
+                git('add', '.'); git('commit', '-qm', 'bundle SDK reference')
+                self.assertFalse(self.ci.source_can_publish(source))
+                source = git('rev-parse', 'HEAD')
+                git('mv', str(bundled), 'ordinary.md'); git('commit', '-qm', 'unbundle')
+                self.assertFalse(self.ci.source_can_publish(source))
+                source = git('rev-parse', 'HEAD')
                 # A code deletion renamed to Markdown still changes the application.
                 git('mv','app.kt','notes.md');git('commit','-qm','remove application code')
                 self.assertFalse(self.ci.source_can_publish(source))

@@ -114,6 +114,8 @@ class IOSReleaseTests(unittest.TestCase):
             manifest=folder/'flare-ios-build.json';manifest.write_text(json.dumps(metadata))
             with patch.object(ios,'config',return_value=self.config):
                 self.assertEqual(ios.validate_artifacts(folder,version,code,'a'*40,'b'*40),[ipa,manifest])
+                with self.assertRaisesRegex(ValueError, 'identity or source provenance'):
+                    ios.validate_artifacts(folder, version, code + 1, 'a' * 40, 'b' * 40)
                 manifest.write_text(json.dumps({**metadata,'bundleId':'different.app'}))
                 with self.assertRaises(ValueError):ios.validate_artifacts(folder,version,code,'a'*40,'b'*40)
                 manifest.write_text(json.dumps(metadata));ipa.write_bytes(ipa.read_bytes()+b'tampered')

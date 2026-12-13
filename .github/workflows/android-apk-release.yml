@@ -3,9 +3,26 @@ name: Mobile Release
 on:
   push:
     branches: [master]
-    paths-ignore:
-      - '**/*.md'
-      - '.github/ISSUE_TEMPLATE/**'
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!.github/ISSUE_TEMPLATE/**'
+      # generatePluginSdk embeds these Markdown sources in the app.
+      - 'feature/plugin/agent/README.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/ABI.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/examples/platform-extension/README.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/examples/timeline-showcase/README.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/examples/translation-settings/README.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/authentication.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/capabilities.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/manifest.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/platform-extensions.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/publishing.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/recipes.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/runtime-http.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/storage-and-settings.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/troubleshooting.md'
+      - 'feature/plugin/sdk/skill/flare-plugin/references/wire-data.md'
   workflow_dispatch:
 
 permissions:

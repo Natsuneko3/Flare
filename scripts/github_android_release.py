@@ -1,4 +1,4 @@
-"""Publish upgrade-compatible APKs from trusted GitHub workflows."""
+"""Prepare and publish upgrade-compatible Android and iOS updates."""
 import argparse
 import base64
 import json
@@ -12,15 +12,11 @@ from types import SimpleNamespace
 import android_release as publisher
 
 
-ANDROID_ONLY_REF = 'refs/heads/codex/instagram-native'
-
-
-def require_ci(*, android_only=False):
+def require_ci():
     env = os.environ
-    ref = ANDROID_ONLY_REF if android_only else 'refs/heads/master'
-    events = {'workflow_dispatch'} if android_only else {'push', 'workflow_dispatch'}
     if (env.get('GITHUB_ACTIONS') != 'true' or env.get('GITHUB_REPOSITORY') != publisher.REPO
-            or env.get('GITHUB_REF') != ref or env.get('GITHUB_EVENT_NAME') not in events
+            or env.get('GITHUB_REF') != 'refs/heads/master'
+            or env.get('GITHUB_EVENT_NAME') not in {'push', 'workflow_dispatch'}
             or not re.fullmatch(r'[0-9a-f]{40}', env.get('GITHUB_SHA', ''))):
         raise ValueError('Signing/publishing requires the configured repository, workflow event and release ref')
     return env['GITHUB_SHA']
@@ -119,8 +115,8 @@ def commit_version(source, config):
     return publisher.source_state(root)[0]
 
 
-def install_signing(*, android_only=False):
-    require_ci(android_only=android_only)
+def install_signing():
+    require_ci()
     encoded = os.environ.get('FLARE_ANDROID_KEYSTORE_BASE64', '')
     if not encoded:
         raise ValueError('FLARE_ANDROID_KEYSTORE_BASE64 is missing; restore the existing signing key in repository Secrets')
@@ -158,13 +154,9 @@ def plan():
                      f'build_commit={build_commit}\ntag={tag}\n')
 
 
-def verify_build_source(*, android_only=False):
-    source = require_ci(android_only=android_only)
+def verify_build_source():
+    source = require_ci()
     current, _ = publisher.source_state()
-    if android_only:
-        if current != source:
-            raise ValueError('Android-only build commit differs from the dispatched source commit')
-        return source, current
     parent = publisher.run(['git', 'rev-parse', 'HEAD^']).stdout.strip()
     if parent != source:
         raise ValueError('Build commit is not the version-only child of this workflow source')
@@ -174,8 +166,8 @@ def verify_build_source(*, android_only=False):
     return source, current
 
 
-def build(*, android_only=False):
-    source, _ = verify_build_source(android_only=android_only)
+def build():
+    source, _ = verify_build_source()
     value = publisher.load_properties(publisher.ROOT / 'android-release.properties')
     title = publisher.run(['git', 'log', '-1', '--format=%s', source]).stdout.strip()[:1000]
     notes = Path(os.environ['RUNNER_TEMP']) / 'flare-release-notes.md'
@@ -187,15 +179,41 @@ def build(*, android_only=False):
         output.write(f'folder={folder}\n')
 
 
-def source_can_publish(source, *, ref='refs/heads/master'):
+# These files are compiled into BundledPluginSdk. The release workflow tests
+# check that both filters cover the same build inputs.
+BUNDLED_MARKDOWN = {
+    'feature/plugin/agent/README.md',
+    *('feature/plugin/sdk/skill/flare-plugin/' + name for name in (
+        'ABI.md',
+        'examples/platform-extension/README.md',
+        'examples/timeline-showcase/README.md',
+        'examples/translation-settings/README.md',
+        'references/authentication.md',
+        'references/capabilities.md',
+        'references/manifest.md',
+        'references/platform-extensions.md',
+        'references/publishing.md',
+        'references/recipes.md',
+        'references/runtime-http.md',
+        'references/storage-and-settings.md',
+        'references/troubleshooting.md',
+        'references/wire-data.md',
+    )),
+}
+
+
+def is_documentation(path):
+    return (path.startswith('.github/ISSUE_TEMPLATE/')
+            or (path.endswith('.md') and path not in BUNDLED_MARKDOWN))
+
+
+def source_can_publish(source):
     latest_source = json.loads(publisher.run(['gh', 'api', '-H', 'Cache-Control: no-cache',
-        f'repos/{publisher.REPO}/git/ref/{ref.removeprefix("refs/")}']).stdout)['object']['sha']
+        f'repos/{publisher.REPO}/git/ref/heads/master']).stdout)['object']['sha']
     if not re.fullmatch(r'[0-9a-f]{40}', latest_source):
         raise ValueError('GitHub returned an invalid master commit')
     if latest_source == source:
         return True
-    if ref != 'refs/heads/master':
-        return False
     # Trigger-excluded docs may land while an application build is running.
     # Fetch and compare the full diff instead of the API's truncated file list.
     root = publisher.ROOT
@@ -206,48 +224,38 @@ def source_can_publish(source, *, ref='refs/heads/master'):
     if ancestor.returncode:
         raise ValueError('Cannot verify the relationship to current master')
     paths = publisher.run(['git', 'diff', '--name-only', '--no-renames', '-z', source, latest_source, '--'], cwd=root).stdout
-    return all(path.endswith('.md') or path.startswith('.github/ISSUE_TEMPLATE/')
-               for path in paths.split('\0') if path)
+    return all(is_documentation(path) for path in paths.split('\0') if path)
 
 
-def publish(*, android_only=False):
-    source, current = verify_build_source(android_only=android_only)
-    ref = ANDROID_ONLY_REF if android_only else 'refs/heads/master'
-    if not source_can_publish(source, ref=ref):
-        if android_only:
-            raise ValueError('The release source branch changed after the build started')
+def publish():
+    source, current = verify_build_source()
+    if not source_can_publish(source):
         print('A newer master commit is queued; keeping the previous release until that build succeeds')
         return
     value = publisher.load_properties(publisher.ROOT / 'android-release.properties')
     folder = publisher.ROOT / 'build/android-release' / ('android-v' + value['versionName'])
-    if android_only:
-        assets = ()
-    else:
-        from github_ios_release import validate_artifacts
-        assets = validate_artifacts(publisher.ROOT / 'build/ios-release', value['versionName'],
-                                    int(value['versionCode']), source, current)
+    from github_ios_release import validate_artifacts
+    assets = validate_artifacts(publisher.ROOT / 'build/ios-release', value['versionName'],
+                                int(value['versionCode']), source, current)
     publisher.previous_remote_manifest = latest_manifest
     publisher.publish(folder, value, push_source=False, extra_files=assets,
-                      can_publish=lambda: source_can_publish(source, ref=ref))
+                      can_publish=lambda: source_can_publish(source))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['install-signing', 'plan', 'build', 'publish', 'cleanup'])
-    parser.add_argument('--android-only', action='store_true')
     args = parser.parse_args()
     if args.command == 'install-signing':
-        install_signing(android_only=args.android_only)
+        install_signing()
     elif args.command == 'plan':
-        if args.android_only:
-            parser.error('Android-only dispatch uses the version committed on its branch')
         plan()
     elif args.command == 'build':
-        build(android_only=args.android_only)
+        build()
     elif args.command == 'publish':
-        publish(android_only=args.android_only)
+        publish()
     else:
-        require_ci(android_only=args.android_only)
+        require_ci()
         (Path(os.environ['RUNNER_TEMP']) / 'flare-release.keystore').unlink(missing_ok=True)
         (publisher.ROOT / 'signing.properties').unlink(missing_ok=True)
 
