@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +31,6 @@ import dev.dimension.flare.data.model.VideoAutoplay
 import dev.dimension.flare.ui.component.AvatarComponent
 import dev.dimension.flare.ui.component.LocalPostLineSpacing
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
-import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.RichText
 import dev.dimension.flare.ui.component.placeholder
 import dev.dimension.flare.ui.component.platform.PlatformText
@@ -183,7 +181,6 @@ private fun GalleryPostTile(
                         ?.name
                         ?.raw
                         .orEmpty(),
-                isCircle = true,
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -214,34 +211,21 @@ private fun GalleryFeedTile(
 private fun GalleryBottomRow(
     avatar: UiMedia.Image?,
     name: String,
-    isCircle: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isCircle) {
-            AvatarComponent(
-                data = avatar,
-                size = GalleryAvatarSize,
-            )
-        } else {
-            NetworkImage(
-                model = avatar,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .size(GalleryAvatarSize)
-                        .clip(RoundedCornerShape(4.dp)),
-            )
-        }
+        AvatarComponent(
+            data = avatar,
+            size = GalleryAvatarSize,
+        )
         Spacer(modifier = Modifier.width(6.dp))
         PlatformText(
             text = name,
-            style = if (isCircle) PlatformTheme.typography.postBody else PlatformTheme.typography.caption,
-            fontWeight = if (isCircle) FontWeight.Bold else null,
+            style = PlatformTheme.typography.postBody,
+            fontWeight = FontWeight.Bold,
             color = StatusComponentDefaults.contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
