@@ -73,8 +73,6 @@
     <string name="settings_about_discord_description">Присъединете се към нашия Discord сървър</string>
     <string name="settings_about_line_description">Присъединете се към нашата Line група</string>
     <string name="settings_privacy_policy">Политика за поверителност</string>
-    <string name="settings_side_panel">Персонализиране на страничния панел</string>
-    <string name="settings_side_panel_description">Персонализиране на страничния панел</string>
     <string name="settings_local_filter_title">Локални филтри</string>
     <string name="settings_local_filter_description">Скриване на съвпадащо съдържание във времеви линии, известия и търсене</string>
     <string name="settings_guest_setting_title">Хост за гост режим</string>
@@ -322,7 +320,6 @@
     <string name="media_save_fail">Неуспешно запазване</string>
     <string name="media_alt_text">Алтернативен текст</string>
     <string name="media_is_downloading">Медията все още се изтегля. Опитайте отново след малко.</string>
-    <string name="settings_side_panel_empty">По подразбиране страничният панел следва платформата на текущия профил.</string>
     <string name="tab_settings_add">Добавяне</string>
     <string name="tab_settings_drag">Плъзгане</string>
     <string name="tab_settings_edit">Редактиране</string>

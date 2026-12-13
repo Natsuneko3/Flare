@@ -329,7 +329,6 @@
     <string name="dm_sending">جاري الإرسال</string>
     <string name="dm_leave">مغادرة المحادثة</string>
     <string name="dm_to_profile">عرض الملف الشخصي</string>
-    <string name="settings_side_panel_empty">بشكل افتراضي، تتبع اللوحة الجانبية منصة الحساب الحالي.</string>
     <string name="tab_settings_add">إضافة</string>
     <string name="tab_settings_drag">سحب</string>
     <string name="tab_settings_edit">تعديل</string>

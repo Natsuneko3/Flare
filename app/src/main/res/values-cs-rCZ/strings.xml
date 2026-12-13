@@ -119,8 +119,6 @@
     <string name="settings_about_discord_description">Připojte se k našemu Discord serveru</string>
     <string name="settings_about_line_description">Připojte se k naší skupině na Line</string>
     <string name="settings_privacy_policy">Zásady ochrany osobních údajů</string>
-    <string name="settings_side_panel">Přizpůsobení bočního panelu</string>
-    <string name="settings_side_panel_description">Přizpůsobit boční panel</string>
     <string name="settings_local_filter_title">Místní filtry</string>
     <string name="settings_local_filter_description">Skrýt odpovídající obsah v časových osách, oznámeních a vyhledávání</string>
     <string name="settings_guest_setting_title">Hostitel režimu hosta</string>
@@ -374,7 +372,6 @@
     <string name="media_save_fail">Ukládání se nezdařilo</string>
     <string name="media_alt_text">Alternativní text</string>
     <string name="media_is_downloading">Média se stále stahují. Zkuste to znovu za chvíli.</string>
-    <string name="settings_side_panel_empty">Ve výchozím nastavení postranní panel sleduje platformu aktuálního účtu.</string>
     <string name="tab_settings_add">Přidat</string>
     <string name="tab_settings_drag">Přetáhnout</string>
     <string name="tab_settings_edit">Upravit</string>

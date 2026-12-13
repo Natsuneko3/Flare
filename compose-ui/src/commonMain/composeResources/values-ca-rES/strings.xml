@@ -328,7 +328,6 @@
     <string name="dm_sending">Enviant</string>
     <string name="dm_leave">Sortir de la conversa</string>
     <string name="dm_to_profile">Mostra el perfil</string>
-    <string name="settings_side_panel_empty">Per defecte, el panell lateral segueix la plataforma del compte actual.</string>
     <string name="tab_settings_add">Afegir</string>
     <string name="tab_settings_drag">Arrossegar</string>
     <string name="tab_settings_edit">Editar</string>

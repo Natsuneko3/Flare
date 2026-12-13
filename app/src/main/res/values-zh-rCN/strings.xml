@@ -115,8 +115,6 @@
     <string name="settings_about_discord_description">加入我们的 Discord 服务器</string>
     <string name="settings_about_line_description">加入我们的 Line 群组</string>
     <string name="settings_privacy_policy">隐私政策</string>
-    <string name="settings_side_panel">侧边栏自定义</string>
-    <string name="settings_side_panel_description">自定义侧边栏</string>
     <string name="settings_local_filter_title">本地过滤器</string>
     <string name="settings_local_filter_description">在时间轴、通知和搜索中隐藏匹配的内容</string>
     <string name="settings_guest_setting_title">访客模式实例</string>
@@ -408,7 +406,6 @@
     <string name="media_prepare_started">正在准备媒体...</string>
     <string name="media_alt_text">替代文本</string>
     <string name="media_is_downloading">媒体仍在下载中。请稍后再试。</string>
-    <string name="settings_side_panel_empty">默认情况下，侧边栏遵循当前账户的平台。</string>
     <string name="tab_settings_add">添加</string>
     <string name="tab_settings_drag">拖动</string>
     <string name="tab_settings_edit">编辑</string>

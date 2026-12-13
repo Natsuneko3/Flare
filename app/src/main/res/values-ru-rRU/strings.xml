@@ -115,8 +115,6 @@
     <string name="settings_about_discord_description">Присоединиться к нашему серверу Discord</string>
     <string name="settings_about_line_description">Вступить в нашу группу в Line</string>
     <string name="settings_privacy_policy">Политика конфиденциальности</string>
-    <string name="settings_side_panel">Настройка боковой панели</string>
-    <string name="settings_side_panel_description">Настроить боковую панель</string>
     <string name="settings_local_filter_title">Локальные фильтры</string>
     <string name="settings_local_filter_description">Скрывать подходящий контент в лентах, уведомлениях и поиске</string>
     <string name="settings_guest_setting_title">Хост гостевого режима</string>
@@ -370,7 +368,6 @@
     <string name="media_save_fail">Не удалось сохранить</string>
     <string name="media_alt_text">Альт-текст</string>
     <string name="media_is_downloading">Медиа все еще загружается. Попробуйте еще раз через мгновение.</string>
-    <string name="settings_side_panel_empty">По умолчанию боковая панель соответствует платформе текущего аккаунта.</string>
     <string name="tab_settings_add">Добавить</string>
     <string name="tab_settings_drag">Перетащить</string>
     <string name="tab_settings_edit">Изменить</string>

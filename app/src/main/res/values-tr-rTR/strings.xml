@@ -73,8 +73,6 @@
     <string name="settings_about_discord_description">Discord sunucumuza katılın</string>
     <string name="settings_about_line_description">Line grubumuza katılın</string>
     <string name="settings_privacy_policy">Gizlilik Politikası</string>
-    <string name="settings_side_panel">Yan Panel özelleştirme</string>
-    <string name="settings_side_panel_description">Yan paneli özelleştir</string>
     <string name="settings_local_filter_title">Yerel Filtreler</string>
     <string name="settings_local_filter_description">Zaman akışlarında, bildirimlerde ve aramada eşleşen içeriği gizle</string>
     <string name="settings_guest_setting_title">Misafir modu sunucusu</string>
@@ -321,7 +319,6 @@
     <string name="media_save_fail">Kaydedilemedi</string>
     <string name="media_alt_text">Alternatif metin</string>
     <string name="media_is_downloading">Medya hala indiriliyor. Birazdan tekrar deneyin.</string>
-    <string name="settings_side_panel_empty">Varsayılan olarak yan panel mevcut hesabın platformunu izler.</string>
     <string name="tab_settings_add">Ekle</string>
     <string name="tab_settings_drag">Sürükle</string>
     <string name="tab_settings_edit">Düzenle</string>

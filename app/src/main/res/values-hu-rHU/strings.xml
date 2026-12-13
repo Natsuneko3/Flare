@@ -73,8 +73,6 @@
     <string name="settings_about_discord_description">Csatlakozz a Discord szerverünkhöz</string>
     <string name="settings_about_line_description">Csatlakozz a Line csoportunkhoz</string>
     <string name="settings_privacy_policy">Adatvédelmi nyilatkozat</string>
-    <string name="settings_side_panel">Oldalpanel testreszabása</string>
-    <string name="settings_side_panel_description">Az oldalpanel testreszabása</string>
     <string name="settings_local_filter_title">Helyi szűrők</string>
     <string name="settings_local_filter_description">Egyező tartalmak elrejtése az idővonalon, értesítésekben és keresésben</string>
     <string name="settings_guest_setting_title">Vendég mód szerver</string>
@@ -322,7 +320,6 @@
     <string name="media_save_fail">Nem sikerült menteni</string>
     <string name="media_alt_text">Alternatív szöveg</string>
     <string name="media_is_downloading">A média még töltődik. Próbáld újra egy pillanat múlva.</string>
-    <string name="settings_side_panel_empty">Alapértelmezés szerint az oldalpanel az aktuális fiók platformját követi.</string>
     <string name="tab_settings_add">Hozzáadás</string>
     <string name="tab_settings_drag">Húzás</string>
     <string name="tab_settings_edit">Szerkesztés</string>

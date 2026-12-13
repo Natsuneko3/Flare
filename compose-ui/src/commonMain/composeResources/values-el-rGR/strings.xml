@@ -329,7 +329,6 @@
     <string name="dm_sending">Αποστολή…</string>
     <string name="dm_leave">Αποχώρηση από τη συνομιλία</string>
     <string name="dm_to_profile">Εμφάνιση προφίλ</string>
-    <string name="settings_side_panel_empty">Από προεπιλογή, το πλευρικό πάνελ ακολουθεί την πλατφόρμα του τρέχοντος λογαριασμού.</string>
     <string name="tab_settings_add">Προσθήκη</string>
     <string name="tab_settings_drag">Σύρσιμο</string>
     <string name="tab_settings_edit">Επεξεργασία</string>

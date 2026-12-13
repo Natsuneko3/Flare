@@ -117,8 +117,6 @@
     <string name="settings_about_discord_description">Bliv medlem af vores Discord-server</string>
     <string name="settings_about_line_description">Bliv medlem af vores Line-gruppe</string>
     <string name="settings_privacy_policy">Privatlivspolitik</string>
-    <string name="settings_side_panel">Tilpasning af sidepanel</string>
-    <string name="settings_side_panel_description">Tilpas sidepanelet</string>
     <string name="settings_local_filter_title">Lokale filtre</string>
     <string name="settings_local_filter_description">Skjul matchende indhold i tidslinjer, notifikationer og søgning</string>
     <string name="settings_guest_setting_title">Gæstetilstand-vært</string>
@@ -372,7 +370,6 @@
     <string name="media_save_fail">Kunne ikke gemme</string>
     <string name="media_alt_text">Alternativ tekst</string>
     <string name="media_is_downloading">Mediet hentes stadig. Prøv igen om et øjeblik.</string>
-    <string name="settings_side_panel_empty">Som standard følger sidepanelet den aktuelle kontos platform.</string>
     <string name="tab_settings_add">Tilføj</string>
     <string name="tab_settings_drag">Træk</string>
     <string name="tab_settings_edit">Redigér</string>

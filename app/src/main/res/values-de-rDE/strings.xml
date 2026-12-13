@@ -117,8 +117,6 @@
     <string name="settings_about_discord_description">Tritt unserem Discord-Server bei</string>
     <string name="settings_about_line_description">Tritt unserer Line-Gruppe bei</string>
     <string name="settings_privacy_policy">Datenschutzrichtlinie</string>
-    <string name="settings_side_panel">Seitenleiste anpassen</string>
-    <string name="settings_side_panel_description">Die Seitenleiste anpassen</string>
     <string name="settings_local_filter_title">Lokale Filter</string>
     <string name="settings_local_filter_description">Passende Inhalte in Timelines, Mitteilungen und Suche ausblenden</string>
     <string name="settings_guest_setting_title">Gastmodus-Host</string>
@@ -372,7 +370,6 @@
     <string name="media_save_fail">Speichern fehlgeschlagen</string>
     <string name="media_alt_text">Alt-Text</string>
     <string name="media_is_downloading">Medien werden noch heruntergeladen. Versuche es gleich noch einmal.</string>
-    <string name="settings_side_panel_empty">Standardmäßig folgt die Seitenleiste der Plattform des aktuellen Kontos.</string>
     <string name="tab_settings_add">Hinzufügen</string>
     <string name="tab_settings_drag">Ziehen</string>
     <string name="tab_settings_edit">Bearbeiten</string>

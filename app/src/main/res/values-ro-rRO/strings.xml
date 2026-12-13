@@ -118,8 +118,6 @@
     <string name="settings_about_discord_description">Alătură-te serverului nostru de Discord</string>
     <string name="settings_about_line_description">Alătură-te grupului nostru de Line</string>
     <string name="settings_privacy_policy">Politică de Confidențialitate</string>
-    <string name="settings_side_panel">Personalizare panou lateral</string>
-    <string name="settings_side_panel_description">Personalizează panoul lateral</string>
     <string name="settings_local_filter_title">Filtre locale</string>
     <string name="settings_local_filter_description">Ascunde conținutul potrivit în cronologii, notificări și căutare</string>
     <string name="settings_guest_setting_title">Host mod vizitator</string>
@@ -373,7 +371,6 @@
     <string name="media_save_fail">Eroare la salvare</string>
     <string name="media_alt_text">Text alternativ</string>
     <string name="media_is_downloading">Media se descarcă încă. Reîncearcă imediat.</string>
-    <string name="settings_side_panel_empty">Implicit, panoul lateral urmează platforma contului curent.</string>
     <string name="tab_settings_add">Adaugă</string>
     <string name="tab_settings_drag">Trage</string>
     <string name="tab_settings_edit">Editează</string>

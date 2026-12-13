@@ -329,7 +329,6 @@
     <string name="dm_sending">Надсилання</string>
     <string name="dm_leave">Залишити розмову</string>
     <string name="dm_to_profile">Показати профіль</string>
-    <string name="settings_side_panel_empty">За замовчуванням бічна панель відповідає платформі поточного акаунта.</string>
     <string name="tab_settings_add">Додати</string>
     <string name="tab_settings_drag">Перетягнути</string>
     <string name="tab_settings_edit">Редагувати</string>

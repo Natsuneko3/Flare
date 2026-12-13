@@ -117,8 +117,6 @@
     <string name="settings_about_discord_description">Gå med i vår Discord-server</string>
     <string name="settings_about_line_description">Gå med i vår Line-grupp</string>
     <string name="settings_privacy_policy">Integritetspolicy</string>
-    <string name="settings_side_panel">Anpassning av sidopanel</string>
-    <string name="settings_side_panel_description">Anpassa sidopanelen</string>
     <string name="settings_local_filter_title">Lokala filter</string>
     <string name="settings_local_filter_description">Dölj matchande innehåll i tidslinjer, aviseringar och sökning</string>
     <string name="settings_guest_setting_title">Värd för gästläge</string>
@@ -372,7 +370,6 @@
     <string name="media_save_fail">Misslyckades med att spara</string>
     <string name="media_alt_text">Alt-text</string>
     <string name="media_is_downloading">Media laddas fortfarande ner. Försök igen om en stund.</string>
-    <string name="settings_side_panel_empty">Som standard följer sidopanelen det nuvarande kontots plattform.</string>
     <string name="tab_settings_add">Lägg till</string>
     <string name="tab_settings_drag">Dra</string>
     <string name="tab_settings_edit">Redigera</string>

@@ -328,7 +328,6 @@
     <string name="dm_sending">Slanje</string>
     <string name="dm_leave">Napusti razgovor</string>
     <string name="dm_to_profile">Prikaži profil</string>
-    <string name="settings_side_panel_empty">Podrazumevano, bočni panel prati platformu trenutnog naloga.</string>
     <string name="tab_settings_add">Dodaj</string>
     <string name="tab_settings_drag">Prevucite</string>
     <string name="tab_settings_edit">Izmeni</string>

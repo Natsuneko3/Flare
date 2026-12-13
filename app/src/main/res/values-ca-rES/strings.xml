@@ -73,8 +73,6 @@
     <string name="settings_about_discord_description">Uneix-te al nostre servidor de Discord</string>
     <string name="settings_about_line_description">Uneix-te al nostre grup de Line</string>
     <string name="settings_privacy_policy">Política de Privadesa</string>
-    <string name="settings_side_panel">Personalització del panell lateral</string>
-    <string name="settings_side_panel_description">Personalitza el panell lateral</string>
     <string name="settings_local_filter_title">Filtres locals</string>
     <string name="settings_local_filter_description">Amaga el contingut coincident a les línies de temps, les notificacions i la cerca</string>
     <string name="settings_guest_setting_title">Servidor del mode de convidat</string>
@@ -318,7 +316,6 @@
     <string name="media_save_fail">No s\'ha pogut desar</string>
     <string name="media_alt_text">Text alternatiu</string>
     <string name="media_is_downloading">El contingut multimèdia s\'està baixant. Torna-ho a provar d\'aquí a un moment.</string>
-    <string name="settings_side_panel_empty">Per defecte, el panell lateral segueix la plataforma del compte actual.</string>
     <string name="tab_settings_add">Afegeix</string>
     <string name="tab_settings_drag">Arrossega</string>
     <string name="tab_settings_edit">Edita</string>

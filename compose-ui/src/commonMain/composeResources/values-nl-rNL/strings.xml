@@ -329,7 +329,6 @@
     <string name="dm_sending">Versturen</string>
     <string name="dm_leave">Gesprek verlaten</string>
     <string name="dm_to_profile">Toon profiel</string>
-    <string name="settings_side_panel_empty">Standaard volgt het zijpaneel het platform van het huidige account.</string>
     <string name="tab_settings_add">Toevoegen</string>
     <string name="tab_settings_drag">Slepen</string>
     <string name="tab_settings_edit">Bewerken</string>

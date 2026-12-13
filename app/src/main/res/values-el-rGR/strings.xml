@@ -101,8 +101,6 @@
     <string name="settings_about_discord_description">Γίνετε μέλος στον διακομιστή μας στο Discord</string>
     <string name="settings_about_line_description">Γίνετε μέλος στην ομάδα μας στο Line</string>
     <string name="settings_privacy_policy">Πολιτική Απορρήτου</string>
-    <string name="settings_side_panel">Προσαρμογή πλευρικού πλαισίου</string>
-    <string name="settings_side_panel_description">Προσαρμόστε το πλευρικό πλαίσιο</string>
     <string name="settings_local_filter_title">Τοπικά Φίλτρα</string>
     <string name="settings_local_filter_description">Απόκρυψη περιεχομένου που ταιριάζει σε χρονολόγια, ειδοποιήσεις και αναζήτηση</string>
     <string name="settings_guest_setting_title">Διακομιστής λειτουργίας επισκέπτη</string>
@@ -356,7 +354,6 @@
     <string name="media_save_fail">Αποτυχία αποθήκευσης</string>
     <string name="media_alt_text">Εναλλακτικό κείμενο</string>
     <string name="media_is_downloading">Το μέσο ακόμα λαμβάνεται. Δοκιμάστε ξανά σε λίγο.</string>
-    <string name="settings_side_panel_empty">Από προεπιλογή, το πλευρικό πλαίσιο ακολουθεί την πλατφόρμα του τρέχοντος λογαριασμού.</string>
     <string name="tab_settings_add">Προσθήκη</string>
     <string name="tab_settings_drag">Σύρσιμο</string>
     <string name="tab_settings_edit">Επεξεργασία</string>

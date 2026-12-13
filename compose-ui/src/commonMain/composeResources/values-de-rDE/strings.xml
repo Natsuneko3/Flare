@@ -329,7 +329,6 @@
     <string name="dm_sending">Senden…</string>
     <string name="dm_leave">Konversation verlassen</string>
     <string name="dm_to_profile">Profil anzeigen</string>
-    <string name="settings_side_panel_empty">Standardmäßig folgt die Seitenleiste der Plattform des aktuellen Kontos.</string>
     <string name="tab_settings_add">Hinzufügen</string>
     <string name="tab_settings_drag">Ziehen</string>
     <string name="tab_settings_edit">Bearbeiten</string>

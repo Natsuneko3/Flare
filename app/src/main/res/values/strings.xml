@@ -181,8 +181,6 @@
     <string name="settings_about_line" translatable="false">Line</string>
     <string name="settings_about_line_description">Join our Line group</string>
     <string name="settings_privacy_policy">Privacy Policy</string>
-    <string name="settings_side_panel">Side Panel customization</string>
-    <string name="settings_side_panel_description">Customize the side panel</string>
     <string name="settings_local_filter_title">Local Filters</string>
     <string name="settings_local_filter_description">Hide matching content in timelines, notifications, and search</string>
     <string name="settings_guest_setting_title">Guest mode host</string>
@@ -528,7 +526,6 @@
     <string name="media_page_of">%1$d of %2$d</string>
     <string name="media_is_downloading">Media is still downloading. Try again in a moment.</string>
 
-    <string name="settings_side_panel_empty">By default, the side panel follows the current account\'s platform.</string>
     <string name="tab_settings_add">Add</string>
     <string name="tab_settings_drag">Drag</string>
     <string name="tab_settings_edit">Edit</string>

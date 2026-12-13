@@ -117,8 +117,6 @@
     <string name="settings_about_discord_description">Junte-se ao nosso servidor no Discord</string>
     <string name="settings_about_line_description">Junte-se ao nosso grupo no Line</string>
     <string name="settings_privacy_policy">Política de Privacidade</string>
-    <string name="settings_side_panel">Personalização do painel lateral</string>
-    <string name="settings_side_panel_description">Personalizar o painel lateral</string>
     <string name="settings_local_filter_title">Filtros locais</string>
     <string name="settings_local_filter_description">Ocultar conteúdo correspondente em linhas do tempo, notificações e pesquisa</string>
     <string name="settings_guest_setting_title">Host do modo visitante</string>
@@ -372,7 +370,6 @@
     <string name="media_save_fail">Falha ao salvar</string>
     <string name="media_alt_text">Texto alternativo</string>
     <string name="media_is_downloading">A mídia ainda está baixando. Tente novamente em um momento.</string>
-    <string name="settings_side_panel_empty">Por padrão, o painel lateral segue a plataforma da conta atual.</string>
     <string name="tab_settings_add">Adicionar</string>
     <string name="tab_settings_drag">Arrastar</string>
     <string name="tab_settings_edit">Editar</string>

@@ -333,7 +333,6 @@
     <string name="dm_sending">發送中</string>
     <string name="dm_leave">離開對話</string>
     <string name="dm_to_profile">查看資料</string>
-    <string name="settings_side_panel_empty">預設情況下，側邊欄遵循目前帳號的平台。</string>
     <string name="tab_settings_add">加入</string>
     <string name="tab_settings_drag">拖曳</string>
     <string name="tab_settings_edit">編輯</string>

@@ -73,8 +73,6 @@
     <string name="settings_about_discord_description">Sluit aan by ons Discord-bediener</string>
     <string name="settings_about_line_description">Sluit aan by ons Line-groep</string>
     <string name="settings_privacy_policy">Privaatheidsbeleid</string>
-    <string name="settings_side_panel">Sypaneel-aanpassing</string>
-    <string name="settings_side_panel_description">Pasmaak die sypaneel</string>
     <string name="settings_local_filter_title">Plaaslike Filters</string>
     <string name="settings_local_filter_description">Versteek bypassende inhoud in tydlyne, kennisgewings en soektogte</string>
     <string name="settings_guest_setting_title">Gaste-modus gasheer</string>
@@ -318,7 +316,6 @@
     <string name="media_save_fail">Kon nie stoor nie</string>
     <string name="media_alt_text">Alt-teks</string>
     <string name="media_is_downloading">Media laai nog af. Probeer weer oor \'n oomblik.</string>
-    <string name="settings_side_panel_empty">By verstek volg die sypaneel die huidige rekening se platform.</string>
     <string name="tab_settings_add">Voeg by</string>
     <string name="tab_settings_drag">Sleep</string>
     <string name="tab_settings_edit">Wysig</string>

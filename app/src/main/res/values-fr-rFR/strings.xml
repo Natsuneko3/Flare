@@ -111,8 +111,6 @@
     <string name="settings_about_discord_description">Rejoignez notre serveur Discord</string>
     <string name="settings_about_line_description">Rejoignez notre groupe Line</string>
     <string name="settings_privacy_policy">Politique de confidentialité</string>
-    <string name="settings_side_panel">Personnalisation du panneau latéral</string>
-    <string name="settings_side_panel_description">Personnaliser le panneau latéral</string>
     <string name="settings_local_filter_title">Filtres locaux</string>
     <string name="settings_local_filter_description">Masquer le contenu correspondant dans le fil, les notifications et la recherche</string>
     <string name="settings_guest_setting_title">Hôte du mode invité</string>
@@ -366,7 +364,6 @@
     <string name="media_save_fail">Échec de l\'enregistrement</string>
     <string name="media_alt_text">Texte alternatif</string>
     <string name="media_is_downloading">Le média est toujours en cours de téléchargement. Réessayez dans un instant.</string>
-    <string name="settings_side_panel_empty">Par défaut, le panneau latéral suit la plateforme du compte actuel.</string>
     <string name="tab_settings_add">Ajouter</string>
     <string name="tab_settings_drag">Faire glisser</string>
     <string name="tab_settings_edit">Modifier</string>

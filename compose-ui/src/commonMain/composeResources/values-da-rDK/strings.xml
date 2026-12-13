@@ -329,7 +329,6 @@
     <string name="dm_sending">Sender</string>
     <string name="dm_leave">Forlad samtale</string>
     <string name="dm_to_profile">Vis profil</string>
-    <string name="settings_side_panel_empty">Som standard følger sidepanelet den aktuelle kontos platform.</string>
     <string name="tab_settings_add">Tilføj</string>
     <string name="tab_settings_drag">Træk</string>
     <string name="tab_settings_edit">Redigér</string>

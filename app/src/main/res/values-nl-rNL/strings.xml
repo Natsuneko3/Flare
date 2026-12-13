@@ -109,8 +109,6 @@
     <string name="settings_about_discord_description">Sluit je aan bij onze Discord-server</string>
     <string name="settings_about_line_description">Sluit je aan bij onze Line-groep</string>
     <string name="settings_privacy_policy">Privacybeleid</string>
-    <string name="settings_side_panel">Zijpaneel aanpassen</string>
-    <string name="settings_side_panel_description">Pas het zijpaneel aan</string>
     <string name="settings_local_filter_title">Lokale filters</string>
     <string name="settings_local_filter_description">Verberg overeenkomende inhoud in tijdlijnen, meldingen en zoekresultaten</string>
     <string name="settings_guest_setting_title">Gastmodus-host</string>
@@ -364,7 +362,6 @@
     <string name="media_save_fail">Opslaan mislukt</string>
     <string name="media_alt_text">Alt-tekst</string>
     <string name="media_is_downloading">Media wordt nog gedownload. Probeer het over een moment opnieuw.</string>
-    <string name="settings_side_panel_empty">Standaard volgt het zijpaneel het platform van het huidige account.</string>
     <string name="tab_settings_add">Toevoegen</string>
     <string name="tab_settings_drag">Slepen</string>
     <string name="tab_settings_edit">Bewerken</string>

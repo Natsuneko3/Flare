@@ -110,8 +110,6 @@
     <string name="settings_about_discord_description">Liity Discord-palvelimellemme</string>
     <string name="settings_about_line_description">Liity Line-ryhmäämme</string>
     <string name="settings_privacy_policy">Tietosuojakäytäntö</string>
-    <string name="settings_side_panel">Sivupaneelin mukauttaminen</string>
-    <string name="settings_side_panel_description">Mukauta sivupaneelia</string>
     <string name="settings_local_filter_title">Paikalliset suodattimet</string>
     <string name="settings_local_filter_description">Piilota täsmäävä sisältö aikajanoilta, ilmoituksista ja hausta</string>
     <string name="settings_guest_setting_title">Vierastilan isäntä</string>
@@ -365,7 +363,6 @@
     <string name="media_save_fail">Tallentaminen epäonnistui</string>
     <string name="media_alt_text">Vaihtoehtoinen teksti</string>
     <string name="media_is_downloading">Mediaa ladataan vielä. Yritä hetken kuluttua uudelleen.</string>
-    <string name="settings_side_panel_empty">Oletuksena sivupaneeli noudattaa nykyisen tilin alustaa.</string>
     <string name="tab_settings_add">Lisää</string>
     <string name="tab_settings_drag">Vedä</string>
     <string name="tab_settings_edit">Muokkaa</string>

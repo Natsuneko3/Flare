@@ -74,8 +74,6 @@
     <string name="settings_about_discord_description">Pridružite se našem Discord serveru</string>
     <string name="settings_about_line_description">Pridružite se našoj Line grupi</string>
     <string name="settings_privacy_policy">Politika privatnosti</string>
-    <string name="settings_side_panel">Прилагођавање бочне плоче</string>
-    <string name="settings_side_panel_description">Прилагодите бочну плочу</string>
     <string name="settings_local_filter_title">Локални филтери</string>
     <string name="settings_local_filter_description">Сакријте одговарајући садржај у временским линијама, обавештењима и претрази</string>
     <string name="settings_guest_setting_title">Хост за гостујући режим</string>
@@ -323,7 +321,6 @@
     <string name="media_save_fail">Чување није успело</string>
     <string name="media_alt_text">Алт текст</string>
     <string name="media_is_downloading">Медиј се још увек преузима. Покушајте поново за тренутак.</string>
-    <string name="settings_side_panel_empty">Подразумевано, бочна плоча прати платформу тренутног налога.</string>
     <string name="tab_settings_add">Додај</string>
     <string name="tab_settings_drag">Превуци</string>
     <string name="tab_settings_edit">Измени</string>

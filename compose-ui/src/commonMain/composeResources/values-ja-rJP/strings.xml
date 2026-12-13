@@ -329,7 +329,6 @@
     <string name="dm_sending">送信中</string>
     <string name="dm_leave">会話から退出</string>
     <string name="dm_to_profile">プロフィールを表示</string>
-    <string name="settings_side_panel_empty">デフォルトでは、サイドパネルは現在のアカウントのプラットフォームに従います。</string>
     <string name="tab_settings_add">追加</string>
     <string name="tab_settings_drag">ドラッグ</string>
     <string name="tab_settings_edit">編集</string>

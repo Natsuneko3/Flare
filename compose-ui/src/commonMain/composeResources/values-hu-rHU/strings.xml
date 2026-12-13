@@ -328,7 +328,6 @@
     <string name="dm_sending">Küldés…</string>
     <string name="dm_leave">Beszélgetés elhagyása</string>
     <string name="dm_to_profile">Profil megjelenítése</string>
-    <string name="settings_side_panel_empty">Alapértelmezés szerint az oldalsó panel az aktuális fiók platformját követi.</string>
     <string name="tab_settings_add">Hozzáadás</string>
     <string name="tab_settings_drag">Húzás</string>
     <string name="tab_settings_edit">Szerkesztés</string>
