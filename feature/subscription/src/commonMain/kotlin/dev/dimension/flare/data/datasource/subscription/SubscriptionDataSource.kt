@@ -133,7 +133,7 @@ public object KoinSubscriptionDataSource :
     }
 }
 
-private fun UiRssSource.timelineSourceId(): String =
+internal fun UiRssSource.timelineSourceId(): String =
     when (type) {
         SubscriptionType.RSS -> {
             RssTimelineSpecs.rss

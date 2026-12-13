@@ -5,10 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import dev.dimension.flare.data.database.app.model.SubscriptionType
-import dev.dimension.flare.data.model.tab.RssTimelineData
-import dev.dimension.flare.data.model.tab.SubscriptionTimelineData
-import dev.dimension.flare.data.platform.RssTimelineSpecs
+import dev.dimension.flare.data.datasource.subscription.timelineSourceId
 import dev.dimension.flare.data.repository.SettingsRepository
 import dev.dimension.flare.data.repository.SubscriptionRepository
 import dev.dimension.flare.data.repository.SubscriptionSourceInput
@@ -82,21 +79,3 @@ public class RssSourcesPresenter : PresenterBase<RssSourcesPresenter.State>() {
         }
     }
 }
-
-private fun UiRssSource.timelineSourceId(): String =
-    when (type) {
-        SubscriptionType.RSS -> {
-            RssTimelineSpecs.rss
-                .itemId(RssTimelineData(url))
-        }
-
-        else -> {
-            RssTimelineSpecs.subscription
-                .itemId(
-                    SubscriptionTimelineData(
-                        subscriptionUrl = url,
-                        subscriptionType = type,
-                    ),
-                )
-        }
-    }

@@ -8,8 +8,6 @@ import androidx.compose.runtime.remember
 import dev.dimension.flare.data.database.app.model.SubscriptionType
 import dev.dimension.flare.data.model.IconType
 import dev.dimension.flare.data.model.tab.AllRssTimelineData
-import dev.dimension.flare.data.model.tab.RssTimelineData
-import dev.dimension.flare.data.model.tab.SubscriptionTimelineData
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
 import dev.dimension.flare.data.model.tab.toUiTimelineTabItem
 import dev.dimension.flare.data.platform.RssTimelineSpecs
@@ -188,23 +186,5 @@ private fun UiRssSource.toUiTimelineTabItem(): UiTimelineTabItem {
             } else {
                 IconType.FavIcon(host)
             }
-    return if (type == SubscriptionType.RSS) {
-        RssTimelineSpecs.rss
-            .candidate(
-                data = RssTimelineData(url),
-                title = title,
-                icon = icon,
-            ).toUiTimelineTabItem()
-    } else {
-        RssTimelineSpecs.subscription
-            .candidate(
-                data =
-                    SubscriptionTimelineData(
-                        subscriptionUrl = url,
-                        subscriptionType = type,
-                    ),
-                title = title,
-                icon = icon,
-            ).toUiTimelineTabItem()
-    }
+    return RssTimelineSpecs.candidate(url, type, title, icon).toUiTimelineTabItem()
 }
