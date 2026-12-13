@@ -17,8 +17,8 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
-import compose.icons.fontawesomeicons.solid.SquareRss
 import compose.icons.fontawesomeicons.solid.List
+import compose.icons.fontawesomeicons.solid.SquareRss
 import dev.dimension.flare.data.model.IconType
 import dev.dimension.flare.data.model.tab.TimelineSpec
 import dev.dimension.flare.data.model.tab.toUiTimelineTabItem
@@ -37,124 +37,129 @@ internal fun EntryProviderScope<NavKey>.misskeyEntryBuilder(
     onBack: () -> Unit,
 ) {
     entry<Route.Misskey.AntennasList>(
-        metadata = ListDetailSceneStrategy.listPane(
-            sceneKey = "misskey_antennas_list",
-            detailPlaceholder = {
-                AntennasPlaceholder()
-            }
-        )
+        metadata =
+            ListDetailSceneStrategy.listPane(
+                sceneKey = "misskey_antennas_list",
+                detailPlaceholder = {
+                    AntennasPlaceholder()
+                },
+            ),
     ) { args ->
         AntennasListScreen(
             accountType = args.accountType,
             toTimeline = {
                 navigate(Route.Misskey.AntennaTimeline(args.accountType, it.id, it.title))
             },
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Misskey.AntennaTimeline>(
-        metadata = ListDetailSceneStrategy.detailPane(
-            sceneKey = "misskey_antennas_list",
-        )
+        metadata =
+            ListDetailSceneStrategy.detailPane(
+                sceneKey = "misskey_antennas_list",
+            ),
     ) { args ->
         TimelineScreen(
-            tabItem = remember(args) {
-                MisskeyPlatformSpec.antennaTimelineSpec.candidate(
-                    data =
-                        TimelineSpec.AccountResourceData(
-                            accountKey = (args.accountType as AccountType.Specific).accountKey,
-                            resourceId = args.antennaId,
-                        ),
-                    title = UiText.Raw(args.title),
-                    icon = IconType.Material(UiIcon.Rss),
-                ).toUiTimelineTabItem()
-            },
+            tabItem =
+                remember(args) {
+                    MisskeyPlatformSpec.antennaTimelineSpec
+                        .candidate(
+                            data =
+                                TimelineSpec.AccountResourceData(
+                                    accountKey = (args.accountType as AccountType.Specific).accountKey,
+                                    resourceId = args.antennaId,
+                                ),
+                            title = UiText.Raw(args.title),
+                            icon = IconType.Material(UiIcon.Rss),
+                        ).toUiTimelineTabItem()
+                },
             onBack = onBack,
         )
     }
 
     entry<Route.Misskey.ChannelList>(
-        metadata = ListDetailSceneStrategy.listPane(
-            sceneKey = "misskey_channels_list",
-            detailPlaceholder = {
-                ChannelsPlaceholder()
-            }
-        )
+        metadata =
+            ListDetailSceneStrategy.listPane(
+                sceneKey = "misskey_channels_list",
+                detailPlaceholder = {
+                    ChannelsPlaceholder()
+                },
+            ),
     ) { args ->
         ChannelListScreen(
             accountType = args.accountType,
             toTimeline = {
                 navigate(Route.Misskey.ChannelTimeline(args.accountType, it.id, it.title))
             },
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Misskey.ChannelTimeline>(
-        metadata = ListDetailSceneStrategy.detailPane(
-            sceneKey = "misskey_channels_list",
-        )
+        metadata =
+            ListDetailSceneStrategy.detailPane(
+                sceneKey = "misskey_channels_list",
+            ),
     ) { args ->
         TimelineScreen(
-            tabItem = remember(args) {
-                MisskeyPlatformSpec.channelTimelineSpec.candidate(
-                    data =
-                        TimelineSpec.AccountResourceData(
-                            accountKey = (args.accountType as AccountType.Specific).accountKey,
-                            resourceId = args.channelId,
-                        ),
-                    title = UiText.Raw(args.title),
-                    icon = IconType.Material(UiIcon.List),
-                ).toUiTimelineTabItem()
-            },
+            tabItem =
+                remember(args) {
+                    MisskeyPlatformSpec.channelTimelineSpec
+                        .candidate(
+                            data =
+                                TimelineSpec.AccountResourceData(
+                                    accountKey = (args.accountType as AccountType.Specific).accountKey,
+                                    resourceId = args.channelId,
+                                ),
+                            title = UiText.Raw(args.title),
+                            icon = IconType.Material(UiIcon.List),
+                        ).toUiTimelineTabItem()
+                },
             onBack = onBack,
         )
     }
 }
 
-
 @Composable
-internal fun AntennasPlaceholder(
-    modifier: Modifier = Modifier,
-) {
+internal fun AntennasPlaceholder(modifier: Modifier = Modifier) {
     FlareScaffold(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(it),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, alignment = Alignment.CenterVertically),
         ) {
             FAIcon(
                 FontAwesomeIcons.Solid.SquareRss,
                 contentDescription = null,
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(64.dp),
             )
         }
     }
 }
 
 @Composable
-internal fun ChannelsPlaceholder(
-    modifier: Modifier = Modifier,
-) {
+internal fun ChannelsPlaceholder(modifier: Modifier = Modifier) {
     FlareScaffold(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(it),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, alignment = Alignment.CenterVertically),
         ) {
             FAIcon(
                 FontAwesomeIcons.Solid.List,
                 contentDescription = null,
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(64.dp),
             )
         }
     }

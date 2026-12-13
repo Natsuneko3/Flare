@@ -1252,10 +1252,13 @@ class AgentChatHistoryProviderTest {
                     user("Requirement", "question"),
                     assistant("", "call").copy(
                         parts = listOf(MessagePart.Reasoning("private reasoning"), reasoning, call),
-                        metaInfo = ai.koog.prompt.message.ResponseMetaInfo(
-                            timestamp = kotlin.time.Clock.System.now(),
-                            metadata = JsonObject(mapOf(AGENT_RESPONSES_SCOPE to JsonPrimitive("fixture-scope"))),
-                        ),
+                        metaInfo =
+                            ai.koog.prompt.message.ResponseMetaInfo(
+                                timestamp =
+                                    kotlin.time.Clock.System
+                                        .now(),
+                                metadata = JsonObject(mapOf(AGENT_RESPONSES_SCOPE to JsonPrimitive("fixture-scope"))),
+                            ),
                     ),
                     user("", "result").copy(parts = listOf(result)),
                     assistant("Done", "final"),

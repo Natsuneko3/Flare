@@ -9,15 +9,16 @@ import dev.dimension.flare.ui.route.Route
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 internal fun EntryProviderScope<NavKey>.blueskyEntryBuilder(
     navigate: (Route) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     entry<Route.Bluesky.Feed>(
-        metadata = ListDetailSceneStrategy.listPane(
-            sceneKey = "BlueskyFeed",
-            detailPlaceholder = {
-                BlueskyFeedDetailPlaceholder()
-            }
-        )
+        metadata =
+            ListDetailSceneStrategy.listPane(
+                sceneKey = "BlueskyFeed",
+                detailPlaceholder = {
+                    BlueskyFeedDetailPlaceholder()
+                },
+            ),
     ) { args ->
         BlueskyFeedsScreen(
             accountType = args.accountType,
@@ -29,14 +30,15 @@ internal fun EntryProviderScope<NavKey>.blueskyEntryBuilder(
     }
 
     entry<Route.Bluesky.FeedDetail>(
-        metadata = ListDetailSceneStrategy.detailPane(
-            sceneKey = "BlueskyFeed",
-        )
+        metadata =
+            ListDetailSceneStrategy.detailPane(
+                sceneKey = "BlueskyFeed",
+            ),
     ) { args ->
         BlueskyFeedScreen(
             accountType = args.accountType,
             uri = args.feedId,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 }

@@ -22,12 +22,13 @@ internal fun EntryProviderScope<NavKey>.listEntryBuilder(
     onBack: () -> Unit,
 ) {
     entry<Route.Lists.List>(
-        metadata = ListDetailSceneStrategy.listPane(
-            sceneKey = "Lists",
-            detailPlaceholder = {
-                ListDetailPlaceholder()
-            }
-        )
+        metadata =
+            ListDetailSceneStrategy.listPane(
+                sceneKey = "Lists",
+                detailPlaceholder = {
+                    ListDetailPlaceholder()
+                },
+            ),
     ) { args ->
         ListScreen(
             accountType = args.accountType,
@@ -36,8 +37,8 @@ internal fun EntryProviderScope<NavKey>.listEntryBuilder(
                     Route.Lists.Detail(
                         accountType = args.accountType,
                         listId = item.id,
-                        title = item.title
-                    )
+                        title = item.title,
+                    ),
                 )
             },
             createList = {
@@ -54,28 +55,31 @@ internal fun EntryProviderScope<NavKey>.listEntryBuilder(
     }
 
     entry<Route.Lists.Detail>(
-        metadata = ListDetailSceneStrategy.detailPane(
-            sceneKey = "Lists",
-        )
+        metadata =
+            ListDetailSceneStrategy.detailPane(
+                sceneKey = "Lists",
+            ),
     ) { args ->
         TimelineScreen(
-            tabItem = remember(args) {
-                CommonTimelineSpecs.list.candidate(
-                    data =
-                        TimelineSpec.AccountResourceData(
-                            accountKey = (args.accountType as AccountType.Specific).accountKey,
-                            resourceId = args.listId,
-                        ),
-                    title = UiText.Raw(args.title),
-                    icon = IconType.Material(UiIcon.List),
-                ).toUiTimelineTabItem()
-            },
+            tabItem =
+                remember(args) {
+                    CommonTimelineSpecs.list
+                        .candidate(
+                            data =
+                                TimelineSpec.AccountResourceData(
+                                    accountKey = (args.accountType as AccountType.Specific).accountKey,
+                                    resourceId = args.listId,
+                                ),
+                            title = UiText.Raw(args.title),
+                            icon = IconType.Material(UiIcon.List),
+                        ).toUiTimelineTabItem()
+                },
             onBack = onBack,
         )
     }
 
     entry<Route.Lists.Create>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) { args ->
         CreateListDialog(
             accountType = args.accountType,
@@ -111,7 +115,7 @@ internal fun EntryProviderScope<NavKey>.listEntryBuilder(
     }
 
     entry<Route.Lists.Delete>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) { args ->
         DeleteListDialog(
             accountType = args.accountType,

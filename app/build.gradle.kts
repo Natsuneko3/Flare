@@ -1,4 +1,7 @@
+@file:Suppress("ktlint:standard:import-ordering")
+
 // START Non-FOSS component
+
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsPlugin
 // END Non-FOSS component
@@ -22,9 +25,10 @@ plugins {
     id("kotlin-parcelize")
 }
 
-val androidReleaseProperties = Properties().apply {
-    rootProject.file("android-release.properties").inputStream().use(::load)
-}
+val androidReleaseProperties =
+    Properties().apply {
+        rootProject.file("android-release.properties").inputStream().use(::load)
+    }
 
 flare {
     namespace = "dev.dimension.flare"
@@ -110,11 +114,17 @@ android {
 
     // START Non-FOSS component
     if (project.file("google-services.json").exists()) {
-        sourceSets.getByName("main").kotlin.directories.add("src/play/java")
+        sourceSets
+            .getByName("main")
+            .kotlin.directories
+            .add("src/play/java")
     }
     // END Non-FOSS component
-    if (!project.file("google-services.json").exists()){
-        sourceSets.getByName("main").kotlin.directories.add("src/foss/java")
+    if (!project.file("google-services.json").exists()) {
+        sourceSets
+            .getByName("main")
+            .kotlin.directories
+            .add("src/foss/java")
     }
 }
 
@@ -146,13 +156,15 @@ abstract class VerifyReleaseSigningTask : DefaultTask() {
 }
 
 val releaseSigning = android.signingConfigs.getByName("flare")
-val verifyReleaseSigning = tasks.register<VerifyReleaseSigningTask>("verifyReleaseSigning") {
-    releaseSigning.storeFile?.let { storeFile.set(it) }
-    storePassword.set(releaseSigning.storePassword.orEmpty())
-    keyAlias.set(releaseSigning.keyAlias.orEmpty())
-    expectedSignerSha256.set(androidReleaseProperties.getProperty("expectedSignerSha256"))
-}
-tasks.matching { it.name in setOf("validateSigningRelease", "packageRelease", "signReleaseBundle", "assembleRelease", "bundleRelease") }
+val verifyReleaseSigning =
+    tasks.register<VerifyReleaseSigningTask>("verifyReleaseSigning") {
+        releaseSigning.storeFile?.let { storeFile.set(it) }
+        storePassword.set(releaseSigning.storePassword.orEmpty())
+        keyAlias.set(releaseSigning.keyAlias.orEmpty())
+        expectedSignerSha256.set(androidReleaseProperties.getProperty("expectedSignerSha256"))
+    }
+tasks
+    .matching { it.name in setOf("validateSigningRelease", "packageRelease", "signReleaseBundle", "assembleRelease", "bundleRelease") }
     .configureEach {
         dependsOn(verifyReleaseSigning)
     }
@@ -253,18 +265,24 @@ abstract class GenerateDeepLinkManifestTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val hostsFile: RegularFileProperty
+
     @get:OutputFile
     abstract val manifest: RegularFileProperty
 
     @TaskAction
     fun run() {
-        val hosts = hostsFile.get().asFile.readLines()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("#") }
-            .distinct()
-        val dataTags = hosts.joinToString("\n") { host ->
-            """<data android:host="$host" />"""
-        }
+        val hosts =
+            hostsFile
+                .get()
+                .asFile
+                .readLines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") }
+                .distinct()
+        val dataTags =
+            hosts.joinToString("\n") { host ->
+                """<data android:host="$host" />"""
+            }
 
         manifest.get().asFile.writeText(
             """
@@ -282,23 +300,25 @@ abstract class GenerateDeepLinkManifestTask : DefaultTask() {
     </activity>
   </application>
 </manifest>
-      """.trimIndent()
+            """.trimIndent(),
         )
     }
 }
 
-extensions.getByType(com.android.build.api.variant.AndroidComponentsExtension::class.java)
+extensions
+    .getByType(com.android.build.api.variant.AndroidComponentsExtension::class.java)
     .onVariants { variant: com.android.build.api.variant.Variant ->
-        val t = tasks.register(
-            "generate${variant.name.replaceFirstChar { it.uppercase() }}DeepLinkManifest",
-            GenerateDeepLinkManifestTask::class.java
-        ) {
-            hostsFile = project.layout.projectDirectory.file("deeplink.txt")
-        }
+        val t =
+            tasks.register(
+                "generate${variant.name.replaceFirstChar { it.uppercase() }}DeepLinkManifest",
+                GenerateDeepLinkManifestTask::class.java,
+            ) {
+                hostsFile = project.layout.projectDirectory.file("deeplink.txt")
+            }
 
         variant.sources.manifests.addGeneratedManifestFile(
             t,
-            GenerateDeepLinkManifestTask::manifest
+            GenerateDeepLinkManifestTask::manifest,
         )
     }
 
