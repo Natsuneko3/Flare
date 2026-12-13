@@ -40,7 +40,7 @@ class FlareRootConventionsPlugin : Plugin<Project> {
             subproject.extensions.configure<KtlintExtension> {
                 version.set(ktlintCliVersion)
                 filter {
-                    exclude { element -> element.file.path.contains("build", ignoreCase = true) }
+                    exclude { element -> element.file.invariantSeparatorsPath.contains("/build/", ignoreCase = true) }
                     if (subproject.path.startsWith(":social")) {
                         exclude { element ->
                             element.file.absolutePath.contains("data/network/misskey/api/", ignoreCase = true)
