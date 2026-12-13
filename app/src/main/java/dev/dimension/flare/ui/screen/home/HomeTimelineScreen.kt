@@ -702,8 +702,10 @@ internal fun TimelineItemContent(
         }
     }
 
+    fun isRefreshBusy(): Boolean = latestState.isRefreshing || isButtonRefreshStarting || isProgrammaticWaveArming
+
     fun triggerButtonRefresh() {
-        if (latestState.isRefreshing || isButtonRefreshStarting || isProgrammaticWaveArming) {
+        if (isRefreshBusy()) {
             return
         }
         val sourceKey = latestSourceKey
@@ -781,7 +783,7 @@ internal fun TimelineItemContent(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 delay(autoRefreshInterval.minutes * 60_000L)
-                if (!latestState.isRefreshing) {
+                if (!isRefreshBusy()) {
                     refreshTopTracker.notifyRefreshRequested()
                     latestState.refreshSuspend()
                     snapRefreshedTimelineToTop()
@@ -795,6 +797,9 @@ internal fun TimelineItemContent(
             onScrollToTop = state.reading?.let { { it.showLatest() } },
             canRefreshAtTop = state.reading?.isAtLatest != false,
             onRefresh = {
+                if (isRefreshBusy()) {
+                    return@RegisterTabCallback
+                }
                 val sourceKey = item.id to item.contentSourceKey
                 refreshTopTracker.notifyRefreshRequested()
                 scope.launch {
@@ -816,6 +821,9 @@ internal fun TimelineItemContent(
     RefreshContainer(
         modifier = modifier,
         onRefresh = {
+            if (isRefreshBusy()) {
+                return@RefreshContainer
+            }
             val sourceKey = item.id to item.contentSourceKey
             refreshTopTracker.notifyRefreshRequested()
             scope.launch {

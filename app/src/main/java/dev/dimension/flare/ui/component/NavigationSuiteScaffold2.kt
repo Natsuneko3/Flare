@@ -715,7 +715,7 @@ private fun FloatingBottomBarRow(
             return@Layout layout(constraints.minWidth, constraints.minHeight) {}
         }
         val spacingPx = spacing.roundToPx()
-        val intrinsicWidths = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val intrinsicWidths = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
         val cappedWidths =
             calculateFloatingBottomBarItemMaxWidths(
                 intrinsicWidths = intrinsicWidths,
@@ -806,7 +806,12 @@ private fun SharedTransitionScope.BottomBar(
                             .padding(
                                 start = 16.dp,
                                 top = 8.dp,
-                                end = if (reserveEndFabSpace && isExpanded) 84.dp else 16.dp,
+                                end =
+                                    if (reserveEndFabSpace) {
+                                        if (isExpanded) 84.dp else 68.dp
+                                    } else {
+                                        16.dp
+                                    },
                                 bottom = 8.dp,
                             ).windowInsetsPadding(
                                 WindowInsets.systemBars.only(

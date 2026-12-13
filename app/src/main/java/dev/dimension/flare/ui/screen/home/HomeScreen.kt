@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
@@ -281,6 +282,8 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                 label = {
                                     Text(
                                         text = stringResource(id = tab.title),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 badge =
@@ -325,6 +328,8 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                 label = {
                                     Text(
                                         text = stringResource(id = R.string.compose_title),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                             )

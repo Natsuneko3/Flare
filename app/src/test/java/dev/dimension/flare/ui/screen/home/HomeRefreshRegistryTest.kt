@@ -95,4 +95,24 @@ class HomeRefreshRegistryTest {
         val total = requireNotNull(capped).sum() + 4 * 3
         assertEquals(260, total)
     }
+
+    @Test
+    fun floatingBottomBarWidths_preservesCompactItemsAndHandlesTinyBudget() {
+        val capped =
+            calculateFloatingBottomBarItemMaxWidths(
+                intrinsicWidths = listOf(48, 120, 52, 50),
+                availableWidth = 248,
+                spacingPx = 4,
+            )
+        assertEquals(listOf(48, 86, 52, 50), capped)
+        assertEquals(248, requireNotNull(capped).sum() + 4 * 3)
+
+        val tiny =
+            calculateFloatingBottomBarItemMaxWidths(
+                intrinsicWidths = listOf(56, 76, 56, 56),
+                availableWidth = 8,
+                spacingPx = 4,
+            )
+        assertEquals(listOf(0, 0, 0, 0), tiny)
+    }
 }
