@@ -2,10 +2,7 @@ package dev.dimension.flare.ui.screen.home
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,12 +39,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -62,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,14 +79,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
-import compose.icons.fontawesomeicons.solid.AnglesUp
 import compose.icons.fontawesomeicons.solid.Bars
 import compose.icons.fontawesomeicons.solid.CaretDown
 import compose.icons.fontawesomeicons.solid.Check
 import compose.icons.fontawesomeicons.solid.Sliders
 import compose.icons.fontawesomeicons.solid.TableList
 import dev.dimension.flare.R
-import dev.dimension.flare.common.onSuccess
 import dev.dimension.flare.data.datastore.model.TimelineAutoRefreshInterval
 import dev.dimension.flare.data.model.BottomBarBehavior
 import dev.dimension.flare.data.model.TimelineDisplayMode
@@ -99,22 +95,25 @@ import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.FlareDropdownMenu
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
-import dev.dimension.flare.ui.component.GlassButton
 import dev.dimension.flare.ui.component.GlassIconButton
-import dev.dimension.flare.ui.component.GlassSwap
 import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
+import dev.dimension.flare.ui.component.LocalExpandBottomBar
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
+import dev.dimension.flare.ui.component.SnapTimelineToTopOnRefreshEffect
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.adaptive.LocalAdaptiveSplitEnabled
+import dev.dimension.flare.ui.component.firstTimelinePostKey
 import dev.dimension.flare.ui.component.platform.LocalWindowSizeClass
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformTextButton
 import dev.dimension.flare.ui.component.platform.WindowSizeClass
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.component.platform.isCompatScreen
+import dev.dimension.flare.ui.component.rememberTimelineRefreshTopTracker
+import dev.dimension.flare.ui.component.snapToTopInterruptingScroll
 import dev.dimension.flare.ui.component.status.AdaptiveCard
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.ListEmptyView
@@ -498,6 +497,7 @@ internal fun HomeTimelineScreen(
                                     isCurrentlyVisible = pagerState.currentPage == index,
                                     autoRefreshInterval =
                                         LocalAppSettings.current.homeTimelineAutoRefreshInterval,
+                                    topAppBarScrollBehavior = topAppBarScrollBehavior,
                                 )
                             }
                         }
@@ -590,6 +590,7 @@ private fun HomeTabDropdown(
 
 private const val MAX_SCROLLABLE_HOME_TABS = 10
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimelineItemContent(
     item: UiTimelineTabItem,
@@ -600,6 +601,7 @@ internal fun TimelineItemContent(
     isCurrentlyVisible: Boolean = true,
     autoRefreshInterval: TimelineAutoRefreshInterval = TimelineAutoRefreshInterval.DISABLED,
     lazyStaggeredGridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    topAppBarScrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     val isBigScreen = isBigScreen()
     val layoutDirection = LocalLayoutDirection.current
@@ -627,6 +629,42 @@ internal fun TimelineItemContent(
     val latestState by rememberUpdatedState(state)
     val latestVisibility by rememberUpdatedState(isCurrentlyVisible)
     val latestSourceKey by rememberUpdatedState(item.id to item.contentSourceKey)
+    val expandBottomBar = LocalExpandBottomBar.current
+    val refreshTopTracker = rememberTimelineRefreshTopTracker()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    suspend fun snapRefreshedTimelineToTop() {
+        if (latestVisibility) {
+            withFrameNanos { }
+        }
+        latestState.onNewTootsShown()
+        latestState.reading?.showLatest()
+        topAppBarScrollBehavior?.state?.let {
+            it.heightOffset = 0f
+            it.contentOffset = 0f
+        }
+        expandBottomBar?.invoke()
+        latestState.lazyListState.snapToTopInterruptingScroll()
+    }
+
+    SnapTimelineToTopOnRefreshEffect(
+        lazyListState = state.lazyListState,
+        isRefreshing = state.isRefreshing,
+        headItemKey = state.listState.firstTimelinePostKey(),
+        tracker = refreshTopTracker,
+        waitFrameForWaveCapture = isCurrentlyVisible,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+        onSnappedToTop = {
+            latestState.onNewTootsShown()
+            latestState.reading?.showLatest()
+        },
+    )
+    LaunchedEffect(state.newPostsCount) {
+        if (state.newPostsCount > 0) {
+            state.onNewTootsShown()
+        }
+    }
     DisposableEffect(lifecycleOwner) {
         val observer =
             androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -646,7 +684,9 @@ internal fun TimelineItemContent(
             while (true) {
                 delay(autoRefreshInterval.minutes * 60_000L)
                 if (!latestState.isRefreshing) {
+                    refreshTopTracker.notifyRefreshRequested()
                     latestState.refreshSuspend()
+                    snapRefreshedTimelineToTop()
                 }
             }
         }
@@ -657,39 +697,55 @@ internal fun TimelineItemContent(
             onScrollToTop = state.reading?.let { { it.showLatest() } },
             canRefreshAtTop = state.reading?.isAtLatest != false,
             onRefresh = {
-                state.refreshSync()
+                val sourceKey = item.id to item.contentSourceKey
+                refreshTopTracker.notifyRefreshRequested()
+                scope.launch {
+                    latestState.refreshSuspend()
+                    if (latestSourceKey == sourceKey) {
+                        snapRefreshedTimelineToTop()
+                    }
+                }
                 changeLogState?.dismissChangeLog()
             },
         )
     }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     RefreshContainer(
         modifier = modifier,
         onRefresh = {
             val sourceKey = item.id to item.contentSourceKey
+            refreshTopTracker.notifyRefreshRequested()
             scope.launch {
-                state.refreshTimelineFromPull(
-                    onRecommendationsUpdated = {
-                        if (latestSourceKey == sourceKey) {
-                            latestState.onNewTootsShown()
-                            latestState.reading?.showLatest()
-                            latestState.lazyListState.scrollToItem(0)
-                        }
-                    },
-                    onRecommendationOutcome = { outcome ->
-                        if (latestSourceKey == sourceKey && latestVisibility &&
-                            lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED
-                        ) {
-                            val message =
-                                when (outcome) {
-                                    RecommendationRefreshOutcome.NoNew -> R.string.for_you_no_new_recommendations
-                                    else -> R.string.for_you_refresh_failed
+                if (state.supportsRecommendationRefresh) {
+                    var shouldSnapAfterOutcome = false
+                    state.refreshTimelineFromPull(
+                        onRecommendationsUpdated = {
+                            if (latestSourceKey == sourceKey) {
+                                snapRefreshedTimelineToTop()
+                            }
+                        },
+                        onRecommendationOutcome = { outcome ->
+                            if (latestSourceKey == sourceKey) {
+                                shouldSnapAfterOutcome = true
+                                if (latestVisibility && lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                                    val message =
+                                        when (outcome) {
+                                            RecommendationRefreshOutcome.NoNew -> R.string.for_you_no_new_recommendations
+                                            else -> R.string.for_you_refresh_failed
+                                        }
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                 }
-                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                )
+                            }
+                        },
+                    )
+                    if (shouldSnapAfterOutcome && latestSourceKey == sourceKey) {
+                        snapRefreshedTimelineToTop()
+                    }
+                } else {
+                    state.refreshSuspend()
+                    if (latestSourceKey == sourceKey) {
+                        snapRefreshedTimelineToTop()
+                    }
+                }
             }
             changeLogState?.dismissChangeLog()
         },
@@ -752,53 +808,6 @@ internal fun TimelineItemContent(
                 }
 
                 status(state.listState, onLoadGap = state::loadGap)
-            }
-            if (state.reading != null || state.listState is dev.dimension.flare.common.PagingState.Success) {
-                AnimatedVisibility(
-                    state.showNewToots,
-                    enter = slideInVertically { -it },
-                    exit = slideOutVertically { -it },
-                    modifier =
-                        Modifier
-                            .padding(paddingWithStatusBar)
-                            .align(Alignment.TopCenter),
-                ) {
-                    GlassButton(
-                        onClick = {
-                            state.onNewTootsShown()
-                            if (state.reading != null) {
-                                state.reading?.showLatest()
-                            } else {
-                                scope.launch {
-                                    state.lazyListState.scrollToItem(0)
-                                }
-                            }
-                        },
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FAIcon(
-                                imageVector = FontAwesomeIcons.Solid.AnglesUp,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            val ctx = LocalContext.current
-                            val newTootsText =
-                                if (state.reading != null) {
-                                    stringResource(R.string.home_timeline_view_latest)
-                                } else {
-                                    ctx.resources.getQuantityString(
-                                        R.plurals.home_timeline_new_toots,
-                                        state.newPostsCount,
-                                        state.newPostsCount,
-                                    )
-                                }
-                            GlassSwap(newTootsText, LocalTextStyle.current.copy(color = LocalContentColor.current))
-                        }
-                    }
-                }
             }
         },
     )

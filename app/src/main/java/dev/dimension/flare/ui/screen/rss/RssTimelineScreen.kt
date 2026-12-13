@@ -1,6 +1,7 @@
 package dev.dimension.flare.ui.screen.rss
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -16,8 +17,10 @@ import dev.dimension.flare.ui.component.BackButton
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
-import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
+import dev.dimension.flare.ui.component.SnapTimelineToTopOnRefreshEffect
+import dev.dimension.flare.ui.component.firstTimelinePostKey
+import dev.dimension.flare.ui.component.rememberTimelineRefreshTopTracker
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.status
 import dev.dimension.flare.ui.model.onSuccess
@@ -59,8 +62,18 @@ internal fun RssTimelineScreen(
         modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
     ) { contentPadding ->
         state.timelineState.onSuccess { state ->
+            val lazyListState = rememberLazyStaggeredGridState()
+            val refreshTopTracker = rememberTimelineRefreshTopTracker()
+            SnapTimelineToTopOnRefreshEffect(
+                lazyListState = lazyListState,
+                isRefreshing = state.listState.isRefreshing,
+                headItemKey = state.listState.firstTimelinePostKey(),
+                tracker = refreshTopTracker,
+                topAppBarScrollBehavior = topAppBarScrollBehavior,
+            )
             RefreshContainer(
                 onRefresh = {
+                    refreshTopTracker.notifyRefreshRequested()
                     scope.launch {
                         state.refresh()
                     }
@@ -69,6 +82,7 @@ internal fun RssTimelineScreen(
                 indicatorPadding = contentPadding,
                 content = {
                     LazyStatusVerticalStaggeredGrid(
+                        state = lazyListState,
                         contentPadding = contentPadding,
                         modifier = Modifier.fillMaxSize(),
                     ) {

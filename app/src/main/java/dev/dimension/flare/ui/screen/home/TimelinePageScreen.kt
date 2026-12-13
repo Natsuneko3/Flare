@@ -2,6 +2,7 @@ package dev.dimension.flare.ui.screen.home
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,7 +19,10 @@ import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
+import dev.dimension.flare.ui.component.SnapTimelineToTopOnRefreshEffect
 import dev.dimension.flare.ui.component.Text
+import dev.dimension.flare.ui.component.firstTimelinePostKey
+import dev.dimension.flare.ui.component.rememberTimelineRefreshTopTracker
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.status
 import dev.dimension.flare.ui.presenter.TimelinePagePresenter
@@ -50,17 +54,29 @@ internal fun TimelinePageScreen(
     FlareScaffold(
         topBar = { FlareTopAppBar(title = { Text(text = page.title) }, navigationIcon = { BackButton(onBack) }) },
     ) { padding ->
+        val lazyListState = rememberLazyStaggeredGridState()
+        val refreshTopTracker = rememberTimelineRefreshTopTracker()
+        SnapTimelineToTopOnRefreshEffect(
+            lazyListState = lazyListState,
+            isRefreshing = state.isRefreshing,
+            headItemKey = state.listState.firstTimelinePostKey(),
+            tracker = refreshTopTracker,
+        )
         CompositionLocalProvider(
             LocalTimelineAppearance provides TimelinePagePresenter.appearance(LocalTimelineAppearance.current),
         ) {
             RefreshContainer(
-                onRefresh = state::refreshSync,
+                onRefresh = {
+                    refreshTopTracker.notifyRefreshRequested()
+                    state.refreshSync()
+                },
                 isRefreshing = state.isRefreshing,
                 indicatorPadding = padding,
                 modifier = Modifier.fillMaxSize(),
                 content = {
                     LazyStatusVerticalStaggeredGrid(
                         columns = StaggeredGridCells.Fixed(1),
+                        state = lazyListState,
                         contentPadding = padding,
                         modifier = Modifier.fillMaxSize(),
                     ) { status(state.listState, detailStatusKey = page.detailStatusKey) }
