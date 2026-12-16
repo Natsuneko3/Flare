@@ -94,6 +94,9 @@ import dev.dimension.flare.ui.route.Router
 import dev.dimension.flare.ui.route.hasVisibleMediaViewer
 import dev.dimension.flare.ui.screen.serviceselect.LocalAndroidChallengeReloginHandler
 import dev.dimension.flare.ui.screen.splash.SplashScreen
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import moe.tlaster.precompose.molecule.producePresenter
 
@@ -161,6 +164,12 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                         currentWindowAdaptiveInfoV2(),
                     )
                 }
+            val isHomeRouteCurrent = state.topLevelBackStack.takeSuccess()?.currentKey is Route.Home
+            LaunchedEffect(isHomeRouteCurrent) {
+                if (!isHomeRouteCurrent) {
+                    state.homeRefreshRegistry.cancelPending()
+                }
+            }
             Box {
                 NavigationSuiteScaffold2(
                     wideNavigationRailState = state.wideNavigationRailState,
@@ -172,7 +181,7 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                             ?.backStack
                             ?.hasVisibleMediaViewer() != true,
                     showFab =
-                        state.topLevelBackStack.takeSuccess()?.currentKey is Route.Home &&
+                        isHomeRouteCurrent &&
                             state.homeRefreshRegistry.hasTarget,
                     isFabRefreshing = state.homeRefreshRegistry.isRefreshing,
                     onFabClicked = {
@@ -747,7 +756,7 @@ private fun navigate(
     topLevelBackStack: TopLevelBackStack<Route>?,
     topLevelRoutes: Set<Route>?,
     wideNavigationRailState: WideNavigationRailState,
-    scope: kotlinx.coroutines.CoroutineScope,
+    scope: CoroutineScope,
 ) {
     if (topLevelBackStack == null) return
     if (topLevelRoutes?.contains(route) == true) {
@@ -829,11 +838,215 @@ internal fun RegisterTabCallback(
     }
 }
 
+internal enum class HomeButtonRefreshResult {
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+internal class HomeButtonRefreshCoordinator<K>(
+    private val scope: CoroutineScope,
+) {
+    private var activeJob: Job? = null
+    private var activeGeneration: Int = 0
+    private var suppressUntilRefreshEnds by mutableStateOf(false)
+    private var isSettlingPostRefreshHead by mutableStateOf(false)
+
+    var isStarting by mutableStateOf(false)
+        private set
+
+    var isProgrammaticWaveArming by mutableStateOf(false)
+        private set
+
+    var hasPendingScrollToTop by mutableStateOf(false)
+        private set
+
+    var isAnimatingScrollToTop by mutableStateOf(false)
+        private set
+
+    val isRefreshing: Boolean
+        get() = isStarting || isProgrammaticWaveArming
+
+    val suppressInstantSnap: Boolean
+        get() =
+            isStarting ||
+                isProgrammaticWaveArming ||
+                hasPendingScrollToTop ||
+                isAnimatingScrollToTop ||
+                isSettlingPostRefreshHead ||
+                suppressUntilRefreshEnds
+
+    fun isBusy(isTimelineRefreshing: Boolean): Boolean =
+        isTimelineRefreshing || isStarting || isProgrammaticWaveArming || isAnimatingScrollToTop
+
+    fun onTimelineRefreshingChanged(isTimelineRefreshing: Boolean) {
+        if (isTimelineRefreshing) {
+            isProgrammaticWaveArming = false
+        } else {
+            suppressUntilRefreshEnds = false
+        }
+    }
+
+    fun onExternalRefreshStarted() {
+        cancelPending(isTimelineCurrentlyRefreshing = false)
+        suppressUntilRefreshEnds = false
+    }
+
+    fun cancelPending(isTimelineCurrentlyRefreshing: Boolean = false) {
+        val hadActiveOrPending =
+            isStarting ||
+                isProgrammaticWaveArming ||
+                hasPendingScrollToTop ||
+                isAnimatingScrollToTop ||
+                isSettlingPostRefreshHead
+        activeGeneration += 1
+        hasPendingScrollToTop = false
+        isStarting = false
+        isProgrammaticWaveArming = false
+        isAnimatingScrollToTop = false
+        isSettlingPostRefreshHead = false
+        if (hadActiveOrPending && isTimelineCurrentlyRefreshing) {
+            suppressUntilRefreshEnds = true
+        } else if (!isTimelineCurrentlyRefreshing) {
+            suppressUntilRefreshEnds = false
+        }
+        activeJob?.cancel()
+        activeJob = null
+    }
+
+    fun trigger(
+        sourceKey: K,
+        currentSourceKey: () -> K,
+        isVisible: () -> Boolean,
+        isTimelineRefreshing: () -> Boolean,
+        onDismissChangeLog: () -> Unit = {},
+        armProgrammaticWave: suspend () -> Unit = {},
+        executeRefresh: suspend () -> HomeButtonRefreshResult,
+        prepareForScrollToTop: suspend () -> Unit = {},
+        animateScrollToTop: suspend () -> Unit,
+        settlePostRefreshHead: (suspend () -> Unit)? = null,
+    ): Boolean {
+        if (!isVisible() || isBusy(isTimelineRefreshing())) {
+            return false
+        }
+        activeJob?.cancel()
+        activeJob = null
+        isSettlingPostRefreshHead = false
+        suppressUntilRefreshEnds = false
+
+        val token = ++activeGeneration
+        isStarting = true
+        hasPendingScrollToTop = true
+        onDismissChangeLog()
+
+        val job =
+            scope.launch {
+                try {
+                    if (activeGeneration != token || !hasPendingScrollToTop || !isVisible() || currentSourceKey() != sourceKey) {
+                        return@launch
+                    }
+                    if (!isTimelineRefreshing()) {
+                        isProgrammaticWaveArming = true
+                        armProgrammaticWave()
+                    }
+                    if (activeGeneration != token || !hasPendingScrollToTop || !isVisible() || currentSourceKey() != sourceKey) {
+                        return@launch
+                    }
+                    val outcome =
+                        try {
+                            executeRefresh()
+                        } finally {
+                            if (activeGeneration == token) {
+                                isProgrammaticWaveArming = false
+                                isStarting = false
+                            }
+                        }
+
+                    if (activeGeneration != token || !hasPendingScrollToTop || !isVisible() || currentSourceKey() != sourceKey) {
+                        if (activeGeneration == token) {
+                            hasPendingScrollToTop = false
+                        }
+                        return@launch
+                    }
+
+                    when (outcome) {
+                        HomeButtonRefreshResult.Completed -> {
+                            hasPendingScrollToTop = false
+                            isAnimatingScrollToTop = true
+                            try {
+                                prepareForScrollToTop()
+                                if (activeGeneration != token || !isVisible() || currentSourceKey() != sourceKey) {
+                                    return@launch
+                                }
+                                animateScrollToTop()
+                            } finally {
+                                if (activeGeneration == token) {
+                                    isAnimatingScrollToTop = false
+                                }
+                            }
+                            if (settlePostRefreshHead != null &&
+                                activeGeneration == token &&
+                                isVisible() &&
+                                currentSourceKey() == sourceKey
+                            ) {
+                                isSettlingPostRefreshHead = true
+                                try {
+                                    settlePostRefreshHead()
+                                } finally {
+                                    if (activeGeneration == token) {
+                                        isSettlingPostRefreshHead = false
+                                    }
+                                }
+                            }
+                        }
+
+                        HomeButtonRefreshResult.Failed,
+                        HomeButtonRefreshResult.Cancelled,
+                        -> {
+                            hasPendingScrollToTop = false
+                            if (isTimelineRefreshing()) {
+                                suppressUntilRefreshEnds = true
+                            }
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    if (activeGeneration == token && isTimelineRefreshing()) {
+                        suppressUntilRefreshEnds = true
+                    }
+                    throw e
+                } catch (_: Throwable) {
+                    if (activeGeneration == token) {
+                        hasPendingScrollToTop = false
+                        if (isTimelineRefreshing()) {
+                            suppressUntilRefreshEnds = true
+                        }
+                    }
+                } finally {
+                    if (activeGeneration == token) {
+                        isProgrammaticWaveArming = false
+                        isStarting = false
+                        hasPendingScrollToTop = false
+                        isAnimatingScrollToTop = false
+                        isSettlingPostRefreshHead = false
+                        activeJob = null
+                    }
+                }
+            }
+        if (job.isActive) {
+            activeJob = job
+        }
+        return true
+    }
+}
+
 internal class HomeRefreshTarget(
     onRefresh: () -> Unit,
     isRefreshing: Boolean = false,
+    onCancelPending: () -> Unit = {},
 ) {
     var onRefresh: () -> Unit = onRefresh
+        internal set
+    var onCancelPending: () -> Unit = onCancelPending
         internal set
     var isRefreshing by mutableStateOf(isRefreshing)
         internal set
@@ -855,7 +1068,15 @@ internal class HomeRefreshRegistry {
     }
 
     fun unregister(target: HomeRefreshTarget) {
-        targets.remove(target)
+        if (targets.remove(target)) {
+            target.onCancelPending.invoke()
+        }
+    }
+
+    fun cancelPending() {
+        targets.toList().forEach { target ->
+            target.onCancelPending.invoke()
+        }
     }
 
     fun refresh() {
@@ -877,18 +1098,22 @@ private val LocalHomeRefreshRegistry =
 internal fun RegisterHomeRefreshCallback(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
+    onCancelPending: () -> Unit = {},
 ) {
     val registry = LocalHomeRefreshRegistry.current ?: return
     val latestOnRefresh by rememberUpdatedState(onRefresh)
+    val latestOnCancelPending by rememberUpdatedState(onCancelPending)
     val target =
         remember {
             HomeRefreshTarget(
                 onRefresh = { latestOnRefresh.invoke() },
                 isRefreshing = isRefreshing,
+                onCancelPending = { latestOnCancelPending.invoke() },
             )
         }
     SideEffect {
         target.onRefresh = { latestOnRefresh.invoke() }
+        target.onCancelPending = { latestOnCancelPending.invoke() }
         target.isRefreshing = isRefreshing
     }
     DisposableEffect(registry, target) {
