@@ -695,6 +695,20 @@ internal fun TimelineItemContent(
         }
     }
 
+    suspend fun awaitTimelineRefreshNotLoading() {
+        val isStillLoading = {
+            latestState.isRefreshing ||
+                latestState.listState is PagingState.Loading ||
+                latestState.listState.refreshLoadState is LoadState.Loading
+        }
+        if (!isStillLoading() && latestVisibility) {
+            withFrameNanos { }
+        }
+        if (isStillLoading()) {
+            snapshotFlow { isStillLoading() }.first { !it }
+        }
+    }
+
     suspend fun executePullTimelineRefresh(sourceKey: Pair<String, String>) {
         if (latestState.supportsRecommendationRefresh) {
             latestState.refreshTimelineFromPull(
@@ -711,17 +725,10 @@ internal fun TimelineItemContent(
             )
         } else {
             latestState.refreshSuspend()
+            awaitTimelineRefreshNotLoading()
             if (latestSourceKey == sourceKey && latestState.listState.refreshLoadState !is LoadState.Error) {
                 snapRefreshedTimelineToTop()
             }
-        }
-    }
-
-    suspend fun awaitTimelineRefreshNotLoading() {
-        if (latestState.isRefreshing || latestState.listState is PagingState.Loading) {
-            snapshotFlow {
-                latestState.isRefreshing || latestState.listState is PagingState.Loading
-            }.first { !it }
         }
     }
 

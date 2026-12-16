@@ -358,10 +358,14 @@ internal fun PagingSnapshot.initialErrorOrNull(): Throwable? =
         ?: (mediator?.append as? LoadState.Error)?.error
 
 internal fun PagingSnapshot.effectiveRefreshLoadState(): LoadState =
-    (refresh as? LoadState.Error)
-        ?: (source.refresh as? LoadState.Error)
-        ?: (mediator?.refresh as? LoadState.Error)
-        ?: refresh
+    if (hasPendingRefresh()) {
+        LoadState.Loading
+    } else {
+        (refresh as? LoadState.Error)
+            ?: (source.refresh as? LoadState.Error)
+            ?: (mediator?.refresh as? LoadState.Error)
+            ?: refresh
+    }
 
 internal fun PagingSnapshot.hasPendingRefresh(): Boolean =
     refresh is LoadState.Loading ||

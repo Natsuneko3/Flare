@@ -2,9 +2,12 @@ package dev.dimension.flare.ui.screen.home
 
 import androidx.compose.ui.unit.Constraints
 import androidx.paging.LoadState
+import dev.dimension.flare.common.PagingItems
 import dev.dimension.flare.common.PagingState
 import dev.dimension.flare.common.refreshLoadState
+import dev.dimension.flare.common.toPagingState
 import dev.dimension.flare.ui.component.calculateFloatingBottomBarItemMaxWidths
+import dev.dimension.flare.ui.model.UiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -174,6 +177,8 @@ class HomeRefreshRegistryTest {
             // Complete timeline refresh: only now should smooth animated scroll-to-top run.
             refreshGate.complete(Unit)
             runCurrent()
+            assertFalse(coordinator.isRefreshing)
+            syncTargetState()
             assertEquals(1, preparedForScroll)
             assertEquals(1, animatedScrollCalls)
             assertEquals(0, scrollIndex)
@@ -213,8 +218,8 @@ class HomeRefreshRegistryTest {
                     armProgrammaticWave = { waveArmed = true },
                     executeRefresh = {
                         refreshExecuted = true
-                        val state: PagingState<String> = PagingState.Empty {}
-                        if (state.refreshLoadState is LoadState.Error) {
+                        val refreshState: LoadState = LoadState.NotLoading(endOfPaginationReached = false)
+                        if (refreshState is LoadState.Error) {
                             HomeButtonRefreshResult.Failed
                         } else {
                             HomeButtonRefreshResult.Completed
@@ -318,7 +323,8 @@ class HomeRefreshRegistryTest {
             var animateScrollCount = 0
 
             // 1. Paging3 LoadState.Error outcome must not scroll to top and must reset pending state.
-            val errorPagingState: PagingState<String> = PagingState.Error(IOException("offline")) {}
+            val errorPagingState: PagingState<String> =
+                UiState.Error<PagingItems<String>>(IOException("offline")).toPagingState()
             assertTrue(errorPagingState.refreshLoadState is LoadState.Error)
 
             assertTrue(

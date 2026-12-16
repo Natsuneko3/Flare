@@ -137,6 +137,23 @@ class PagingStateTest {
                     refreshState = LoadState.Error(mediatorFailure),
                 ).refreshLoadState,
         )
+
+        val reloadingOverStaleMediatorError =
+            createSnapshot(
+                refresh = LoadState.Loading,
+                prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                append = LoadState.NotLoading(endOfPaginationReached = false),
+                sourceRefresh = LoadState.Loading,
+                sourcePrepend = LoadState.NotLoading(endOfPaginationReached = false),
+                sourceAppend = LoadState.NotLoading(endOfPaginationReached = false),
+                mediator =
+                    LoadStates(
+                        refresh = LoadState.Error(mediatorFailure),
+                        prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                        append = LoadState.NotLoading(endOfPaginationReached = false),
+                    ),
+            )
+        assertIs<LoadState.Loading>(reloadingOverStaleMediatorError.effectiveRefreshLoadState())
     }
 }
 
