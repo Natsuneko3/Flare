@@ -26,8 +26,8 @@ internal data class TagTimelineVariables(
     val cursor: String? = null,
     @Required
     val includePromotedContent: Boolean = true,
-    @Required
-    val requestContext: String = "launch",
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val requestContext: String? = null,
     val tag: String,
     @Required
     val withCommunity: Boolean = true,

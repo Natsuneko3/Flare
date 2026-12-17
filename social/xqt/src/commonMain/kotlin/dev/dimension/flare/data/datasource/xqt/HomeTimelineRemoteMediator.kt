@@ -5,93 +5,87 @@ import dev.dimension.flare.common.encodeJson
 import dev.dimension.flare.data.database.cache.mapper.cursor
 import dev.dimension.flare.data.database.cache.mapper.tweets
 import dev.dimension.flare.data.datasource.microblog.paging.CacheableRemoteLoader
+import dev.dimension.flare.data.datasource.microblog.paging.ItemAccessObserver
 import dev.dimension.flare.data.datasource.microblog.paging.PagingRequest
 import dev.dimension.flare.data.datasource.microblog.paging.PagingResult
 import dev.dimension.flare.data.datasource.microblog.paging.RecommendationRefreshSource
 import dev.dimension.flare.data.network.xqt.XQTService
-import dev.dimension.flare.data.network.xqt.api.TweetApi
+import dev.dimension.flare.data.network.xqt.XQTTimelineQueryIds
+import dev.dimension.flare.data.network.xqt.api.HomeTimelineApi
+import dev.dimension.flare.data.network.xqt.model.HomeTimelineGraphqlRequest
+import dev.dimension.flare.data.network.xqt.model.HomeTimelineRequest
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.mapper.render
-import kotlinx.serialization.Required
-import kotlinx.serialization.Serializable
 
 @OptIn(ExperimentalPagingApi::class)
 internal class HomeTimelineRemoteMediator(
-    private val service: XQTService,
+    private val service: HomeTimelineApi,
     private val accountKey: MicroBlogKey,
     private val enableRanking: Boolean = false,
-) : CacheableRemoteLoader<UiTimelineV2> {
+    seenTweetTracker: XQTSeenTweetTracker = XQTSeenTweetTracker(accountKey),
+) : CacheableRemoteLoader<UiTimelineV2>,
+    ItemAccessObserver {
     override val canJoinTimeline: Boolean get() = !enableRanking
     override val pagingKey: String = if (enableRanking) "popular_$accountKey" else "home_$accountKey"
+    private val session =
+        SeenTrackedTimelineSession(
+            accountKey = accountKey,
+            seenTweetTracker = seenTweetTracker,
+            useTopCursor = enableRanking,
+        )
+
+    override fun onItemAccessed(item: UiTimelineV2) {
+        session.onItemAccessed(item)
+    }
 
     override suspend fun load(
         pageSize: Int,
         request: PagingRequest,
-    ): PagingResult<UiTimelineV2> {
-        val response =
-            when (request) {
-                PagingRequest.Refresh -> {
-                    service.getHomeLatestTimeline(
+    ): PagingResult<UiTimelineV2> =
+        session.load(request) { cursor, requestContext, seenTweetIds ->
+            service.postHomeLatestTimeline(
+                request =
+                    HomeTimelineGraphqlRequest(
                         variables =
                             HomeTimelineRequest(
                                 count = pageSize.toLong(),
                                 enableRanking = enableRanking,
-                            ).encodeJson(),
-                    )
-                }
-
-                is PagingRequest.Prepend -> {
-                    return PagingResult(
-                        endOfPaginationReached = true,
-                    )
-                }
-
-                is PagingRequest.Append -> {
-                    service.getHomeLatestTimeline(
-                        variables =
-                            HomeTimelineRequest(
-                                count = pageSize.toLong(),
-                                enableRanking = enableRanking,
-                                cursor = request.nextKey,
-                            ).encodeJson(),
-                    )
-                }
-            }.body()
-        val timeline =
-            response
-                ?.data
-                ?.home
-                ?.homeTimelineUrt
-        val cursor = timeline?.instructions.orEmpty().cursor()
-        val tweet = timeline?.tweets().orEmpty()
-
-        return PagingResult(
-            endOfPaginationReached = tweet.isEmpty(),
-            data = tweet.mapNotNull { it.render(accountKey) },
-            nextKey = cursor,
-        )
-    }
+                                cursor = cursor,
+                                requestContext = requestContext,
+                                seenTweetIds = seenTweetIds,
+                            ),
+                        queryId = XQTTimelineQueryIds.HOME_LATEST_TIMELINE,
+                    ),
+            )
+        }
 }
 
 @OptIn(ExperimentalPagingApi::class)
 internal class FeaturedTimelineRemoteMediator(
-    private val service: TweetApi,
+    private val service: HomeTimelineApi,
     private val accountKey: MicroBlogKey,
-) : RecommendationRefreshSource {
+    seenTweetTracker: XQTSeenTweetTracker = XQTSeenTweetTracker(accountKey),
+) : RecommendationRefreshSource,
+    ItemAccessObserver {
     override suspend fun loadRecommendations(
         pageSize: Int,
         cursor: String?,
         seenPostIds: List<String>,
     ): PagingResult<UiTimelineV2> {
         val response =
-            service.getHomeTimeline(
-                variables =
-                    HomeTimelineRequest(
-                        count = pageSize.toLong(),
-                        cursor = cursor,
-                        seenTweetIds = seenPostIds.takeLast(100),
-                    ).encodeJson(),
+            service.postHomeTimeline(
+                request =
+                    HomeTimelineGraphqlRequest(
+                        variables =
+                            HomeTimelineRequest(
+                                count = pageSize.toLong(),
+                                cursor = cursor,
+                                requestContext = if (cursor == null) "launch" else null,
+                                seenTweetIds = seenPostIds.takeLast(100),
+                            ),
+                        queryId = XQTTimelineQueryIds.HOME_TIMELINE,
+                    ),
             )
         check(response.isSuccessful) { "Unable to request recommendations" }
         val body = checkNotNull(response.body()) { "The recommendation response is missing its timeline" }
@@ -106,51 +100,36 @@ internal class FeaturedTimelineRemoteMediator(
 
     override val pagingKey: String = "featured_$accountKey"
     override val refreshGapOncePerSession = true
+    private val session =
+        SeenTrackedTimelineSession(
+            accountKey = accountKey,
+            seenTweetTracker = seenTweetTracker,
+            useTopCursor = true,
+        )
+
+    override fun onItemAccessed(item: UiTimelineV2) {
+        session.onItemAccessed(item)
+    }
 
     override suspend fun load(
         pageSize: Int,
         request: PagingRequest,
-    ): PagingResult<UiTimelineV2> {
-        val response =
-            when (request) {
-                PagingRequest.Refresh -> {
-                    service.getHomeTimeline(
+    ): PagingResult<UiTimelineV2> =
+        session.load(request) { cursor, requestContext, seenTweetIds ->
+            service.postHomeTimeline(
+                request =
+                    HomeTimelineGraphqlRequest(
                         variables =
                             HomeTimelineRequest(
                                 count = pageSize.toLong(),
-                            ).encodeJson(),
-                    )
-                }
-
-                is PagingRequest.Prepend -> {
-                    return PagingResult(
-                        endOfPaginationReached = true,
-                    )
-                }
-
-                is PagingRequest.Append -> {
-                    service.getHomeTimeline(
-                        variables =
-                            HomeTimelineRequest(
-                                count = pageSize.toLong(),
-                                cursor = request.nextKey,
-                            ).encodeJson(),
-                    )
-                }
-            }.body()
-        val timeline =
-            response
-                ?.data
-                ?.home
-                ?.homeTimelineUrt
-        val tweet = timeline?.tweets().orEmpty()
-
-        return PagingResult(
-            endOfPaginationReached = tweet.isEmpty(),
-            data = tweet.mapNotNull { it.render(accountKey) },
-            nextKey = timeline?.instructions.orEmpty().cursor(),
-        )
-    }
+                                cursor = cursor,
+                                requestContext = requestContext,
+                                seenTweetIds = seenTweetIds,
+                            ),
+                        queryId = XQTTimelineQueryIds.HOME_TIMELINE,
+                    ),
+            )
+        }
 }
 
 @OptIn(ExperimentalPagingApi::class)
@@ -171,6 +150,7 @@ internal class BookmarkTimelineRemoteMediator(
                         variables =
                             HomeTimelineRequest(
                                 count = pageSize.toLong(),
+                                requestContext = "launch",
                             ).encodeJson(),
                     )
                 }
@@ -187,6 +167,7 @@ internal class BookmarkTimelineRemoteMediator(
                             HomeTimelineRequest(
                                 count = pageSize.toLong(),
                                 cursor = request.nextKey,
+                                requestContext = "launch",
                             ).encodeJson(),
                     )
                 }
@@ -205,21 +186,3 @@ internal class BookmarkTimelineRemoteMediator(
         )
     }
 }
-
-@Serializable
-internal data class HomeTimelineRequest(
-    @Required
-    val count: Long? = null,
-    val enableRanking: Boolean = false,
-    val cursor: String? = null,
-    @Required
-    val includePromotedContent: Boolean = true,
-    @Required
-    val latestControlAvailable: Boolean = true,
-    @Required
-    val requestContext: String = "launch",
-    @Required
-    val withCommunity: Boolean = true,
-    @Required
-    val seenTweetIds: List<String> = emptyList(),
-)

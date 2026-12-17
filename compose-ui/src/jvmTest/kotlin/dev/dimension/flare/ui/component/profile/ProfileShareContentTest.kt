@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -245,7 +247,7 @@ class ProfileShareContentTest {
                     LocalUriHandler provides uriHandler,
                 ) {
                     Box(Modifier.width(360.dp)) {
-                        ProfileShareContent(profile = profile)
+                        ProfileShareContent(profile = profile, modifier = Modifier.testTag("share-profile"))
                     }
                 }
             }
@@ -264,7 +266,12 @@ class ProfileShareContentTest {
             profile = null
         }
 
-        compose.onNodeWithText("Loading user").assertIsDisplayed()
-        compose.onNodeWithText("Loading user").assertTopPositionInRootIsEqualTo(150.dp)
+        compose.onNodeWithText("Tokyo", useUnmergedTree = true).assertDoesNotExist()
+        // The glass skeleton replaces the profile with a 360 dp card and 8 dp padding on each edge.
+        compose.onNodeWithTag("share-profile").apply {
+            assertIsDisplayed()
+            assertTopPositionInRootIsEqualTo(0.dp)
+            assertHeightIsEqualTo(376.dp)
+        }
     }
 }

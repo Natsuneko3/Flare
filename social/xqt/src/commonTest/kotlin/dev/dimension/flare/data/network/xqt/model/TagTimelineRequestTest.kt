@@ -24,6 +24,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
@@ -49,10 +50,11 @@ class TagTimelineRequestTest {
                 variables =
                     TagTimelineVariables(
                         count = 20,
+                        requestContext = "launch",
                         tag = "1925949503837798401",
                     ),
             )
-        val root = JSON.parseToJsonElement(request.encodeJson()).jsonObject
+        val root = JSON.parseToJsonElement(XQT_JSON.encodeToString(request)).jsonObject
         val variables = root.getValue("variables").jsonObject
         val features = root.getValue("features").jsonObject
 
@@ -75,18 +77,34 @@ class TagTimelineRequestTest {
     }
 
     @Test
-    fun cursorIsOnlyAddedForPagination() {
-        val variables =
+    fun cursorAndRequestContextSerializeExplicitlyAndOmitWhenNull() {
+        val ptrVariables =
+            TagTimelineVariables(
+                count = 20,
+                cursor = "top-page",
+                requestContext = "ptr",
+                tag = "tag-id",
+                seenTweetIds = listOf("100", "200"),
+            )
+
+        assertEquals(
+            """{"count":20,"cursor":"top-page","includePromotedContent":true,"requestContext":"ptr","tag":"tag-id","withCommunity":true,"seenTweetIds":["100","200"]}""",
+            XQT_JSON.encodeToString(ptrVariables),
+        )
+
+        val appendVariables =
             TagTimelineVariables(
                 count = 20,
                 cursor = "next-page",
                 tag = "tag-id",
+                seenTweetIds = listOf("100"),
             )
 
         assertEquals(
-            """{"count":20,"cursor":"next-page","includePromotedContent":true,"requestContext":"launch","tag":"tag-id","withCommunity":true,"seenTweetIds":[]}""",
-            variables.encodeJson(),
+            """{"count":20,"cursor":"next-page","includePromotedContent":true,"tag":"tag-id","withCommunity":true,"seenTweetIds":["100"]}""",
+            appendVariables.encodeJson(),
         )
+        assertEquals(appendVariables.encodeJson(), XQT_JSON.encodeToString(appendVariables))
     }
 
     @Test

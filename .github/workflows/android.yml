@@ -108,6 +108,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          ./gradlew --stop || true
       - &android-ui-regressions
         id: android-ui-regressions
         name: Run Android UI regressions
@@ -117,10 +118,9 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.dimension.flare.ui.component.GlassControlsTest,dev.dimension.flare.ui.screen.settings.ProxySettingsContentTest,dev.dimension.flare.ui.screen.settings.PluginManagementMenuTest,dev.dimension.flare.ui.screen.settings.PluginExtensionScreenTest,dev.dimension.flare.common.WebViewProxyTest,dev.dimension.flare.ui.screen.gallery.GalleryDetailScreenTest,dev.dimension.flare.ui.screen.media.ImageTranslationErrorDialogTest,dev.dimension.flare.ui.screen.media.ImageLoadingIndicatorTest,dev.dimension.flare.ui.component.status.PostAppearanceTest#profileTabsStaySelectedWhenTheLastPageIsRemoved
-            ./gradlew :compose-ui:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.class=dev.dimension.flare.ui.component.SurfaceBindingManagerTest
-      - name: Upload failed Android UI regression reports
+          script: bash .github/scripts/run_android_ui_regressions.sh
+      - &upload-android-ui-reports
+        name: Upload failed Android UI regression reports
         if: failure() && steps.android-ui-regressions.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
@@ -245,12 +245,32 @@ jobs:
           echo "FLARE_TEST_SIMULATOR=$simulator" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$simulator" -b
           xcrun simctl keychain "$simulator" add-root-cert shared/src/jvmTest/resources/proxy/localhost-cert.pem
+      - name: Resolve iOS Swift packages
+        working-directory: ./appleApp
+        run: |
+          for attempt in 1 2 3; do
+            if xcodebuild -resolvePackageDependencies \
+              -project Flare.xcodeproj \
+              -scheme CI-iOS \
+              -destination "platform=iOS Simulator,id=$FLARE_TEST_SIMULATOR" \
+              -derivedDataPath build/DerivedData; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "SwiftPM resolution failed (attempt $attempt of 3). Retrying."
+              rm -rf "$HOME/Library/Caches/org.swift.swiftpm/repositories"
+              sleep "$((attempt * 10))"
+            fi
+          done
+          exit 1
       - name: Build iOS app and regression targets once
         working-directory: ./appleApp
         run: |
           xcodebuild build-for-testing -project Flare.xcodeproj -scheme CI-iOS \
             -destination "platform=iOS Simulator,id=$FLARE_TEST_SIMULATOR" \
-            -derivedDataPath build/DerivedData -skipPackagePluginValidation -skipMacroValidation \
+            -derivedDataPath build/DerivedData \
+            -disableAutomaticPackageResolution -skipPackageUpdates \
+            -skipPackagePluginValidation -skipMacroValidation \
             GRADLE_JVM_ARGS="-Xmx4G -Dfile.encoding=UTF-8" CODE_SIGNING_ALLOWED=NO
       - name: Run native proxy, playback, and timeline regressions
         working-directory: ./appleApp
@@ -380,6 +400,7 @@ jobs:
         run: ./gradlew jvmTest testAndroidHostTest :app:check :app:lint -x ktlintCheck --stacktrace
       - *enable-emulator-acceleration
       - *android-ui-regressions
+      - *upload-android-ui-reports
       - name: Build Android store bundle
         run: ./gradlew :app:bundleRelease -x ktlintCheck --stacktrace
       - name: Prepare Android store bundle

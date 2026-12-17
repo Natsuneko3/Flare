@@ -5,11 +5,12 @@ import de.jensklingenberg.ktorfit.ktorfit
 import dev.dimension.flare.data.datasource.microblog.paging.PagingRequest
 import dev.dimension.flare.data.network.nullableFallbackJson
 import dev.dimension.flare.data.network.xqt.XQT_JSON
-import dev.dimension.flare.data.network.xqt.api.createTweetApi
+import dev.dimension.flare.data.network.xqt.api.createHomeTimelineApi
 import dev.dimension.flare.model.MicroBlogKey
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
@@ -174,7 +175,8 @@ class FeaturedRecommendationRequestTest {
             }
         }
 
-    private fun HttpRequestData.variables(): JsonObject = Json.parseToJsonElement(checkNotNull(url.parameters["variables"])).jsonObject
+    private suspend fun HttpRequestData.variables(): JsonObject =
+        Json.parseToJsonElement(body.toByteArray().decodeToString()).jsonObject.getValue("variables").jsonObject
 
     private suspend fun withMediator(
         body: String = EMPTY_TIMELINE,
@@ -198,7 +200,7 @@ class FeaturedRecommendationRequestTest {
                 baseUrl("https://example.com/")
                 httpClient(client)
                 converterFactories(ResponseConverterFactory())
-            }.createTweetApi()
+            }.createHomeTimelineApi()
         try {
             block(FeaturedTimelineRemoteMediator(api, MicroBlogKey("account", "x.com")))
         } finally {

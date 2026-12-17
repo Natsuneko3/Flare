@@ -36,6 +36,7 @@ import dev.dimension.flare.compose.ui.status_empty
 import dev.dimension.flare.compose.ui.status_loadmore_end
 import dev.dimension.flare.data.model.TimelineDisplayMode
 import dev.dimension.flare.model.MicroBlogKey
+import dev.dimension.flare.ui.component.AvatarScaleRole
 import dev.dimension.flare.ui.component.ErrorContent
 import dev.dimension.flare.ui.component.FAIcon
 import dev.dimension.flare.ui.component.GlassTimelineSkeletonItem
@@ -44,6 +45,7 @@ import dev.dimension.flare.ui.component.placeholder
 import dev.dimension.flare.ui.component.platform.PlatformCircularProgressIndicator
 import dev.dimension.flare.ui.component.platform.PlatformText
 import dev.dimension.flare.ui.component.rememberGlassShimmerPhase
+import dev.dimension.flare.ui.component.scaledAvatarSize
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.theme.PlatformTheme
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
@@ -298,7 +300,7 @@ public fun UserPlaceholder(
         Box(
             modifier =
                 Modifier
-                    .size(if (isPost) StatusComponentDefaults.avatarSize else 44.dp)
+                    .size(scaledAvatarSize(if (isPost) AvatarScaleRole.Post else AvatarScaleRole.Standard))
                     .clip(CircleShape)
                     .placeholder(true),
         )

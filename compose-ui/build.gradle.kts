@@ -134,6 +134,12 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 }
 
+tasks.named<org.gradle.api.tasks.testing.Test>("jvmTest") {
+    // Compose semantics tests match the English resource strings.
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
+}
+
 // Keep the debug compile check available with the single-variant Android KMP plugin.
 tasks.register("compileDebugKotlinAndroid") {
     group = "verification"

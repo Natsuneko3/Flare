@@ -35,6 +35,15 @@ class RecommendationBatchLoaderTest {
     }
 
     @Test
+    fun forwardsPresentedPostsToTheUnderlyingTimelineObserver() {
+        val source = Source()
+        val loader = RecommendationBatchLoader(source, "tab")
+        val item = post(1)
+        loader.onItemAccessed(item)
+        assertSame(item, source.accessed.single())
+    }
+
+    @Test
     fun ordinaryPagingStillDelegatesWithoutRecommendationFiltering() =
         runTest {
             val source = Source()
@@ -256,7 +265,14 @@ class RecommendationBatchLoaderTest {
 
     private class Source(
         override val pagingKey: String = "featured_account",
-    ) : RecommendationRefreshSource {
+    ) : RecommendationRefreshSource,
+        ItemAccessObserver {
+        val accessed = mutableListOf<UiTimelineV2>()
+
+        override fun onItemAccessed(item: UiTimelineV2) {
+            accessed += item
+        }
+
         val requests = mutableListOf<Request>()
         val normalRequests = mutableListOf<Pair<Int, PagingRequest>>()
         val normalPage = PagingResult<UiTimelineV2>(nextKey = "normal")

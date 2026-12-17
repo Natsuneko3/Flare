@@ -12,12 +12,8 @@ final class StatusShareTests: XCTestCase {
         let missing = UiMediaImage(url: "file:///nonexistent-flare-share-preview.png", proxy: ProxyRef.Global.shared)
         let root = post("cached", textBlocks: ["Cached post"], images: cached.images + [missing])
         try await withShareSheet(data: root) { host in
-            for _ in 0..<100 {
-                host.view.layoutIfNeeded()
-                if greenPixels(in: host.view, attachOnFailure: false) > 1_000 { break }
-                try await Task.sleep(for: .milliseconds(20))
-            }
-            XCTAssertGreaterThan(greenPixels(in: host.view), 1_000,
+            let count = try await waitForGreenPixels(in: host.view) { $0 > 1_000 }
+            XCTAssertGreaterThan(count, 1_000,
                                  "Cached content must remain visible even when screenshot preparation cannot finish")
         }
     }
@@ -26,8 +22,8 @@ final class StatusShareTests: XCTestCase {
         let (root, url) = try await cachedImagePost()
         defer { try? FileManager.default.removeItem(at: url) }
         try await withShareSheet(data: root) { host in
-            try await Task.sleep(for: .milliseconds(400))
-            XCTAssertGreaterThan(greenPixels(in: host.view), 1_000)
+            let initial = try await waitForGreenPixels(in: host.view) { $0 > 1_000 }
+            XCTAssertGreaterThan(initial, 1_000)
             let refreshed = UiTimelineV2.TimelinePostItem(
                 post: root,
                 presentation: UiTimelineV2.PostPresentation(message: nil, inlineParents: [], quotes: [], repost: nil, notificationKey: nil),
@@ -52,12 +48,10 @@ final class StatusShareTests: XCTestCase {
             translationDisplayState: .translated
         )
         try await withShareSheet(data: root) { host in
-            try await Task.sleep(for: .milliseconds(400))
-            let translatedOnly = greenPixels(in: host.view)
+            let translatedOnly = try await waitForGreenPixels(in: host.view) { $0 > 1_000 }
             XCTAssertGreaterThan(translatedOnly, 1_000)
             host.rootView = shareSheet(data: root, showOriginalWithTranslation: true)
-            try await Task.sleep(for: .milliseconds(400))
-            let withOriginal = greenPixels(in: host.view)
+            let withOriginal = try await waitForGreenPixels(in: host.view) { $0 > 100 && $0 < translatedOnly / 2 }
             XCTAssertGreaterThan(withOriginal, 100)
             XCTAssertLessThan(withOriginal, translatedOnly / 2,
                               "The original text must join the translated text and resize the live preview")
@@ -128,7 +122,7 @@ final class StatusShareTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertNil(logo.image, "A failed plugin image must not become a World icon")
         let iconSize = UIFont.preferredFont(forTextStyle: .body,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: .medium)).pointSize
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize - 2
         XCTAssertEqual(view.intrinsicContentSize, CGSize(width: iconSize, height: iconSize))
     }
 
@@ -152,7 +146,7 @@ final class StatusShareTests: XCTestCase {
         }
         let image = try XCTUnwrap(logo.image)
         let iconSize = UIFont.preferredFont(forTextStyle: .body,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: .medium)).pointSize
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize - 2
         XCTAssertEqual(image.size.width, iconSize, accuracy: 1)
         XCTAssertLessThanOrEqual(try XCTUnwrap(image.cgImage).width, Int(iconSize * view.traitCollection.displayScale) + 1)
         XCTAssertEqual(view.sizeThatFits(CGSize(width: 100, height: 20)), size)
@@ -597,6 +591,22 @@ final class StatusShareTests: XCTestCase {
             previousWindow?.makeKey()
         }
         try await operation(host)
+    }
+
+    private func waitForGreenPixels(
+        in view: UIView,
+        timeout: TimeInterval = 5,
+        predicate: (Int) -> Bool
+    ) async throws -> Int {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            view.layoutIfNeeded()
+            let count = greenPixels(in: view, attachOnFailure: false)
+            if predicate(count) { return count }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        view.layoutIfNeeded()
+        return greenPixels(in: view)
     }
 
     private func greenPixels(in view: UIView, attachOnFailure: Bool = true) -> Int {

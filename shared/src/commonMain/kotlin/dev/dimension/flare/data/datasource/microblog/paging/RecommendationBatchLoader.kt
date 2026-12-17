@@ -12,9 +12,14 @@ import kotlinx.coroutines.flow.update
 internal class RecommendationBatchLoader(
     private val source: RecommendationRefreshSource,
     tabId: String,
-) : CacheableRemoteLoader<UiTimelineV2> by source {
+) : CacheableRemoteLoader<UiTimelineV2> by source,
+    ItemAccessObserver {
     override val pagingKey: String = "for_you_batch:${source.pagingKey.length}:${source.pagingKey}:$tabId"
     private val viewed = MutableStateFlow<List<MicroBlogKey>>(emptyList())
+
+    override fun onItemAccessed(item: UiTimelineV2) {
+        (source as? ItemAccessObserver)?.onItemAccessed(item)
+    }
 
     fun markViewed(items: List<UiTimelineV2>) {
         val keys = items.mapNotNull { it.contentPostOrNull()?.statusKey }.filter { it.id.isNotBlank() }.distinct()

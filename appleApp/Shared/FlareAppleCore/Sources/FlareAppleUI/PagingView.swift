@@ -169,6 +169,7 @@ public extension PagingView {
         data: PagingState<T>,
         maxCount: Int? = nil,
         reversed: Bool = false,
+        id itemID: ((T) -> AnyHashable)? = nil,
         @ViewBuilder successContent: @escaping (T) -> SuccessContent,
         @ViewBuilder loadingContent: @escaping () -> LoadingContent
     ) where ErrorContent == ListErrorView, EmptyContent == ListEmptyView {
@@ -176,6 +177,7 @@ public extension PagingView {
             data: data,
             maxCount: maxCount,
             reversed: reversed,
+            id: itemID,
             emptyContent: { ListEmptyView() },
             errorContent: { error, retry in
                 ListErrorView(error: error) {
@@ -195,6 +197,7 @@ public extension PagingView {
         data: PagingState<T>,
         maxCount: Int? = nil,
         reversed: Bool = false,
+        id itemID: ((T) -> AnyHashable)? = nil,
         @ViewBuilder successContent: @escaping (T) -> SuccessContent,
         @ViewBuilder loadingContent: @escaping () -> LoadingContent,
         @ViewBuilder errorContent: @escaping (KotlinThrowable, @escaping () -> Void) -> ErrorContent
@@ -203,6 +206,7 @@ public extension PagingView {
             data: data,
             maxCount: maxCount,
             reversed: reversed,
+            id: itemID,
             emptyContent: { ListEmptyView() },
             errorContent: { error, retry in
                 errorContent(error, retry)
@@ -220,6 +224,7 @@ public extension PagingView {
         data: PagingState<T>,
         maxCount: Int? = nil,
         reversed: Bool = false,
+        id itemID: ((T) -> AnyHashable)? = nil,
         @ViewBuilder successContent: @escaping (T) -> SuccessContent,
         @ViewBuilder loadingContent: @escaping () -> LoadingContent,
         @ViewBuilder errorContent: @escaping (KotlinThrowable, @escaping () -> Void) -> ErrorContent,
@@ -229,6 +234,7 @@ public extension PagingView {
             data: data,
             maxCount: maxCount,
             reversed: reversed,
+            id: itemID,
             emptyContent: { emptyContent() },
             errorContent: { error, retry in
                 errorContent(error, retry)

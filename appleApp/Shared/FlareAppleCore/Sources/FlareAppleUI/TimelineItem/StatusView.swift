@@ -70,10 +70,11 @@ public struct StatusView: View {
     @Environment(\.translateConfig) private var translateConfig
     @Environment(\.openURL) private var openURL
     @Environment(\.timelineMediaOpenAction) private var timelineMediaOpenAction
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(macOS)
-    @ScaledMetric(relativeTo: .body) private var topEndIconSize = NSFont.preferredFont(forTextStyle: .body).pointSize
+    @ScaledMetric(relativeTo: .body) private var bodyFontSize = NSFont.preferredFont(forTextStyle: .body).pointSize
     #else
-    @ScaledMetric(relativeTo: .body) private var topEndIconSize: CGFloat = 17
+    @ScaledMetric(relativeTo: .body) private var bodyFontSize: CGFloat = 17
     #endif
     @ScaledMetric(relativeTo: .body) private var sideAvatarTopInset: CGFloat = 4
     private let data: UiTimelineV2.Post
@@ -142,9 +143,10 @@ public struct StatusView: View {
         let parents = inlineParents
         let user = data.user
         let hasFullWidthHeader = !usesSideAvatar && !isQuote && user != nil
+        let sideAvatarSize = AvatarScaleRole.post.scaledSize(for: dynamicTypeSize)
         let carouselEdgePadding = isQuote ? StatusQuoteLayout.padding : carouselOuterHorizontalPadding
         let attachmentShape = quoteAttachmentShape ?? RoundedRectangle(cornerRadius: isQuote ? 12 : 16)
-        let carouselLeadingPadding = carouselEdgePadding + (usesSideAvatar && user != nil ? 56 : 0)
+        let carouselLeadingPadding = carouselEdgePadding + (usesSideAvatar && user != nil ? sideAvatarSize + 8 : 0)
         let replyToHandle = withLeadingPadding || (showParents && !parents.isEmpty) ? nil : data.replyToHandle
         let translationDisplayed = data.translationDisplayState == .translated
         let showOriginal = translateConfig.showOriginalWithTranslation
@@ -251,8 +253,8 @@ public struct StatusView: View {
                         Rectangle()
                             .fill(Color.flareSeparator)
                             .frame(minWidth: 1, maxWidth: 1, alignment: .leading)
-                            .padding(.leading, 24)
-                            .padding(.top, 48 + sideAvatarTopInset)
+                            .padding(.leading, sideAvatarSize / 2)
+                            .padding(.top, sideAvatarSize + sideAvatarTopInset)
                     }
                 }
             }
@@ -262,7 +264,7 @@ public struct StatusView: View {
             ) {
                 if usesSideAvatar, let user {
                     AvatarView(data: user.avatar)
-                        .frame(width: 48, height: 48)
+                        .frame(width: sideAvatarSize, height: sideAvatarSize)
                         .accessibilityLabel(
                             Text(
                                 verbatim: openProfileAccessibilityLabel(handle: user.handle.display)
@@ -424,7 +426,7 @@ public struct StatusView: View {
                             }
                         }
                         .frame(
-                            minHeight: usesSideAvatarCarousel ? 48 + sideAvatarTopInset - firstAttachmentSpacing : nil,
+                            minHeight: usesSideAvatarCarousel ? max(0, sideAvatarSize + sideAvatarTopInset - firstAttachmentSpacing) : nil,
                             alignment: .topLeading
                         )
                     }
@@ -653,6 +655,10 @@ public struct StatusView: View {
         }
     }
 
+    private var topEndFontSize: CGFloat {
+        bodyFontSize - 2
+    }
+
     private func topEndContent(
         visibility: UiTimelineV2.PostVisibility?,
         translationDisplayState: TranslationDisplayState,
@@ -664,15 +670,15 @@ public struct StatusView: View {
     ) -> some View {
         HStack(spacing: 4) {
             if let visibility {
-                StatusVisibilityView(data: visibility, iconSize: topEndIconSize)
+                StatusVisibilityView(data: visibility, iconSize: topEndFontSize)
                     .flareSecondaryText()
             }
             if translationDisplayState != .hidden {
-                TranslateStatusComponent(data: translationDisplayState, iconSize: topEndIconSize)
+                TranslateStatusComponent(data: translationDisplayState, iconSize: topEndFontSize)
                     .flareSecondaryText()
             }
             if showPlatformLogo {
-                TabIcon(icon: platformIcon, size: topEndIconSize)
+                TabIcon(icon: platformIcon, size: topEndFontSize)
                     .flareSecondaryText()
                     .accessibilityLabel(
                         Text(
@@ -688,11 +694,12 @@ public struct StatusView: View {
             }
             if !isDetail {
                 DateTimeText(data: createdAt)
+                    .font(.system(size: topEndFontSize))
                     .flareSecondaryText()
             }
             if agentEnabled, !isQuote {
-                let insightHitSize = max(24, topEndIconSize + 4)
-                let insightHitInset = (insightHitSize - topEndIconSize) / 2
+                let insightHitSize = max(24, topEndFontSize + 4)
+                let insightHitInset = (insightHitSize - topEndFontSize) / 2
                 Button {
                     let route = DeeplinkRoute.StatusInsight(
                         accountType: accountType,
@@ -705,7 +712,7 @@ public struct StatusView: View {
                     Image(fontAwesome: .robot)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: topEndIconSize, height: topEndIconSize)
+                        .frame(width: topEndFontSize, height: topEndFontSize)
                         .frame(width: insightHitSize, height: insightHitSize)
                         .contentShape(Rectangle())
                         .flareSecondaryText()
