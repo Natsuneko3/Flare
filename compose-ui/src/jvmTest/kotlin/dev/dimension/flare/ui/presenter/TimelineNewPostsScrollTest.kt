@@ -170,6 +170,85 @@ class TimelineNewPostsScrollTest {
         }
     }
 
+    @Test
+    fun buttonRefreshKeepsReadingLiveUntilTheFirstReplacementFrame() {
+        val pages = MutableStateFlow(page(0..1_199))
+        val scroll = LazyStaggeredGridState()
+        val reading = Reading(TimelineReadingPosition(900, -25.0))
+        var holding by mutableStateOf(false)
+        var commit by mutableStateOf(false)
+        val frames = mutableListOf<Pair<Int, Int>>()
+        lateinit var state: TimelineWithLazyListState
+        composeRule.setContent {
+            val paging = pages.collectAsPagingItems().toPagingState()
+            val base =
+                object : TimelineItemPresenter.State {
+                    override val listState = paging
+                    override val reading = reading
+                    override val isRefreshing = holding
+
+                    override fun refreshSync() = Unit
+
+                    override suspend fun refreshSuspend() = Unit
+                }
+            val timeline = rememberTimelineWithLazyListState(base, scroll, holdCurrentItems = holding)
+            SideEffect {
+                state = timeline
+                if (commit) {
+                    timeline.commitRefreshAtTop()
+                    scroll.requestScrollToItem(0, 0)
+                    commit = false
+                }
+            }
+            val displayed = timeline.displayedListState
+            val replacement = (displayed as? PagingState.Success)?.peek(0)?.stableItemKey == "post--20"
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(2),
+                state = scroll,
+                modifier =
+                    Modifier.size(300.dp, 240.dp).drawWithContent {
+                        if (replacement) frames.add(scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset)
+                        drawContent()
+                    },
+            ) {
+                displayed.onSuccess {
+                    items(itemCount, key = itemKey { it.stableItemKey }) { Box(Modifier.fillMaxWidth().height(100.dp)) }
+                }
+            }
+        }
+        composeRule.waitUntil { reading.restorePosition == null }
+        composeRule.runOnIdle { holding = true }
+        composeRule.runOnIdle {
+            assertEquals(900 to 25, scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset)
+            pages.value = page(-20..1_199)
+        }
+        composeRule.waitUntil { (state.listState as? PagingState.Success)?.itemCount == 1_220 }
+        composeRule.runOnIdle {
+            assertEquals(1_200, (state.displayedListState as PagingState.Success).itemCount)
+            scroll.requestScrollToItem(962, 41)
+        }
+        composeRule.runOnIdle {
+            assertEquals(962 to 41, scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset)
+            assertTrue(frames.isEmpty())
+            reading.restorePosition = TimelineReadingPosition(834, -27.0)
+        }
+        composeRule.runOnIdle {
+            assertEquals(962 to 41, scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset)
+            holding = false
+            commit = true
+        }
+        composeRule.waitUntil { frames.isNotEmpty() }
+        composeRule.runOnIdle {
+            assertEquals(setOf(0 to 0), frames.toSet())
+            assertEquals("post--20", scroll.layoutInfo.visibleItemsInfo[0].key)
+            assertEquals(0, reading.currentPosition.index)
+            scroll.requestScrollToItem(50, 17)
+        }
+        composeRule.runOnIdle {
+            assertEquals(50 to 17, scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset)
+        }
+    }
+
     private fun checkPrepend(
         columns: Int,
         targetIndex: Int = 160,

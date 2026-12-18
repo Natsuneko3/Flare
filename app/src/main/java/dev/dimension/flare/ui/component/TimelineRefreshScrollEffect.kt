@@ -53,20 +53,6 @@ internal suspend fun LazyStaggeredGridState.snapToTopInterruptingScroll() {
     scrollToItem(0, 0)
 }
 
-internal suspend fun LazyStaggeredGridState.animateToTopInterruptingScroll() {
-    try {
-        scroll(MutatePriority.UserInput) {
-            // Interrupt any in-flight user drag or fling momentum before animating to top.
-        }
-    } catch (_: CancellationException) {
-        currentCoroutineContext().ensureActive()
-    }
-    animateScrollToItem(0, 0)
-    if (firstVisibleItemIndex != 0 || firstVisibleItemScrollOffset != 0) {
-        animateScrollToItem(0, 0)
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SnapTimelineToTopOnRefreshEffect(

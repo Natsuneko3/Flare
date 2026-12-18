@@ -34,11 +34,17 @@ import kotlin.time.TimeSource
 
 @Immutable
 public interface TimelineWithLazyListState : TimelineItemPresenter.State {
+    public val displayedListState: PagingState<UiTimelineV2> get() = listState
     public val showNewToots: Boolean
     public val lazyListState: LazyStaggeredGridState
     public val newPostsCount: Int
 
     public fun onNewTootsShown()
+
+    public fun commitRefreshAtTop() {
+        onNewTootsShown()
+        reading?.positionChanged(0, 0.0, itemKey = null)
+    }
 
     public fun loadGap(message: UiTimelineV2.Gap) {
         message.onActivate?.invoke {}
@@ -61,6 +67,7 @@ public fun rememberTimelineItemPresenterWithLazyListState(
     lazyStaggeredGridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     leadingItemCount: Int = 0,
     isCurrentlyVisible: Boolean = true,
+    holdCurrentItems: Boolean = false,
 ): TimelineWithLazyListState {
     val baseState by producePresenter("timeline_${item.id}_${item.contentSourceKey}_$isHomeTimeline") {
         remember(item.id, item.contentSourceKey, isHomeTimeline) { TimelineItemPresenter(item, isHomeTimeline) }.invoke()
@@ -73,6 +80,7 @@ public fun rememberTimelineItemPresenterWithLazyListState(
             LocalDensity.current.density,
             isCurrentlyVisible,
             item.id to item.contentSourceKey,
+            holdCurrentItems,
         )
     }
 }
@@ -85,7 +93,22 @@ internal fun rememberTimelineWithLazyListState(
     density: Float = 1f,
     isCurrentlyVisible: Boolean = true,
     recommendationScopeKey: Any? = null,
+    holdCurrentItems: Boolean = false,
 ): TimelineWithLazyListState {
+    // Keep the grid, reading tracker and recommendation exposure on the same immutable
+    // Paging snapshot. The caller still observes live load states through listState.
+    var retained by remember { mutableStateOf<PagingState.Success<UiTimelineV2>?>(null) }
+    val incoming = baseState.listState
+    val keepReading = holdCurrentItems || incoming is PagingState.Error || incoming is PagingState.Loading
+    val displayed = if (keepReading) retained ?: incoming else incoming
+    SideEffect {
+        if (!keepReading) {
+            retained = null
+        } else if (holdCurrentItems && retained == null && incoming is PagingState.Success) {
+            retained = incoming
+        }
+    }
+    val latestDisplayed by rememberUpdatedState(displayed)
     val latestBaseState by rememberUpdatedState(baseState)
     val latestReading by rememberUpdatedState(baseState.reading)
     val currentLeadingItemCount by rememberUpdatedState(leadingItemCount)
@@ -94,7 +117,7 @@ internal fun rememberTimelineWithLazyListState(
         val clock = TimeSource.Monotonic.markNow()
         val exposure = RecommendationExposureTracker<UiTimelineV2>()
         snapshotFlow {
-            val paging = latestBaseState.listState as? PagingState.Success<UiTimelineV2>
+            val paging = latestDisplayed as? PagingState.Success<UiTimelineV2>
             val layout = lazyListState.layoutInfo
             if (paging == null) {
                 emptyMap()
@@ -136,8 +159,8 @@ internal fun rememberTimelineWithLazyListState(
     LaunchedEffect(lazyListState, baseState.reading != null) {
         latestReading?.restoreCurrentPosition()
     }
-    if (baseState.listState is PagingState.Empty) SideEffect { gapAnchor = null }
-    baseState.listState.onSuccess {
+    if (displayed is PagingState.Empty) SideEffect { gapAnchor = null }
+    displayed.onSuccess {
         val currentPagingState by rememberUpdatedState(this)
         SideEffect {
             val anchor = gapAnchor
@@ -181,7 +204,7 @@ internal fun rememberTimelineWithLazyListState(
                 }
             }
         }
-        val reader = baseState.reading
+        val reader = baseState.reading.takeUnless { holdCurrentItems }
         val target = reader?.restorePosition
         // A replacement page can contain the target without changing itemCount.
         LaunchedEffect(target, this, lazyListState, leadingItemCount) {
@@ -329,6 +352,13 @@ internal fun rememberTimelineWithLazyListState(
     return object :
         TimelineWithLazyListState,
         TimelineItemPresenter.State by baseState {
+        override val displayedListState = displayed
+
+        override fun commitRefreshAtTop() {
+            gapAnchor = null
+            super.commitRefreshAtTop()
+        }
+
         override val showNewToots = baseState.reading?.hasNewContent ?: (newPostCount > 0)
         override val lazyListState = lazyListState
         override val newPostsCount = newPostCount
@@ -343,7 +373,7 @@ internal fun rememberTimelineWithLazyListState(
             if (message.loading || request in activatingGaps) return
             activatingGaps += request
             gapAnchor = null
-            baseState.listState.onSuccess {
+            displayed.onSuccess {
                 val gapIndex = (0 until itemCount).firstOrNull { peek(it)?.stableItemKey == message.stableItemKey } ?: return@onSuccess
                 val next = (gapIndex + 1 until itemCount).firstOrNull { peek(it)?.isPaginationGap == false }
                 val visible = lazyListState.layoutInfo.visibleItemsInfo
