@@ -1,5 +1,7 @@
 package dev.dimension.flare.ui.screen.home
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.Constraints
 import androidx.paging.LoadState
 import dev.dimension.flare.common.PagingItems
@@ -10,6 +12,7 @@ import dev.dimension.flare.ui.component.calculateFloatingBottomBarItemMaxWidths
 import dev.dimension.flare.ui.model.UiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -81,7 +84,7 @@ class HomeRefreshRegistryTest {
     }
 
     @Test
-    fun buttonRefresh_staysInPlaceOnClickAndAnimatesToTopOnlyAfterRefreshCompletes() =
+    fun buttonRefresh_staysInPlaceOnClickAndRevealsTopOnlyAfterRefreshCompletes() =
         runTest {
             val coordinator = HomeButtonRefreshCoordinator<String>(this)
             val registry = HomeRefreshRegistry()
@@ -89,10 +92,8 @@ class HomeRefreshRegistryTest {
             val refreshGate = CompletableDeferred<Unit>()
             var scrollIndex = 14
             var timelineRefreshing = false
-            var changeLogDismissed = 0
             var refreshCalls = 0
-            var preparedForScroll = 0
-            var animatedScrollCalls = 0
+            var revealCalls = 0
             val events = mutableListOf<String>()
 
             lateinit var target: HomeRefreshTarget
@@ -109,10 +110,6 @@ class HomeRefreshRegistryTest {
                             currentSourceKey = { "tab-home" },
                             isVisible = { true },
                             isTimelineRefreshing = { timelineRefreshing },
-                            onDismissChangeLog = {
-                                changeLogDismissed += 1
-                                events += "dismiss_changelog"
-                            },
                             armProgrammaticWave = {
                                 events += "arm_wave"
                                 armGate.await()
@@ -130,14 +127,10 @@ class HomeRefreshRegistryTest {
                                 events += "refresh_completed"
                                 HomeButtonRefreshResult.Completed
                             },
-                            prepareForScrollToTop = {
-                                preparedForScroll += 1
-                                events += "prepare_scroll"
-                            },
-                            animateScrollToTop = {
-                                animatedScrollCalls += 1
+                            revealAtTop = {
+                                revealCalls += 1
                                 scrollIndex = 0
-                                events += "animate_scroll_to_top"
+                                events += "reveal_at_top"
                             },
                         )
                         syncTargetState()
@@ -152,49 +145,50 @@ class HomeRefreshRegistryTest {
             // Click refresh FAB: must NOT jump or scroll to top immediately.
             registry.refresh()
             assertEquals(14, scrollIndex)
-            assertEquals(0, animatedScrollCalls)
-            assertEquals(1, changeLogDismissed)
+            assertEquals(0, revealCalls)
             assertTrue(registry.isRefreshing)
-            assertTrue(coordinator.hasPendingScrollToTop)
+            assertTrue(coordinator.isRefreshing)
             assertTrue(coordinator.suppressInstantSnap)
 
             // Enter programmatic wave arming window: still at current scroll position.
             runCurrent()
-            assertTrue(coordinator.isProgrammaticWaveArming)
+            assertTrue(coordinator.isRefreshing)
             assertEquals(14, scrollIndex)
-            assertEquals(0, animatedScrollCalls)
+            assertEquals(0, revealCalls)
 
             // Start actual timeline refresh: still at current scroll position while refreshing.
             armGate.complete(Unit)
             runCurrent()
-            assertFalse(coordinator.isProgrammaticWaveArming)
+            assertTrue(coordinator.isRefreshing)
             assertEquals(1, refreshCalls)
             assertTrue(timelineRefreshing)
             assertEquals(14, scrollIndex)
-            assertEquals(0, animatedScrollCalls)
+            assertEquals(0, revealCalls)
             assertTrue(coordinator.suppressInstantSnap)
 
-            // Complete timeline refresh: only now should smooth animated scroll-to-top run.
+            // Swiping through the old cards while waiting must not affect completion.
+            scrollIndex = 4_096
+            registry.refresh()
+            assertEquals(4_096, scrollIndex)
+            assertEquals(1, refreshCalls)
+
+            // Complete timeline refresh: only now should content reveal run.
             refreshGate.complete(Unit)
             runCurrent()
-            assertFalse(coordinator.isRefreshing)
             syncTargetState()
-            assertEquals(1, preparedForScroll)
-            assertEquals(1, animatedScrollCalls)
+            assertEquals(1, revealCalls)
             assertEquals(0, scrollIndex)
             assertFalse(registry.isRefreshing)
-            assertFalse(coordinator.hasPendingScrollToTop)
-            assertFalse(coordinator.isAnimatingScrollToTop)
+            assertFalse(coordinator.isRefreshing)
+            assertFalse(coordinator.isRevealing)
             assertFalse(coordinator.suppressInstantSnap)
             assertFalse(coordinator.isBusy(timelineRefreshing))
             assertEquals(
                 listOf(
-                    "dismiss_changelog",
                     "arm_wave",
                     "refresh_started",
                     "refresh_completed",
-                    "prepare_scroll",
-                    "animate_scroll_to_top",
+                    "reveal_at_top",
                 ),
                 events,
             )
@@ -207,7 +201,7 @@ class HomeRefreshRegistryTest {
             var scrollIndex = 9
             var waveArmed = false
             var refreshExecuted = false
-            var animatedScrollCalls = 0
+            var revealCalls = 0
 
             val accepted =
                 coordinator.trigger(
@@ -225,12 +219,12 @@ class HomeRefreshRegistryTest {
                             HomeButtonRefreshResult.Completed
                         }
                     },
-                    animateScrollToTop = {
+                    revealAtTop = {
                         // Must still be at index 9 until refresh has finished.
                         assertTrue(waveArmed)
                         assertTrue(refreshExecuted)
                         assertEquals(9, scrollIndex)
-                        animatedScrollCalls += 1
+                        revealCalls += 1
                         scrollIndex = 0
                     },
                 )
@@ -238,25 +232,25 @@ class HomeRefreshRegistryTest {
             assertTrue(accepted)
             // Before coroutine body runs, click itself never mutates scrollIndex.
             assertEquals(9, scrollIndex)
-            assertEquals(0, animatedScrollCalls)
+            assertEquals(0, revealCalls)
 
             runCurrent()
-            assertEquals(1, animatedScrollCalls)
+            assertEquals(1, revealCalls)
             assertEquals(0, scrollIndex)
-            assertFalse(coordinator.hasPendingScrollToTop)
+            assertFalse(coordinator.isRefreshing)
             assertFalse(coordinator.isBusy(false))
         }
 
     @Test
-    fun buttonRefresh_blocksReentrancyAcrossWaveArmingLoadingAndScrollAnimation() =
+    fun buttonRefresh_blocksReentrancyAcrossWaveArmingLoadingAndReveal() =
         runTest {
             val coordinator = HomeButtonRefreshCoordinator<String>(this)
             val armGate = CompletableDeferred<Unit>()
             val refreshGate = CompletableDeferred<Unit>()
-            val scrollGate = CompletableDeferred<Unit>()
+            val revealGate = CompletableDeferred<Unit>()
             var timelineRefreshing = false
             var refreshCount = 0
-            var animateScrollCount = 0
+            var revealCount = 0
 
             fun tryTrigger(): Boolean =
                 coordinator.trigger(
@@ -274,9 +268,9 @@ class HomeRefreshRegistryTest {
                         coordinator.onTimelineRefreshingChanged(false)
                         HomeButtonRefreshResult.Completed
                     },
-                    animateScrollToTop = {
-                        animateScrollCount += 1
-                        scrollGate.await()
+                    revealAtTop = {
+                        revealCount += 1
+                        revealGate.await()
                     },
                 )
 
@@ -286,7 +280,7 @@ class HomeRefreshRegistryTest {
 
             // Duplicate tap during programmatic wave pre-warm window is blocked.
             runCurrent()
-            assertTrue(coordinator.isProgrammaticWaveArming)
+            assertTrue(coordinator.isRefreshing)
             assertFalse(tryTrigger())
             assertEquals(0, refreshCount)
 
@@ -296,23 +290,23 @@ class HomeRefreshRegistryTest {
             assertEquals(1, refreshCount)
             assertFalse(tryTrigger())
 
-            // Duplicate tap while post-refresh smooth scroll animation is still running is blocked.
+            // Duplicate tap while post-refresh content reveal is still running is blocked.
             refreshGate.complete(Unit)
             runCurrent()
-            assertTrue(coordinator.isAnimatingScrollToTop)
-            assertEquals(1, animateScrollCount)
+            assertTrue(coordinator.isRevealing)
+            assertEquals(1, revealCount)
             assertFalse(tryTrigger())
 
-            // Once scroll animation completes, state is completely unlocked for the next refresh.
-            scrollGate.complete(Unit)
+            // Once content reveal completes, state is completely unlocked for the next refresh.
+            revealGate.complete(Unit)
             runCurrent()
-            assertFalse(coordinator.isAnimatingScrollToTop)
+            assertFalse(coordinator.isRevealing)
             assertFalse(coordinator.isBusy(timelineRefreshing))
 
             assertTrue(tryTrigger())
             runCurrent()
             assertEquals(2, refreshCount)
-            assertEquals(2, animateScrollCount)
+            assertEquals(2, revealCount)
         }
 
     @Test
@@ -320,7 +314,7 @@ class HomeRefreshRegistryTest {
         runTest {
             val coordinator = HomeButtonRefreshCoordinator<String>(this)
             var scrollIndex = 22
-            var animateScrollCount = 0
+            var revealCount = 0
 
             // 1. Paging3 LoadState.Error outcome must not scroll to top and must reset pending state.
             val errorPagingState: PagingState<String> =
@@ -333,6 +327,7 @@ class HomeRefreshRegistryTest {
                     currentSourceKey = { "tab-err" },
                     isVisible = { true },
                     isTimelineRefreshing = { false },
+                    armProgrammaticWave = {},
                     executeRefresh = {
                         if (errorPagingState.refreshLoadState is LoadState.Error) {
                             HomeButtonRefreshResult.Failed
@@ -340,16 +335,16 @@ class HomeRefreshRegistryTest {
                             HomeButtonRefreshResult.Completed
                         }
                     },
-                    animateScrollToTop = {
-                        animateScrollCount += 1
+                    revealAtTop = {
+                        revealCount += 1
                         scrollIndex = 0
                     },
                 ),
             )
             runCurrent()
-            assertEquals(0, animateScrollCount)
+            assertEquals(0, revealCount)
             assertEquals(22, scrollIndex)
-            assertFalse(coordinator.hasPendingScrollToTop)
+            assertFalse(coordinator.isRefreshing)
             assertFalse(coordinator.isBusy(false))
             assertFalse(coordinator.suppressInstantSnap)
 
@@ -360,37 +355,39 @@ class HomeRefreshRegistryTest {
                     currentSourceKey = { "tab-err" },
                     isVisible = { true },
                     isTimelineRefreshing = { false },
+                    armProgrammaticWave = {},
                     executeRefresh = {
                         throw IllegalStateException("network failure")
                     },
-                    animateScrollToTop = {
-                        animateScrollCount += 1
+                    revealAtTop = {
+                        revealCount += 1
                         scrollIndex = 0
                     },
                 ),
             )
             runCurrent()
-            assertEquals(0, animateScrollCount)
+            assertEquals(0, revealCount)
             assertEquals(22, scrollIndex)
-            assertFalse(coordinator.hasPendingScrollToTop)
+            assertFalse(coordinator.isRefreshing)
             assertFalse(coordinator.isBusy(false))
 
-            // 3. Subsequent healthy refresh still works and animates to top.
+            // 3. Subsequent healthy refresh still works and reveals the top.
             assertTrue(
                 coordinator.trigger(
                     sourceKey = "tab-err",
                     currentSourceKey = { "tab-err" },
                     isVisible = { true },
                     isTimelineRefreshing = { false },
+                    armProgrammaticWave = {},
                     executeRefresh = { HomeButtonRefreshResult.Completed },
-                    animateScrollToTop = {
-                        animateScrollCount += 1
+                    revealAtTop = {
+                        revealCount += 1
                         scrollIndex = 0
                     },
                 ),
             )
             runCurrent()
-            assertEquals(1, animateScrollCount)
+            assertEquals(1, revealCount)
             assertEquals(0, scrollIndex)
         }
 
@@ -403,7 +400,7 @@ class HomeRefreshRegistryTest {
             var visibleA = true
             var timelineRefreshingA = false
             var scrollIndexA = 18
-            var animatedScrollCallsA = 0
+            var revealCallsA = 0
 
             lateinit var targetA: HomeRefreshTarget
 
@@ -419,6 +416,7 @@ class HomeRefreshRegistryTest {
                             currentSourceKey = { "tab-a" },
                             isVisible = { visibleA },
                             isTimelineRefreshing = { timelineRefreshingA },
+                            armProgrammaticWave = {},
                             executeRefresh = {
                                 timelineRefreshingA = true
                                 coordinatorA.onTimelineRefreshingChanged(true)
@@ -429,8 +427,8 @@ class HomeRefreshRegistryTest {
                                 syncTargetA()
                                 HomeButtonRefreshResult.Completed
                             },
-                            animateScrollToTop = {
-                                animatedScrollCallsA += 1
+                            revealAtTop = {
+                                revealCallsA += 1
                                 scrollIndexA = 0
                             },
                         )
@@ -446,13 +444,12 @@ class HomeRefreshRegistryTest {
             registry.refresh()
             runCurrent()
             assertTrue(timelineRefreshingA)
-            assertTrue(coordinatorA.hasPendingScrollToTop)
+            assertTrue(coordinatorA.isRefreshing)
             assertEquals(18, scrollIndexA)
 
             // User switches away from Tab A (unregistering targetA) while background refresh is still running.
             visibleA = false
             registry.unregister(targetA)
-            assertFalse(coordinatorA.hasPendingScrollToTop)
             assertFalse(coordinatorA.isRefreshing)
             // Keep instant-snap suppressed until the abandoned background refresh cycle ends.
             assertTrue(coordinatorA.suppressInstantSnap)
@@ -467,9 +464,9 @@ class HomeRefreshRegistryTest {
             runCurrent()
 
             // Must NOT retroactively animate or snap to top on Tab A.
-            assertEquals(0, animatedScrollCallsA)
+            assertEquals(0, revealCallsA)
             assertEquals(18, scrollIndexA)
-            assertFalse(coordinatorA.hasPendingScrollToTop)
+            assertFalse(coordinatorA.isRefreshing)
             assertFalse(coordinatorA.suppressInstantSnap)
             assertFalse(coordinatorA.isBusy(timelineRefreshingA))
 
@@ -481,12 +478,13 @@ class HomeRefreshRegistryTest {
                     currentSourceKey = { "tab-a" },
                     isVisible = { visibleA },
                     isTimelineRefreshing = { timelineRefreshingA },
+                    armProgrammaticWave = {},
                     executeRefresh = {
                         refreshGateHomeExit.await()
                         HomeButtonRefreshResult.Completed
                     },
-                    animateScrollToTop = {
-                        animatedScrollCallsA += 1
+                    revealAtTop = {
+                        revealCallsA += 1
                         scrollIndexA = 0
                     },
                 )
@@ -494,14 +492,14 @@ class HomeRefreshRegistryTest {
             }
             registry.refresh()
             runCurrent()
-            assertTrue(coordinatorA.hasPendingScrollToTop)
+            assertTrue(coordinatorA.isRefreshing)
 
             registry.cancelPending()
             refreshGateHomeExit.complete(Unit)
             runCurrent()
-            assertEquals(0, animatedScrollCallsA)
+            assertEquals(0, revealCallsA)
             assertEquals(18, scrollIndexA)
-            assertFalse(coordinatorA.hasPendingScrollToTop)
+            assertFalse(coordinatorA.isRefreshing)
             assertFalse(registry.isRefreshing)
 
             // Coroutine scope cancellation also leaves clean state.
@@ -514,22 +512,22 @@ class HomeRefreshRegistryTest {
                     currentSourceKey = { "tab-child" },
                     isVisible = { true },
                     isTimelineRefreshing = { false },
+                    armProgrammaticWave = {},
                     executeRefresh = {
                         neverCompletes.await()
                         HomeButtonRefreshResult.Completed
                     },
-                    animateScrollToTop = {
-                        animatedScrollCallsA += 1
+                    revealAtTop = {
+                        revealCallsA += 1
                     },
                 ),
             )
             childScope.runCurrent()
-            assertTrue(childCoordinator.hasPendingScrollToTop)
+            assertTrue(childCoordinator.isRefreshing)
             childScope.cancel()
             childScope.runCurrent()
-            assertFalse(childCoordinator.hasPendingScrollToTop)
             assertFalse(childCoordinator.isRefreshing)
-            assertEquals(0, animatedScrollCallsA)
+            assertEquals(0, revealCallsA)
         }
 
     @Test
@@ -537,30 +535,57 @@ class HomeRefreshRegistryTest {
         runTest {
             val coordinator = HomeButtonRefreshCoordinator<String>(this)
             val gate = CompletableDeferred<Unit>()
-            var animatedScrollCalls = 0
+            var revealCalls = 0
 
             coordinator.trigger(
                 sourceKey = "tab-pull",
                 currentSourceKey = { "tab-pull" },
                 isVisible = { true },
                 isTimelineRefreshing = { false },
+                armProgrammaticWave = {},
                 executeRefresh = {
                     gate.await()
                     HomeButtonRefreshResult.Completed
                 },
-                animateScrollToTop = { animatedScrollCalls += 1 },
+                revealAtTop = { revealCalls += 1 },
             )
             runCurrent()
-            assertTrue(coordinator.hasPendingScrollToTop)
+            assertTrue(coordinator.isRefreshing)
 
             coordinator.onExternalRefreshStarted()
             gate.complete(Unit)
             runCurrent()
 
-            assertEquals(0, animatedScrollCalls)
-            assertFalse(coordinator.hasPendingScrollToTop)
+            assertEquals(0, revealCalls)
+            assertFalse(coordinator.isRefreshing)
             assertFalse(coordinator.suppressInstantSnap)
             assertFalse(coordinator.isBusy(false))
+        }
+
+    @Test
+    fun lateHeadMustAlsoFinishSourceLoadingAndSurfaceErrors() =
+        runTest {
+            val head = mutableStateOf("old")
+            val load = mutableStateOf<LoadState>(LoadState.NotLoading(false))
+            val result = async { awaitHomeRefreshResult("old", { head.value }, { load.value }) }
+            runCurrent()
+            assertFalse(result.isCompleted)
+            Snapshot.withMutableSnapshot {
+                head.value = "replacement"
+                load.value = LoadState.Loading
+            }
+            runCurrent()
+            assertFalse(result.isCompleted)
+            Snapshot.withMutableSnapshot { load.value = LoadState.Error(IOException("offline")) }
+            assertEquals(HomeButtonRefreshResult.Failed, result.await())
+        }
+
+    @Test
+    fun synchronousReplacementDoesNotWaitForAnotherLoadOrHeadChange() =
+        runTest {
+            val result = awaitHomeRefreshResult("old", { "new" }, { LoadState.NotLoading(false) })
+            assertEquals(HomeButtonRefreshResult.Completed, result)
+            assertEquals(0L, testScheduler.currentTime)
         }
 
     @Test

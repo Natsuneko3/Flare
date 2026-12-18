@@ -53,6 +53,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** Lets a programmatic refresh capture the outgoing cards before replacing the grid. */
+class RefreshRevealState internal constructor() {
+    internal var pending by mutableStateOf(false)
+    internal var capture: (suspend () -> Unit)? = null
+}
+
 internal val PullToRefreshRestingOffset = 14.dp
 internal val PullToRefreshMaxOverpullOffset = 14.dp
 internal const val PULL_TO_REFRESH_VISIBILITY_THRESHOLD = 0.01f
@@ -87,6 +93,7 @@ fun RefreshContainer(
     contentAlignment: Alignment = Alignment.TopStart,
     indicatorPadding: PaddingValues = PaddingValues(0.dp),
     refreshWaveEnabled: Boolean = true,
+    programmaticReveal: RefreshRevealState? = null,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -199,6 +206,24 @@ fun RefreshContainer(
     val latestIsRefreshing by rememberUpdatedState(isRefreshing)
     val latestPending by rememberUpdatedState(pending)
     val latestIsPlayingWave by rememberUpdatedState(isPlayingWave)
+
+    if (programmaticReveal != null) {
+        SideEffect {
+            programmaticReveal.pending = canPlay && (pending || isPlayingWave)
+            programmaticReveal.capture = {
+                if (revealEnabled && hasRecordedLayer && !captureLayer.isReleased && oldSnapshot == null) {
+                    // Lazy items may release their child layers as soon as the new data is applied.
+                    try {
+                        oldSnapshot = captureLayer.toImageBitmap()
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        snapshotCaptureFailed = true
+                    }
+                }
+            }
+        }
+    }
 
     // workaround for https://issuetracker.google.com/issues/248274004
     SideEffect {
