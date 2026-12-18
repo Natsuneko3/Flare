@@ -24,14 +24,12 @@ import dev.dimension.flare.ui.model.TabPickerUiIcons
 import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.collectAsUiState
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-@WebPresenter("homeTabSettings")
 public class HomeTabSettingsPresenter : PresenterBase<HomeTabSettingsPresenter.State>() {
     private val settingsRepository: SettingsRepository by koinInject()
     private val appScope: CoroutineScope by koinInject()

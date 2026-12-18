@@ -110,8 +110,6 @@
     <string name="settings_about_discord_description">Bli med i vår Discord-server</string>
     <string name="settings_about_line_description">Bli med i vår Line-gruppe</string>
     <string name="settings_privacy_policy">Personvernerklæring</string>
-    <string name="settings_side_panel">Tilpassing av sidepanel</string>
-    <string name="settings_side_panel_description">Tilpass sidepanelet</string>
     <string name="settings_local_filter_title">Lokale filtre</string>
     <string name="settings_local_filter_description">Skjul innhold som samsvarer i tidslinjer, varslinger og søk</string>
     <string name="settings_guest_setting_title">Gjestemodushost</string>
@@ -365,7 +363,6 @@
     <string name="media_save_fail">Kunne ikke lagre</string>
     <string name="media_alt_text">Alt-tekst</string>
     <string name="media_is_downloading">Media laster fortsatt ned. Prøv igjen om et øyeblikk.</string>
-    <string name="settings_side_panel_empty">Som standard følger sidepanelet gjeldende kontos plattform.</string>
     <string name="tab_settings_add">Legg til</string>
     <string name="tab_settings_drag">Dra</string>
     <string name="tab_settings_edit">Rediger</string>

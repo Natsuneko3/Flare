@@ -12,12 +12,13 @@ internal fun EntryProviderScope<NavKey>.dmEntryBuilder(
     onBack: () -> Unit,
 ) {
     entry<Route.DM.List>(
-        metadata = ListDetailSceneStrategy.listPane(
-            sceneKey = "DirectMessage",
-            detailPlaceholder = {
-                DMConversationDetailPlaceholder()
-            }
-        )
+        metadata =
+            ListDetailSceneStrategy.listPane(
+                sceneKey = "DirectMessage",
+                detailPlaceholder = {
+                    DMConversationDetailPlaceholder()
+                },
+            ),
     ) { args ->
         DMListScreen(
             accountType = args.accountType,
@@ -27,11 +28,12 @@ internal fun EntryProviderScope<NavKey>.dmEntryBuilder(
             onBack = onBack,
         )
     }
-    
+
     entry<Route.DM.Conversation>(
-        metadata = ListDetailSceneStrategy.detailPane(
-            sceneKey = "DirectMessage",
-        )
+        metadata =
+            ListDetailSceneStrategy.detailPane(
+                sceneKey = "DirectMessage",
+            ),
     ) { args ->
         DMConversationScreen(
             accountType = args.accountType,
@@ -42,11 +44,12 @@ internal fun EntryProviderScope<NavKey>.dmEntryBuilder(
             },
         )
     }
-    
+
     entry<Route.DM.UserConversation>(
-        metadata = ListDetailSceneStrategy.detailPane(
-            sceneKey = "DirectMessage",
-        )
+        metadata =
+            ListDetailSceneStrategy.detailPane(
+                sceneKey = "DirectMessage",
+            ),
     ) { args ->
         UserDMConversationScreen(
             accountType = args.accountType,

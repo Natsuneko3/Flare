@@ -32,8 +32,6 @@ import dev.dimension.flare.ui.model.onSuccess
 import dev.dimension.flare.ui.model.takeSuccess
 import dev.dimension.flare.ui.model.toUi
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
@@ -102,7 +100,6 @@ internal fun notificationAccountsFlow(accountRepository: AccountRepository): Flo
                 }.toImmutableList()
         }
 
-@WebPresenter("notifications")
 public class AllNotificationPresenter : PresenterBase<AllNotificationPresenter.State>() {
     private val accountRepository: AccountRepository by koinInject()
     private val appDataStore: AppDataStore by koinInject()
@@ -126,7 +123,6 @@ public class AllNotificationPresenter : PresenterBase<AllNotificationPresenter.S
         public val selectedAccountIndex: Int
         public val canSwitchAccount: Boolean
 
-        @WebIgnore
         public fun setAccount(profile: UiProfile)
 
         public fun setAccountKey(key: MicroBlogKey)

@@ -121,8 +121,6 @@
     <string name="settings_about_discord_description">انضم إلى خادم Discord الخاص بنا</string>
     <string name="settings_about_line_description">انضم إلى مجموعة Line الخاصة بنا</string>
     <string name="settings_privacy_policy">سياسة الخصوصية</string>
-    <string name="settings_side_panel">تخصيص اللوحة الجانبية</string>
-    <string name="settings_side_panel_description">تخصيص اللوحة الجانبية</string>
     <string name="settings_local_filter_title">الفلاتر المحلية</string>
     <string name="settings_local_filter_description">إخفاء المحتوى المطابق في الجداول الزمنية والتنبيهات والبحث</string>
     <string name="settings_guest_setting_title">مضيف وضع الضيف</string>
@@ -376,7 +374,6 @@
     <string name="media_save_fail">فشل الحفظ</string>
     <string name="media_alt_text">النص البديل</string>
     <string name="media_is_downloading">الوسائط لا تزال قيد التحميل. حاول مرة أخرى بعد قليل.</string>
-    <string name="settings_side_panel_empty">بشكل افتراضي، تتبع اللوحة الجانبية منصة الحساب الحالي.</string>
     <string name="tab_settings_add">إضافة</string>
     <string name="tab_settings_drag">سحب</string>
     <string name="tab_settings_edit">تعديل</string>

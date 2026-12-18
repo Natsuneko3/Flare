@@ -182,7 +182,7 @@ private fun LLMParams.forResponses(): OpenAIResponsesParams {
     val include = properties["include"] as? JsonArray
     if (!reasoningDisabled && include != null && LOGPROBS_INCLUDE in include) {
         val filtered = include.filterNot { it == LOGPROBS_INCLUDE }
-        if (filtered.isEmpty()) properties.remove("include") else properties["include"] = JsonArray(filtered)
+        properties["include"] = JsonArray(filtered)
     }
     return OpenAIResponsesParams(
         temperature = temperature.takeIf { reasoningDisabled },

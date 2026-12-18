@@ -320,7 +320,6 @@
     <string name="dm_sending">Изпраща се</string>
     <string name="dm_leave">Напусни разговора</string>
     <string name="dm_to_profile">Покажи профила</string>
-    <string name="settings_side_panel_empty">По подразбиране страничният панел следва платформата на текущия акаунт.</string>
     <string name="tab_settings_add">Добави</string>
     <string name="tab_settings_drag">Плъзни</string>
     <string name="tab_settings_edit">Редактирай</string>

@@ -21,8 +21,6 @@ import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.collectAsUiState
 import dev.dimension.flare.ui.model.flattenUiState
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
@@ -32,7 +30,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-@WebPresenter("accounts")
 public class AccountsPresenter : PresenterBase<AccountsState>() {
     private val accountRepository: AccountRepository by koinInject()
 
@@ -128,7 +125,6 @@ public interface AccountsState {
 
     public fun removeAccount(accountKey: MicroBlogKey)
 
-    @WebIgnore
     public fun updateOrder(newOrder: List<MicroBlogKey>)
 
     @Immutable

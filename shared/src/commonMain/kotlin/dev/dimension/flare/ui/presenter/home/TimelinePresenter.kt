@@ -75,7 +75,6 @@ import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.presenter.TimelineReadingState
 import dev.dimension.flare.ui.presenter.bindPluginWidgets
 import dev.dimension.flare.ui.presenter.submitPluginPosts
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -113,7 +112,6 @@ public class TimelinePresenterOptions(
 )
 
 @OptIn(ExperimentalPagingApi::class)
-@WebPresenter(name = "timeline", creatable = false)
 public open class TimelinePresenter : PresenterBase<TimelineState> {
     private val baseLoader: Flow<RemoteLoader<UiTimelineV2>>
     public open val loader: Flow<RemoteLoader<UiTimelineV2>>

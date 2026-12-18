@@ -14,7 +14,6 @@ import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.flatMap
 import dev.dimension.flare.ui.model.onSuccess
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -79,7 +78,6 @@ public class EmojiHistoryPresenter(
     }
 }
 
-@WebPresenter("emojiHistory")
 public class WebEmojiHistoryPresenter(
     private val accountType: AccountType?,
     shortcodesText: String,

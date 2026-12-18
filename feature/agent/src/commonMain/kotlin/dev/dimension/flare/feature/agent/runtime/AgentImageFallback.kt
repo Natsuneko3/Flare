@@ -20,8 +20,6 @@ import dev.dimension.flare.feature.agent.common.AgentTrace
 import dev.dimension.flare.ui.model.UiMedia
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal expect val supportsAgentImageFallback: Boolean
-
 internal class AgentImageFallback(
     private val delegate: PromptExecutor,
     private val images: List<UiMedia.Image>,

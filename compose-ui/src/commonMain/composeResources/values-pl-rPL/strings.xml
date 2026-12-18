@@ -329,7 +329,6 @@
     <string name="dm_sending">Wysyłanie</string>
     <string name="dm_leave">Opuść rozmowę</string>
     <string name="dm_to_profile">Pokaż profil</string>
-    <string name="settings_side_panel_empty">Domyślnie panel boczny dopasowuje się do platformy bieżącego konta.</string>
     <string name="tab_settings_add">Dodaj</string>
     <string name="tab_settings_drag">Przeciągnij</string>
     <string name="tab_settings_edit">Edytuj</string>

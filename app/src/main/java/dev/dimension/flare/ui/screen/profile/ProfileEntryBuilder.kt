@@ -10,7 +10,7 @@ import dev.dimension.flare.ui.route.Route
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
     navigate: (Route) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     entry<Route.Profile.UserNameWithHost> { args ->
         ProfileWithUserNameAndHostDeeplinkRoute(
@@ -25,7 +25,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                         accountType = args.accountType,
                         index = index,
                         preview = preview,
-                    )
+                    ),
                 )
             },
             toEditAccountList = { userKey ->
@@ -33,7 +33,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Lists.EditAccountList(
                         accountType = args.accountType,
                         userKey = userKey,
-                    )
+                    ),
                 )
             },
             toSearchUserUsingAccount = { handle, accountKey ->
@@ -41,7 +41,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Search(
                         query = handle,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             toStartMessage = {
@@ -49,7 +49,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.DM.UserConversation(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
             onFollowListClick = {
@@ -57,7 +57,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Following(
                         userKey = it,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             onFansListClick = {
@@ -65,7 +65,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Fans(
                         userKey = it,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             onProfileInsightClick = {
@@ -73,7 +73,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Insight(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
             onProfileShareClick = {
@@ -81,7 +81,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.ShareSheet(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
         )
@@ -98,7 +98,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                         accountType = args.accountType,
                         index = index,
                         preview = preview,
-                    )
+                    ),
                 )
             },
             accountType = args.accountType,
@@ -107,7 +107,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Lists.EditAccountList(
                         accountType = args.accountType,
                         userKey = args.userKey,
-                    )
+                    ),
                 )
             },
             toSearchUserUsingAccount = { handle, accountKey ->
@@ -115,7 +115,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Search(
                         query = handle,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             toStartMessage = {
@@ -123,7 +123,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.DM.UserConversation(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
             onFollowListClick = {
@@ -131,7 +131,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Following(
                         userKey = it,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             onFansListClick = {
@@ -139,7 +139,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Fans(
                         userKey = it,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             onProfileInsightClick = {
@@ -147,7 +147,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Insight(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
             onProfileShareClick = {
@@ -155,12 +155,12 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.ShareSheet(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
         )
     }
-    
+
     entry<Route.Profile.Me> { args ->
         ProfileScreen(
             userKey = null,
@@ -173,7 +173,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                         accountType = args.accountType,
                         index = index,
                         preview = preview,
-                    )
+                    ),
                 )
             },
             accountType = args.accountType,
@@ -185,7 +185,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Search(
                         query = handle,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             toStartMessage = {
@@ -193,7 +193,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.DM.UserConversation(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
             onFollowListClick = {
@@ -201,7 +201,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Following(
                         userKey = it,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             onFansListClick = {
@@ -209,7 +209,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Fans(
                         userKey = it,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
             },
             onProfileInsightClick = {
@@ -217,7 +217,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.Insight(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
             onProfileShareClick = {
@@ -225,12 +225,12 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.ShareSheet(
                         accountType = args.accountType,
                         userKey = it,
-                    )
+                    ),
                 )
             },
         )
     }
-    
+
     entry<Route.Profile.Following> { args ->
         FollowingScreen(
             accountType = args.accountType,
@@ -241,12 +241,12 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.User(
                         userKey = userKey,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
-            }
+            },
         )
     }
-    
+
     entry<Route.Profile.Fans> { args ->
         FansScreen(
             accountType = args.accountType,
@@ -257,14 +257,14 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
                     Route.Profile.User(
                         userKey = userKey,
                         accountType = args.accountType,
-                    )
+                    ),
                 )
-            }
+            },
         )
     }
 
     entry<Route.Profile.Insight>(
-        metadata = BottomSheetSceneStrategy.bottomSheet()
+        metadata = BottomSheetSceneStrategy.bottomSheet(),
     ) { args ->
         ProfileInsightSheet(
             accountType = args.accountType,
@@ -274,9 +274,10 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
     }
 
     entry<Route.Profile.ShareSheet>(
-        metadata = BottomSheetSceneStrategy.bottomSheet(
-            expandFully = true,
-        )
+        metadata =
+            BottomSheetSceneStrategy.bottomSheet(
+                expandFully = true,
+            ),
     ) { args ->
         ProfileShareSheet(
             userKey = args.userKey,
@@ -286,7 +287,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
     }
 
     entry<Route.BlockUser>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) {
         BlockUserDialog(
             accountType = it.accountType,
@@ -296,7 +297,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
     }
 
     entry<Route.MuteUser>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) {
         MuteUserDialog(
             accountType = it.accountType,
@@ -306,7 +307,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
     }
 
     entry<Route.UnblockUser>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) {
         UnblockUserDialog(
             accountType = it.accountType,
@@ -316,7 +317,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
     }
 
     entry<Route.UnmuteUser>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) {
         UnmuteUserDialog(
             accountType = it.accountType,
@@ -326,7 +327,7 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
     }
 
     entry<Route.ReportUser>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) {
         ReportUserDialog(
             accountType = it.accountType,
@@ -334,6 +335,4 @@ internal fun EntryProviderScope<NavKey>.profileEntryBuilder(
             onBack = onBack,
         )
     }
-
-
 }

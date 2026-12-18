@@ -72,8 +72,6 @@
     <string name="settings_about_discord_description">Tham gia máy chủ Discord của chúng tôi</string>
     <string name="settings_about_line_description">Tham gia nhóm Line của chúng tôi</string>
     <string name="settings_privacy_policy">Chính sách Bảo mật</string>
-    <string name="settings_side_panel">Tùy chỉnh bảng điều khiển bên</string>
-    <string name="settings_side_panel_description">Tùy chỉnh bảng điều khiển bên</string>
     <string name="settings_local_filter_title">Bộ lọc nội bộ</string>
     <string name="settings_local_filter_description">Ẩn nội dung khớp trên dòng thời gian, thông báo và tìm kiếm</string>
     <string name="settings_guest_setting_title">Máy chủ chế độ khách</string>
@@ -320,7 +318,6 @@
     <string name="media_save_fail">Lưu thất bại</string>
     <string name="media_alt_text">Văn bản thay thế</string>
     <string name="media_is_downloading">Phương tiện vẫn đang được tải xuống. Hãy thử lại sau giây lát.</string>
-    <string name="settings_side_panel_empty">Theo mặc định, bảng điều khiển bên sẽ tuân theo nền tảng của tài khoản hiện tại.</string>
     <string name="tab_settings_add">Thêm</string>
     <string name="tab_settings_drag">Kéo</string>
     <string name="tab_settings_edit">Sửa</string>

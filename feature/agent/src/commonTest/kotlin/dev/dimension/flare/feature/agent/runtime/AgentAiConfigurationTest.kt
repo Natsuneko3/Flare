@@ -265,7 +265,18 @@ class AgentAiConfigurationTest {
     @Test
     fun reasoningChatModelsOmitTemperatureAcrossToolCalls() =
         runTest {
-            for (model in listOf("gpt-5", "gpt-5-mini", "gpt-5.1", "gpt-5.4", "openai/gpt-5.4", "o1", "o3", "o4-mini", "o3-2025-04-16", "provider/o4-mini")) {
+            for (model in listOf(
+                "gpt-5",
+                "gpt-5-mini",
+                "gpt-5.1",
+                "gpt-5.4",
+                "openai/gpt-5.4",
+                "o1",
+                "o3",
+                "o4-mini",
+                "o3-2025-04-16",
+                "provider/o4-mini",
+            )) {
                 for (extraBody in listOf("", """{"temperature":0.7,"seed":2}""")) {
                     val requests = mutableListOf<JsonObject>()
                     val engine =
@@ -541,6 +552,7 @@ class AgentAiConfigurationTest {
          "top_p":1,"truncation":"disabled","usage":{"input_tokens":1,"input_tokens_details":{"cached_tokens":0},
          "output_tokens":1,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":2},"user":null,"metadata":{}}
         """.trimIndent()
+
     @Test
     fun remembersCompletionsWhenThePreferredEndpointIsUnavailable() =
         runTest {

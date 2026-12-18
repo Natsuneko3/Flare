@@ -329,7 +329,6 @@
     <string name="dm_sending">Skickar</string>
     <string name="dm_leave">Lämna konversation</string>
     <string name="dm_to_profile">Visa profil</string>
-    <string name="settings_side_panel_empty">Som standard följer sidopanelen det aktuella kontots plattform.</string>
     <string name="tab_settings_add">Lägg till</string>
     <string name="tab_settings_drag">Dra</string>
     <string name="tab_settings_edit">Redigera</string>

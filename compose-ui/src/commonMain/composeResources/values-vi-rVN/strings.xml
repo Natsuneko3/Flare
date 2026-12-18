@@ -328,7 +328,6 @@
     <string name="dm_sending">Đang gửi</string>
     <string name="dm_leave">Rời khỏi cuộc hội thoại</string>
     <string name="dm_to_profile">Xem hồ sơ</string>
-    <string name="settings_side_panel_empty">Theo mặc định, bảng điều khiển bên tuân theo nền tảng của tài khoản hiện tại.</string>
     <string name="tab_settings_add">Thêm</string>
     <string name="tab_settings_drag">Kéo</string>
     <string name="tab_settings_edit">Sửa</string>

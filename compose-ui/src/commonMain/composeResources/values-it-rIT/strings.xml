@@ -329,7 +329,6 @@
     <string name="dm_sending">Invio in corso</string>
     <string name="dm_leave">Abbandona conversazione</string>
     <string name="dm_to_profile">Mostra profilo</string>
-    <string name="settings_side_panel_empty">Per impostazione predefinita, il pannello laterale segue la piattaforma dell\'account corrente.</string>
     <string name="tab_settings_add">Aggiungi</string>
     <string name="tab_settings_drag">Trascina</string>
     <string name="tab_settings_edit">Modifica</string>

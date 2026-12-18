@@ -329,7 +329,6 @@
     <string name="dm_sending">Se trimite</string>
     <string name="dm_leave">Părăsește conversația</string>
     <string name="dm_to_profile">Arată profilul</string>
-    <string name="settings_side_panel_empty">În mod implicit, panoul lateral urmează platforma contului curent.</string>
     <string name="tab_settings_add">Adaugă</string>
     <string name="tab_settings_drag">Trage</string>
     <string name="tab_settings_edit">Editează</string>

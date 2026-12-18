@@ -328,7 +328,6 @@
     <string name="dm_sending">보내는 중…</string>
     <string name="dm_leave">대화방 나가기</string>
     <string name="dm_to_profile">프로필 보기</string>
-    <string name="settings_side_panel_empty">기본적으로 사이드 패널은 현재 계정의 플랫폼을 따릅니다.</string>
     <string name="tab_settings_add">추가</string>
     <string name="tab_settings_drag">드래그</string>
     <string name="tab_settings_edit">편집</string>

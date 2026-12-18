@@ -109,8 +109,6 @@
     <string name="settings_about_discord_description">Приєднуйтесь до нашого сервера в Discord</string>
     <string name="settings_about_line_description">Приєднуйтесь до нашої групи в Line</string>
     <string name="settings_privacy_policy">Політика конфіденційності</string>
-    <string name="settings_side_panel">Налаштування бічної панелі</string>
-    <string name="settings_side_panel_description">Налаштуйте бічну панель</string>
     <string name="settings_local_filter_title">Локальні фільтри</string>
     <string name="settings_local_filter_description">Приховати відповідний вміст у стрічках, сповіщеннях та пошуку</string>
     <string name="settings_guest_setting_title">Сервер для гостьового режиму</string>
@@ -364,7 +362,6 @@
     <string name="media_save_fail">Не вдалося зберегти</string>
     <string name="media_alt_text">Альтернативний текст</string>
     <string name="media_is_downloading">Медіа ще завантажується. Повторіть спробу за мить.</string>
-    <string name="settings_side_panel_empty">За замовчуванням бічна панель відповідає платформі поточного облікового запису.</string>
     <string name="tab_settings_add">Додати</string>
     <string name="tab_settings_drag">Перетягнути</string>
     <string name="tab_settings_edit">Редагувати</string>

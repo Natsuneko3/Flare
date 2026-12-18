@@ -8,8 +8,6 @@ import androidx.compose.runtime.remember
 import dev.dimension.flare.data.database.app.model.SubscriptionType
 import dev.dimension.flare.data.model.IconType
 import dev.dimension.flare.data.model.tab.AllRssTimelineData
-import dev.dimension.flare.data.model.tab.RssTimelineData
-import dev.dimension.flare.data.model.tab.SubscriptionTimelineData
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
 import dev.dimension.flare.data.model.tab.toUiTimelineTabItem
 import dev.dimension.flare.data.platform.RssTimelineSpecs
@@ -29,13 +27,10 @@ import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.presenter.home.rss.RssSourcesPresenter
 import dev.dimension.flare.ui.presenter.list.PinnableTimelineTabPresenter
 import dev.dimension.flare.ui.presenter.settings.AccountsPresenter
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-@WebPresenter("allTabs")
 public class AllTabsPresenter : PresenterBase<AllTabsPresenter.State>() {
     private val platformRegistry: PlatformRegistry by koinInject()
 
@@ -143,7 +138,6 @@ public class AllTabsPresenter : PresenterBase<AllTabsPresenter.State>() {
     public interface State {
         public val rssTabs: ImmutableList<UiTimelineTabItem>
 
-        @WebIgnore
         public val guestPluginTabs: ImmutableList<GuestPluginTabGroup>
             get() = persistentListOf()
 
@@ -188,23 +182,5 @@ private fun UiRssSource.toUiTimelineTabItem(): UiTimelineTabItem {
             } else {
                 IconType.FavIcon(host)
             }
-    return if (type == SubscriptionType.RSS) {
-        RssTimelineSpecs.rss
-            .candidate(
-                data = RssTimelineData(url),
-                title = title,
-                icon = icon,
-            ).toUiTimelineTabItem()
-    } else {
-        RssTimelineSpecs.subscription
-            .candidate(
-                data =
-                    SubscriptionTimelineData(
-                        subscriptionUrl = url,
-                        subscriptionType = type,
-                    ),
-                title = title,
-                icon = icon,
-            ).toUiTimelineTabItem()
-    }
+    return RssTimelineSpecs.candidate(url, type, title, icon).toUiTimelineTabItem()
 }

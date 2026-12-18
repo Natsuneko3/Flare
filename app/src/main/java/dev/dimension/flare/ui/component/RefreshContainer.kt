@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -83,6 +86,139 @@ internal fun calculatePullToRefreshTranslationY(
     return restingOffsetPx + dampedOverpull
 }
 
+internal fun hasValidWindowRect(rect: Rect): Boolean =
+    !rect.isEmpty &&
+        rect.left.isFinite() &&
+        rect.top.isFinite() &&
+        rect.right.isFinite() &&
+        rect.bottom.isFinite() &&
+        rect.width > 0f &&
+        rect.width.isFinite() &&
+        rect.height > 0f &&
+        rect.height.isFinite()
+
+internal data class RefreshRevealGuardState(
+    val hasValidCaptureLayer: Boolean,
+    val awaitingWaveAfterRefresh: Boolean,
+    val holdingOldBeforeWave: Boolean,
+    val playingDualLayerReveal: Boolean,
+    val showOldSnapshot: Boolean,
+    val shouldRecordLiveFrame: Boolean,
+)
+
+internal fun evaluateRefreshRevealGuard(
+    revealEnabled: Boolean,
+    userDismissedReveal: Boolean,
+    snapshotCaptureFailed: Boolean,
+    isRefreshing: Boolean,
+    pulled: Boolean,
+    pending: Boolean,
+    isPlayingWave: Boolean,
+    hasValidSnapshot: Boolean,
+    hasRecordedLayer: Boolean,
+    captureLayerSize: IntSize,
+    contentSize: IntSize,
+    contentTopLeftInWindow: Offset,
+    ringBounds: Rect,
+    hostBounds: Rect?,
+    activePxPerPoint: Float,
+    activeWaveSource: Rect?,
+    activeModel: VerticalWaveModel?,
+): RefreshRevealGuardState {
+    val hasValidCaptureLayer =
+        hasRecordedLayer &&
+            captureLayerSize.width > 0 &&
+            captureLayerSize.height > 0
+    val hasValidContentGeometry =
+        contentSize.width > 0 &&
+            contentSize.height > 0 &&
+            contentTopLeftInWindow.x.isFinite() &&
+            contentTopLeftInWindow.y.isFinite()
+    val validHostBounds = hostBounds?.takeIf(::hasValidWindowRect)
+    val hasValidHostGeometry =
+        validHostBounds != null &&
+            activePxPerPoint > 0f &&
+            activePxPerPoint.isFinite()
+    val canDualLayerReveal =
+        revealEnabled &&
+            !userDismissedReveal &&
+            !snapshotCaptureFailed &&
+            hasValidContentGeometry &&
+            hasValidHostGeometry
+
+    val hasLaunchablePendingSource =
+        validHostBounds != null &&
+            hasValidWindowRect(ringBounds) &&
+            validHostBounds.overlaps(ringBounds)
+
+    val awaitingWaveAfterRefresh =
+        canDualLayerReveal &&
+            !isRefreshing &&
+            pending &&
+            hasLaunchablePendingSource &&
+            (hasValidSnapshot || hasValidCaptureLayer)
+
+    val holdingOldBeforeWave = awaitingWaveAfterRefresh
+
+    val hasValidActiveWaveModel =
+        validHostBounds != null &&
+            activeWaveSource != null &&
+            hasValidWindowRect(activeWaveSource) &&
+            validHostBounds.overlaps(activeWaveSource) &&
+            activeModel != null &&
+            activeModel.width > 0f &&
+            activeModel.width.isFinite() &&
+            activeModel.height > 0f &&
+            activeModel.height.isFinite() &&
+            activeModel.centerX.isFinite() &&
+            activeModel.centerY.isFinite()
+
+    val playingDualLayerReveal =
+        isPlayingWave &&
+            canDualLayerReveal &&
+            hasValidSnapshot &&
+            hasValidActiveWaveModel
+
+    val showOldSnapshot = playingDualLayerReveal || holdingOldBeforeWave
+
+    val shouldRecordLiveFrame =
+        revealEnabled &&
+            !isPlayingWave &&
+            !holdingOldBeforeWave &&
+            !hasValidSnapshot &&
+            (pulled || isRefreshing || pending)
+
+    return RefreshRevealGuardState(
+        hasValidCaptureLayer = hasValidCaptureLayer,
+        awaitingWaveAfterRefresh = awaitingWaveAfterRefresh,
+        holdingOldBeforeWave = holdingOldBeforeWave,
+        playingDualLayerReveal = playingDualLayerReveal,
+        showOldSnapshot = showOldSnapshot,
+        shouldRecordLiveFrame = shouldRecordLiveFrame,
+    )
+}
+
+private suspend fun captureOldSnapshotOrNull(
+    captureLayer: GraphicsLayer,
+    hasRecordedLayer: Boolean,
+): ImageBitmap? {
+    if (
+        !hasRecordedLayer ||
+        captureLayer.isReleased ||
+        captureLayer.size.width <= 0 ||
+        captureLayer.size.height <= 0
+    ) {
+        return null
+    }
+    return try {
+        captureLayer.toImageBitmap().takeIf { it.width > 0 && it.height > 0 }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        null
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RefreshContainer(
@@ -106,57 +242,92 @@ fun RefreshContainer(
         derivedStateOf { refreshState.distanceFraction > PULL_TO_REFRESH_VISIBILITY_THRESHOLD }
     }
     var pending by remember { mutableStateOf(false) }
-    var wasRefreshing by remember { mutableStateOf(isRefreshing) }
+    var refreshTriggerTick by remember { mutableIntStateOf(0) }
+    val generation = remember { IntArray(1) }
     var isPlayingWave by remember { mutableStateOf(false) }
     var userDismissedReveal by remember { mutableStateOf(false) }
     var snapshotCaptureFailed by remember { mutableStateOf(false) }
     var ringBounds by remember { mutableStateOf(Rect.Zero) }
     var contentTopLeftInWindow by remember { mutableStateOf(Offset.Zero) }
+    var contentSize by remember { mutableStateOf(IntSize.Zero) }
     val captureLayer = rememberGraphicsLayer()
     var hasRecordedLayer by remember { mutableStateOf(false) }
     var oldSnapshot by remember { mutableStateOf<ImageBitmap?>(null) }
     val fallbackNewClipPath = remember { Path() }
     val fallbackOldClipPath = remember { Path() }
 
-    val refreshJustCompleted = wasRefreshing && !isRefreshing
-    val awaitingWaveAfterRefresh =
-        revealEnabled &&
-            !userDismissedReveal &&
-            !snapshotCaptureFailed &&
-            hasRecordedLayer &&
-            !isRefreshing &&
-            (pending || refreshJustCompleted)
+    val activeWave = host?.active
+    val activeModel = host?.activeModel
+    val validSnapshot = oldSnapshot?.takeIf { it.width > 0 && it.height > 0 }
+    val guardState =
+        evaluateRefreshRevealGuard(
+            revealEnabled = revealEnabled,
+            userDismissedReveal = userDismissedReveal,
+            snapshotCaptureFailed = snapshotCaptureFailed,
+            isRefreshing = isRefreshing,
+            pulled = pulled,
+            pending = pending,
+            isPlayingWave = isPlayingWave,
+            hasValidSnapshot = validSnapshot != null,
+            hasRecordedLayer = hasRecordedLayer && !captureLayer.isReleased,
+            captureLayerSize = captureLayer.size,
+            contentSize = contentSize,
+            contentTopLeftInWindow = contentTopLeftInWindow,
+            ringBounds = ringBounds,
+            hostBounds = host?.hostBounds,
+            activePxPerPoint = host?.activePxPerPoint ?: 0f,
+            activeWaveSource = activeWave?.source,
+            activeModel = activeModel,
+        )
+    val hasValidCaptureLayer = guardState.hasValidCaptureLayer
+    val awaitingWaveAfterRefresh = guardState.awaitingWaveAfterRefresh
+    val holdingOldBeforeWave = guardState.holdingOldBeforeWave
+    val playingDualLayerReveal = guardState.playingDualLayerReveal
+    val showOldSnapshot = guardState.showOldSnapshot
+    val shouldRecordLiveFrame = guardState.shouldRecordLiveFrame
 
-    SideEffect {
-        wasRefreshing = isRefreshing
+    LaunchedEffect(revealEnabled) {
+        if (!revealEnabled) {
+            userDismissedReveal = false
+            snapshotCaptureFailed = false
+            oldSnapshot = null
+            hasRecordedLayer = false
+        }
     }
 
     // Rasterize the last live pre-completion frame right when refresh finishes so the
     // timeline stays 100% live and scrollable throughout isRefreshing == true.
-    LaunchedEffect(awaitingWaveAfterRefresh) {
+    LaunchedEffect(awaitingWaveAfterRefresh, refreshTriggerTick) {
         if (awaitingWaveAfterRefresh && oldSnapshot == null) {
-            try {
-                oldSnapshot = captureLayer.toImageBitmap()
-            } catch (_: Throwable) {
-                snapshotCaptureFailed = true
+            val token = generation[0]
+            val captured = captureOldSnapshotOrNull(captureLayer, hasRecordedLayer)
+            if (generation[0] == token) {
+                if (captured != null) {
+                    oldSnapshot = captured
+                } else {
+                    snapshotCaptureFailed = true
+                }
             }
         }
     }
 
     // A committed pull can finish from cache without a visible isRefreshing transition.
     // A partial pull only changes 'pulled'. A new pull or navigation cancels play().
-    LaunchedEffect(canPlay, isRefreshing, pulled) {
+    LaunchedEffect(canPlay, isRefreshing, pulled, refreshTriggerTick) {
         when {
             !canPlay -> {
+                generation[0] += 1
                 pending = false
                 isPlayingWave = false
                 userDismissedReveal = false
                 snapshotCaptureFailed = false
                 oldSnapshot = null
+                hasRecordedLayer = false
                 ringBounds = Rect.Zero
             }
 
             isRefreshing -> {
+                generation[0] += 1
                 pending = true
                 userDismissedReveal = false
                 snapshotCaptureFailed = false
@@ -167,41 +338,63 @@ fun RefreshContainer(
             }
 
             pending && !pulled -> {
-                pending = false
+                val token = generation[0]
                 val source = ringBounds
-                ringBounds = Rect.Zero
-                if (!source.isEmpty) {
-                    if (revealEnabled && !userDismissedReveal && !snapshotCaptureFailed && hasRecordedLayer && oldSnapshot == null) {
-                        try {
-                            oldSnapshot = captureLayer.toImageBitmap()
-                        } catch (_: Throwable) {
-                            snapshotCaptureFailed = true
+                val hostBoundsSnapshot = host.hostBounds
+                val canLaunchWave =
+                    hasValidWindowRect(source) &&
+                        hasValidWindowRect(hostBoundsSnapshot) &&
+                        hostBoundsSnapshot.overlaps(source)
+                try {
+                    if (canLaunchWave) {
+                        if (
+                            revealEnabled &&
+                            !userDismissedReveal &&
+                            !snapshotCaptureFailed &&
+                            hasRecordedLayer &&
+                            !captureLayer.isReleased &&
+                            oldSnapshot == null
+                        ) {
+                            val captured = captureOldSnapshotOrNull(captureLayer, hasRecordedLayer)
+                            if (generation[0] == token) {
+                                if (captured != null) {
+                                    oldSnapshot = captured
+                                } else {
+                                    snapshotCaptureFailed = true
+                                }
+                            }
+                        }
+                        if (generation[0] == token) {
+                            pending = false
+                            ringBounds = Rect.Zero
+                            if (ValueAnimator.areAnimatorsEnabled()) {
+                                isPlayingWave = true
+                                host.play(source)
+                            }
                         }
                     }
-                    isPlayingWave = true
-                    try {
-                        host.play(source)
-                    } finally {
-                        isPlayingWave = false
+                } finally {
+                    isPlayingWave = false
+                    if (generation[0] == token) {
+                        pending = false
                         oldSnapshot = null
+                        snapshotCaptureFailed = false
+                        if (!pulled && !isRefreshing) {
+                            hasRecordedLayer = false
+                            ringBounds = Rect.Zero
+                        }
                     }
-                } else {
-                    oldSnapshot = null
                 }
+            }
+
+            !pulled && !isPlayingWave -> {
+                oldSnapshot = null
+                snapshotCaptureFailed = false
+                hasRecordedLayer = false
+                ringBounds = Rect.Zero
             }
         }
     }
-
-    val holdingOldBeforeWave =
-        awaitingWaveAfterRefresh &&
-            (oldSnapshot != null || !snapshotCaptureFailed)
-
-    val shouldRecordLiveFrame =
-        revealEnabled &&
-            !isPlayingWave &&
-            !holdingOldBeforeWave &&
-            oldSnapshot == null &&
-            (pulled || isRefreshing || pending)
 
     val latestIsRefreshing by rememberUpdatedState(isRefreshing)
     val latestPending by rememberUpdatedState(pending)
@@ -245,61 +438,57 @@ fun RefreshContainer(
             }
     }
 
-    val showOldSnapshot =
-        !userDismissedReveal &&
-            (
-                (holdingOldBeforeWave && (oldSnapshot != null || hasRecordedLayer)) ||
-                    (isPlayingWave && oldSnapshot != null)
-            )
-
     val newContentModifier =
         when {
-            isPlayingWave && host != null && oldSnapshot != null && !userDismissedReveal -> {
-                val wave = host.active
-                val model = host.activeModel
-                val pxPerPoint = host.activePxPerPoint
-                val hostBounds = host.hostBounds
-                val shaders = host.activeShaders
-                if (wave == null || model == null) {
-                    Modifier.graphicsLayer { alpha = 0f }
-                } else if (Build.VERSION.SDK_INT >= 33 && shaders != null) {
-                    Modifier.graphicsLayer {
-                        val frame = model.frame(wave.seconds.value)
-                        renderEffect =
-                            shaders.reveal(
-                                model = model,
-                                frame = frame,
-                                pxPerPoint = pxPerPoint,
-                                contentOffsetX = contentTopLeftInWindow.x - hostBounds.left,
-                                contentOffsetY = contentTopLeftInWindow.y - hostBounds.top,
-                                inverted = false,
-                            )
-                    }
+            playingDualLayerReveal -> {
+                val activeHost = host
+                val wave = activeWave
+                val model = activeModel
+                if (activeHost == null || wave == null || model == null) {
+                    Modifier
                 } else {
-                    Modifier.drawWithContent {
-                        val frame = model.frame(wave.seconds.value)
-                        when {
-                            frame.time <= VerticalWaveModel.GATHER -> {
-                                return@drawWithContent
-                            }
-
-                            frame.time < VerticalWaveModel.REVEAL_END_SECONDS -> {
-                                val path =
-                                    buildWaveFrontPath(
-                                        model = model,
-                                        frame = frame,
-                                        pxPerPoint = pxPerPoint,
-                                        offsetX = contentTopLeftInWindow.x - hostBounds.left,
-                                        offsetY = contentTopLeftInWindow.y - hostBounds.top,
-                                        path = fallbackNewClipPath,
-                                    )
-                                clipPath(path) {
-                                    this@drawWithContent.drawContent()
+                    val pxPerPoint = activeHost.activePxPerPoint
+                    val hostBounds = activeHost.hostBounds
+                    val shaders = activeHost.activeShaders
+                    if (Build.VERSION.SDK_INT >= 33 && shaders != null) {
+                        Modifier.graphicsLayer {
+                            val frame = model.frame(wave.seconds.value)
+                            renderEffect =
+                                shaders.reveal(
+                                    model = model,
+                                    frame = frame,
+                                    pxPerPoint = pxPerPoint,
+                                    contentOffsetX = contentTopLeftInWindow.x - hostBounds.left,
+                                    contentOffsetY = contentTopLeftInWindow.y - hostBounds.top,
+                                    inverted = false,
+                                )
+                        }
+                    } else {
+                        Modifier.drawWithContent {
+                            val frame = model.frame(wave.seconds.value)
+                            when {
+                                frame.time <= VerticalWaveModel.GATHER -> {
+                                    return@drawWithContent
                                 }
-                            }
 
-                            else -> {
-                                drawContent()
+                                frame.time < VerticalWaveModel.REVEAL_END_SECONDS -> {
+                                    val path =
+                                        buildWaveFrontPath(
+                                            model = model,
+                                            frame = frame,
+                                            pxPerPoint = pxPerPoint,
+                                            offsetX = contentTopLeftInWindow.x - hostBounds.left,
+                                            offsetY = contentTopLeftInWindow.y - hostBounds.top,
+                                            path = fallbackNewClipPath,
+                                        )
+                                    clipPath(path) {
+                                        this@drawWithContent.drawContent()
+                                    }
+                                }
+
+                                else -> {
+                                    drawContent()
+                                }
                             }
                         }
                     }
@@ -320,6 +509,7 @@ fun RefreshContainer(
                         hasRecordedLayer = true
                         drawLayer(captureLayer)
                     } else {
+                        hasRecordedLayer = false
                         drawContent()
                     }
                 }
@@ -336,58 +526,61 @@ fun RefreshContainer(
                 Modifier
             }
 
-            isPlayingWave && host != null && oldSnapshot != null -> {
-                val wave = host.active
-                val model = host.activeModel
-                val pxPerPoint = host.activePxPerPoint
-                val hostBounds = host.hostBounds
-                val shaders = host.activeShaders
-                if (wave == null || model == null) {
+            playingDualLayerReveal -> {
+                val activeHost = host
+                val wave = activeWave
+                val model = activeModel
+                if (activeHost == null || wave == null || model == null) {
                     Modifier
-                } else if (Build.VERSION.SDK_INT >= 33 && shaders != null) {
-                    Modifier.graphicsLayer {
-                        val frame = model.frame(wave.seconds.value)
-                        if (frame.time >= VerticalWaveModel.REVEAL_END_SECONDS) {
-                            alpha = 0f
-                            renderEffect = null
-                        } else {
-                            alpha = 1f
-                            renderEffect =
-                                shaders.reveal(
-                                    model = model,
-                                    frame = frame,
-                                    pxPerPoint = pxPerPoint,
-                                    contentOffsetX = contentTopLeftInWindow.x - hostBounds.left,
-                                    contentOffsetY = contentTopLeftInWindow.y - hostBounds.top,
-                                    inverted = true,
-                                )
-                        }
-                    }
                 } else {
-                    Modifier.drawWithContent {
-                        val frame = model.frame(wave.seconds.value)
-                        when {
-                            frame.time <= VerticalWaveModel.GATHER -> {
-                                drawContent()
-                            }
-
-                            frame.time < VerticalWaveModel.REVEAL_END_SECONDS -> {
-                                val path =
-                                    buildWaveFrontPath(
+                    val pxPerPoint = activeHost.activePxPerPoint
+                    val hostBounds = activeHost.hostBounds
+                    val shaders = activeHost.activeShaders
+                    if (Build.VERSION.SDK_INT >= 33 && shaders != null) {
+                        Modifier.graphicsLayer {
+                            val frame = model.frame(wave.seconds.value)
+                            if (frame.time >= VerticalWaveModel.REVEAL_END_SECONDS) {
+                                alpha = 0f
+                                renderEffect = null
+                            } else {
+                                alpha = 1f
+                                renderEffect =
+                                    shaders.reveal(
                                         model = model,
                                         frame = frame,
                                         pxPerPoint = pxPerPoint,
-                                        offsetX = contentTopLeftInWindow.x - hostBounds.left,
-                                        offsetY = contentTopLeftInWindow.y - hostBounds.top,
-                                        path = fallbackOldClipPath,
+                                        contentOffsetX = contentTopLeftInWindow.x - hostBounds.left,
+                                        contentOffsetY = contentTopLeftInWindow.y - hostBounds.top,
+                                        inverted = true,
                                     )
-                                clipPath(path, clipOp = ClipOp.Difference) {
-                                    this@drawWithContent.drawContent()
-                                }
                             }
+                        }
+                    } else {
+                        Modifier.drawWithContent {
+                            val frame = model.frame(wave.seconds.value)
+                            when {
+                                frame.time <= VerticalWaveModel.GATHER -> {
+                                    drawContent()
+                                }
 
-                            else -> {
-                                return@drawWithContent
+                                frame.time < VerticalWaveModel.REVEAL_END_SECONDS -> {
+                                    val path =
+                                        buildWaveFrontPath(
+                                            model = model,
+                                            frame = frame,
+                                            pxPerPoint = pxPerPoint,
+                                            offsetX = contentTopLeftInWindow.x - hostBounds.left,
+                                            offsetY = contentTopLeftInWindow.y - hostBounds.top,
+                                            path = fallbackOldClipPath,
+                                        )
+                                    clipPath(path, clipOp = ClipOp.Difference) {
+                                        this@drawWithContent.drawContent()
+                                    }
+                                }
+
+                                else -> {
+                                    return@drawWithContent
+                                }
                             }
                         }
                     }
@@ -402,6 +595,8 @@ fun RefreshContainer(
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
+            generation[0] += 1
+            refreshTriggerTick += 1
             pending = canPlay
             userDismissedReveal = false
             snapshotCaptureFailed = false
@@ -414,7 +609,10 @@ fun RefreshContainer(
                 modifier =
                     Modifier
                         .onGloballyPositioned { coordinates ->
-                            contentTopLeftInWindow = coordinates.boundsInWindow().topLeft
+                            if (coordinates.isAttached) {
+                                contentTopLeftInWindow = coordinates.boundsInWindow().topLeft
+                                contentSize = coordinates.size
+                            }
                         }.pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -434,18 +632,19 @@ fun RefreshContainer(
                     content = content,
                 )
                 if (showOldSnapshot) {
-                    val snapshot = oldSnapshot
                     Canvas(modifier = Modifier.matchParentSize().then(oldSnapshotModifier)) {
-                        if (snapshot != null) {
-                            val dstWidth = size.width.roundToInt()
-                            val dstHeight = size.height.roundToInt()
-                            if (dstWidth > 0 && dstHeight > 0) {
-                                drawImage(
-                                    image = snapshot,
-                                    dstSize = IntSize(dstWidth, dstHeight),
-                                )
+                        if (validSnapshot != null) {
+                            if (size.width.isFinite() && size.height.isFinite()) {
+                                val dstWidth = size.width.roundToInt()
+                                val dstHeight = size.height.roundToInt()
+                                if (dstWidth > 0 && dstHeight > 0) {
+                                    drawImage(
+                                        image = validSnapshot,
+                                        dstSize = IntSize(dstWidth, dstHeight),
+                                    )
+                                }
                             }
-                        } else if (hasRecordedLayer) {
+                        } else if (hasValidCaptureLayer && !captureLayer.isReleased) {
                             drawLayer(captureLayer)
                         }
                     }
@@ -503,7 +702,7 @@ private fun LiquidGlassPullToRefreshIndicator(
                 modifier =
                     Modifier.onGloballyPositioned { coordinates ->
                         // Measure the actual translated ring, never its shrinking exit frames.
-                        if (isRefreshing || (!returning && state.distanceFraction >= 1f)) {
+                        if (coordinates.isAttached && (isRefreshing || (!returning && state.distanceFraction >= 1f))) {
                             onRestingBounds(coordinates.boundsInWindow())
                         }
                     },

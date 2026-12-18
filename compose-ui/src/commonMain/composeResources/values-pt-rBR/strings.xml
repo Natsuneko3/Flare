@@ -329,7 +329,6 @@
     <string name="dm_sending">Enviando</string>
     <string name="dm_leave">Sair da conversa</string>
     <string name="dm_to_profile">Mostrar perfil</string>
-    <string name="settings_side_panel_empty">Por padrão, o painel lateral segue a plataforma da conta atual.</string>
     <string name="tab_settings_add">Adicionar</string>
     <string name="tab_settings_drag">Arrastar</string>
     <string name="tab_settings_edit">Editar</string>

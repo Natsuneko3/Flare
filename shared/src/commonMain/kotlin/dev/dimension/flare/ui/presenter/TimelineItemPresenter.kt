@@ -9,7 +9,6 @@ import dev.dimension.flare.data.model.tab.TimelineResolver
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
 import dev.dimension.flare.di.koinInject
 import dev.dimension.flare.ui.model.UiTimelineV2
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.coroutines.launch
 
 public class TimelineItemPresenter(
@@ -70,7 +69,6 @@ public class TimelineItemPresenter(
     }
 }
 
-@WebPresenter("timelineItem")
 public class WebTimelineItemPresenter(
     private val loaderKey: String,
 ) : PresenterBase<TimelineItemPresenter.State>() {

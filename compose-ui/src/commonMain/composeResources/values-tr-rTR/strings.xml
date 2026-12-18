@@ -328,7 +328,6 @@
     <string name="dm_sending">Gönderiliyor</string>
     <string name="dm_leave">Görüşmeden ayrıl</string>
     <string name="dm_to_profile">Profili göster</string>
-    <string name="settings_side_panel_empty">Varsayılan olarak, yan panel mevcut hesabın platformunu takip eder.</string>
     <string name="tab_settings_add">Ekle</string>
     <string name="tab_settings_drag">Sürükle</string>
     <string name="tab_settings_edit">Düzenle</string>

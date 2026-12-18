@@ -118,8 +118,6 @@
     <string name="settings_about_discord_description">Dołącz do naszego serwera Discord</string>
     <string name="settings_about_line_description">Dołącz do naszej grupy Line</string>
     <string name="settings_privacy_policy">Polityka prywatności</string>
-    <string name="settings_side_panel">Dostosowanie panelu bocznego</string>
-    <string name="settings_side_panel_description">Dostosuj panel boczny</string>
     <string name="settings_local_filter_title">Lokalne filtry</string>
     <string name="settings_local_filter_description">Ukrywaj pasujące treści na osiach czasu, powiadomieniach i w wyszukiwarce</string>
     <string name="settings_guest_setting_title">Host trybu gościa</string>
@@ -373,7 +371,6 @@
     <string name="media_save_fail">Nie udało się zapisać</string>
     <string name="media_alt_text">Tekst alternatywny</string>
     <string name="media_is_downloading">Pobieranie mediów w toku. Spróbuj ponownie za chwilę.</string>
-    <string name="settings_side_panel_empty">Domyślnie panel boczny zależy od platformy obecnego konta.</string>
     <string name="tab_settings_add">Dodaj</string>
     <string name="tab_settings_drag">Przeciągnij</string>
     <string name="tab_settings_edit">Edytuj</string>

@@ -3,8 +3,8 @@ package dev.dimension.flare.ui.screen.status
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import dev.dimension.flare.ui.component.BottomSheetSceneStrategy
 import androidx.navigation3.scene.DialogSceneStrategy
+import dev.dimension.flare.ui.component.BottomSheetSceneStrategy
 import dev.dimension.flare.ui.route.Route
 import dev.dimension.flare.ui.screen.status.action.AddReactionSheet
 import dev.dimension.flare.ui.screen.status.action.AltTextSheet
@@ -18,81 +18,82 @@ import dev.dimension.flare.ui.screen.status.action.StatusShareSheet
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun EntryProviderScope<NavKey>.statusEntryBuilder(
     navigate: (Route) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     entry<Route.Status.Detail> { args ->
         StatusScreen(
             statusKey = args.statusKey,
             accountType = args.accountType,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.AddReaction>(
-        metadata = BottomSheetSceneStrategy.bottomSheet()
+        metadata = BottomSheetSceneStrategy.bottomSheet(),
     ) { args ->
         AddReactionSheet(
             statusKey = args.statusKey,
             accountType = args.accountType,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.AltText>(
-        metadata = BottomSheetSceneStrategy.bottomSheet()
+        metadata = BottomSheetSceneStrategy.bottomSheet(),
     ) { args ->
         AltTextSheet(
             text = args.text,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.BlueskyReport>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) { args ->
         BlueskyReportStatusDialog(
             statusKey = args.statusKey,
             accountType = args.accountType,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.DeleteConfirm>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) { args ->
         DeleteStatusConfirmDialog(
             statusKey = args.statusKey,
             accountType = args.accountType,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.MastodonReport>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) { args ->
         MastodonReportDialog(
             userKey = args.userKey,
             statusKey = args.statusKey,
             accountType = args.accountType,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.MisskeyReport>(
-        metadata = DialogSceneStrategy.dialog()
+        metadata = DialogSceneStrategy.dialog(),
     ) { args ->
         MisskeyReportDialog(
             userKey = args.userKey,
             statusKey = args.statusKey,
             accountType = args.accountType,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.ShareSheet>(
-        metadata = BottomSheetSceneStrategy.bottomSheet(
-            expandFully = true,
-        )
+        metadata =
+            BottomSheetSceneStrategy.bottomSheet(
+                expandFully = true,
+            ),
     ) { args ->
         StatusShareSheet(
             statusKey = args.statusKey,
@@ -100,12 +101,12 @@ internal fun EntryProviderScope<NavKey>.statusEntryBuilder(
             shareUrl = args.shareUrl,
             fxShareUrl = args.fxShareUrl,
             fixvxShareUrl = args.fixvxShareUrl,
-            onBack = onBack
+            onBack = onBack,
         )
     }
 
     entry<Route.Status.Insight>(
-        metadata = BottomSheetSceneStrategy.bottomSheet()
+        metadata = BottomSheetSceneStrategy.bottomSheet(),
     ) { args ->
         StatusInsightSheet(
             accountType = args.accountType,

@@ -75,8 +75,6 @@
     <string name="settings_about_discord_description">הצטרפו לשרת ה-Discord שלנו</string>
     <string name="settings_about_line_description">הצטרפו לקבוצת ה-Line שלנו</string>
     <string name="settings_privacy_policy">מדיניות פרטיות</string>
-    <string name="settings_side_panel">התאמת פאנל צד</string>
-    <string name="settings_side_panel_description">התאם אישית את פאנל הצד</string>
     <string name="settings_local_filter_title">מסננים מקומיים</string>
     <string name="settings_local_filter_description">הסתר תוכן תואם בצירי זמן, התראות וחיפוש</string>
     <string name="settings_guest_setting_title">מארח מצב אורח</string>
@@ -322,7 +320,6 @@
     <string name="media_save_fail">השמירה נכשלה</string>
     <string name="media_alt_text">טקסט אלטרנטיבי</string>
     <string name="media_is_downloading">המדיה עדיין בהורדה. נסה שוב בעוד רגע.</string>
-    <string name="settings_side_panel_empty">כברירת מחדל, פאנל הצד עוקב אחר פלטפורמת החשבון הנוכחי.</string>
     <string name="tab_settings_add">הוסף</string>
     <string name="tab_settings_drag">גרור</string>
     <string name="tab_settings_edit">ערוך</string>

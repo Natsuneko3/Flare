@@ -334,7 +334,6 @@
     <string name="dm_sending">发送中</string>
     <string name="dm_leave">离开对话</string>
     <string name="dm_to_profile">查看资料</string>
-    <string name="settings_side_panel_empty">默认情况下，侧边栏遵循当前账号的平台。</string>
     <string name="tab_settings_add">添加</string>
     <string name="tab_settings_drag">拖动</string>
     <string name="tab_settings_edit">编辑</string>

@@ -28,8 +28,6 @@ import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.collectAsUiState
 import dev.dimension.flare.ui.model.takeSuccess
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +38,6 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-@WebPresenter("discover")
 public class DiscoverPresenter : PresenterBase<DiscoverState>() {
     private val accountRepository: AccountRepository by koinInject()
     private val appDataStore: AppDataStore by koinInject()
@@ -189,11 +186,9 @@ public interface DiscoverState {
 
     public suspend fun refreshSuspend()
 
-    @WebIgnore
     public fun setAccount(profile: UiProfile)
 
     public fun setAccountKey(key: MicroBlogKey)
 
-    @WebIgnore
     public fun setSearchActive(active: Boolean)
 }

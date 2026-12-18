@@ -27,7 +27,6 @@ import dev.dimension.flare.ui.model.collectAsUiState
 import dev.dimension.flare.ui.model.map
 import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.presenter.home.rss.CheckRssSourcePresenter.State.RssState
-import dev.dimension.flare.web.shared.WebPresenter
 import io.ktor.http.Url
 import io.ktor.http.buildUrl
 import io.ktor.http.set
@@ -38,7 +37,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
-@WebPresenter("editRssSource")
 public class EditRssSourcePresenter(
     private val id: Int?,
     private val initialDisplayMode: RssDisplayMode? = null,

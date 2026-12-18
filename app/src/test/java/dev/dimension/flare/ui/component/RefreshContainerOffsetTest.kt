@@ -1,6 +1,10 @@
 package dev.dimension.flare.ui.component
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -119,5 +123,227 @@ class RefreshContainerOffsetTest {
         assertTrue(mildOverpull > restingOffset)
         assertTrue(heavyOverpull > mildOverpull)
         assertTrue(heavyOverpull < restingOffset + maxOverpull)
+    }
+
+    private fun validHostBounds() = Rect(0f, 0f, 1080f, 2400f)
+
+    private fun validRingBounds() = Rect(490f, 120f, 590f, 220f)
+
+    private fun validWaveModel() =
+        VerticalWaveModel.fromWindow(
+            bounds = validHostBounds(),
+            ring = validRingBounds(),
+            density = 2.75f,
+            cornerPx = 48f,
+        )
+
+    private fun evaluateBaselineGuard(
+        revealEnabled: Boolean = true,
+        userDismissedReveal: Boolean = false,
+        snapshotCaptureFailed: Boolean = false,
+        isRefreshing: Boolean = false,
+        pulled: Boolean = false,
+        pending: Boolean = false,
+        isPlayingWave: Boolean = false,
+        hasValidSnapshot: Boolean = true,
+        hasRecordedLayer: Boolean = true,
+        captureLayerSize: IntSize = IntSize(1080, 2200),
+        contentSize: IntSize = IntSize(1080, 2200),
+        contentTopLeftInWindow: Offset = Offset(0f, 200f),
+        ringBounds: Rect = validRingBounds(),
+        hostBounds: Rect? = validHostBounds(),
+        activePxPerPoint: Float = 2.75f,
+        activeWaveSource: Rect? = validRingBounds(),
+        activeModel: VerticalWaveModel? = validWaveModel(),
+    ) = evaluateRefreshRevealGuard(
+        revealEnabled = revealEnabled,
+        userDismissedReveal = userDismissedReveal,
+        snapshotCaptureFailed = snapshotCaptureFailed,
+        isRefreshing = isRefreshing,
+        pulled = pulled,
+        pending = pending,
+        isPlayingWave = isPlayingWave,
+        hasValidSnapshot = hasValidSnapshot,
+        hasRecordedLayer = hasRecordedLayer,
+        captureLayerSize = captureLayerSize,
+        contentSize = contentSize,
+        contentTopLeftInWindow = contentTopLeftInWindow,
+        ringBounds = ringBounds,
+        hostBounds = hostBounds,
+        activePxPerPoint = activePxPerPoint,
+        activeWaveSource = activeWaveSource,
+        activeModel = activeModel,
+    )
+
+    @Test
+    fun validWindowRectRejectsEmptyInfiniteAndNaNBounds() {
+        assertTrue(hasValidWindowRect(validHostBounds()))
+        assertFalse(hasValidWindowRect(Rect.Zero))
+        assertFalse(hasValidWindowRect(Rect(100f, 100f, 100f, 200f)))
+        assertFalse(hasValidWindowRect(Rect(0f, 0f, Float.NaN, 200f)))
+        assertFalse(hasValidWindowRect(Rect(0f, 0f, 200f, Float.POSITIVE_INFINITY)))
+        assertFalse(hasValidWindowRect(Rect(-Float.MAX_VALUE, 0f, Float.MAX_VALUE, 200f)))
+    }
+
+    @Test
+    fun snapshotFailureOrMissingSnapshotNeverHidesOrClipsNewContent() {
+        // Wave playing after snapshot capture failed -> falls back to live content wave without hiding/clipping
+        val failedCaptureDuringWave =
+            evaluateBaselineGuard(
+                snapshotCaptureFailed = true,
+                isPlayingWave = true,
+                hasValidSnapshot = false,
+            )
+        assertFalse(failedCaptureDuringWave.holdingOldBeforeWave)
+        assertFalse(failedCaptureDuringWave.playingDualLayerReveal)
+        assertFalse(failedCaptureDuringWave.showOldSnapshot)
+
+        // Holding window after snapshot capture failed -> immediately shows live content
+        val failedCaptureBeforeWave =
+            evaluateBaselineGuard(
+                snapshotCaptureFailed = true,
+                pending = true,
+                hasValidSnapshot = false,
+            )
+        assertFalse(failedCaptureBeforeWave.awaitingWaveAfterRefresh)
+        assertFalse(failedCaptureBeforeWave.holdingOldBeforeWave)
+        assertFalse(failedCaptureBeforeWave.showOldSnapshot)
+
+        // Wave playing with null/empty validSnapshot -> never activates dual-layer clip/shader
+        val nullSnapshotDuringWave =
+            evaluateBaselineGuard(
+                isPlayingWave = true,
+                hasValidSnapshot = false,
+            )
+        assertFalse(nullSnapshotDuringWave.playingDualLayerReveal)
+        assertFalse(nullSnapshotDuringWave.showOldSnapshot)
+    }
+
+    @Test
+    fun unrecordedOrZeroSizedLayerNeverHidesNewContentBeforeSnapshotExists() {
+        val unrecorded =
+            evaluateBaselineGuard(
+                pending = true,
+                hasValidSnapshot = false,
+                hasRecordedLayer = false,
+            )
+        assertFalse(unrecorded.holdingOldBeforeWave)
+        assertFalse(unrecorded.showOldSnapshot)
+
+        val zeroLayerSize =
+            evaluateBaselineGuard(
+                pending = true,
+                hasValidSnapshot = false,
+                hasRecordedLayer = true,
+                captureLayerSize = IntSize(1080, 0),
+            )
+        assertFalse(zeroLayerSize.hasValidCaptureLayer)
+        assertFalse(zeroLayerSize.holdingOldBeforeWave)
+        assertFalse(zeroLayerSize.showOldSnapshot)
+
+        // Once valid layer is recorded and pending ring overlaps host, brief pre-wave hold is allowed
+        val validLayerHold =
+            evaluateBaselineGuard(
+                pending = true,
+                hasValidSnapshot = false,
+                hasRecordedLayer = true,
+                captureLayerSize = IntSize(1080, 2200),
+            )
+        assertTrue(validLayerHold.holdingOldBeforeWave)
+        assertTrue(validLayerHold.showOldSnapshot)
+    }
+
+    @Test
+    fun invalidContentHostOrWaveGeometrySafelyFallsBackToLiveContent() {
+        // Zero content size
+        val zeroContent =
+            evaluateBaselineGuard(
+                isPlayingWave = true,
+                contentSize = IntSize.Zero,
+            )
+        assertFalse(zeroContent.playingDualLayerReveal)
+        assertFalse(zeroContent.showOldSnapshot)
+
+        // Non-finite content offset
+        val nanOffset =
+            evaluateBaselineGuard(
+                isPlayingWave = true,
+                contentTopLeftInWindow = Offset(Float.NaN, 100f),
+            )
+        assertFalse(nanOffset.playingDualLayerReveal)
+        assertFalse(nanOffset.showOldSnapshot)
+
+        // Missing or NaN host bounds or non-positive pxPerPoint
+        assertFalse(evaluateBaselineGuard(isPlayingWave = true, hostBounds = null).playingDualLayerReveal)
+        assertFalse(
+            evaluateBaselineGuard(
+                isPlayingWave = true,
+                hostBounds = Rect(0f, 0f, Float.NaN, 2400f),
+            ).playingDualLayerReveal,
+        )
+        assertFalse(evaluateBaselineGuard(isPlayingWave = true, activePxPerPoint = 0f).playingDualLayerReveal)
+
+        // Missing active wave model or disjoint wave source never freezes newContent at alpha=0
+        assertFalse(evaluateBaselineGuard(isPlayingWave = true, activeModel = null).playingDualLayerReveal)
+        assertFalse(
+            evaluateBaselineGuard(
+                isPlayingWave = true,
+                activeWaveSource = Rect(2000f, 2500f, 2100f, 2600f),
+            ).playingDualLayerReveal,
+        )
+
+        // Empty or disjoint pending ringBounds skips pre-wave hold so content never stalls without a wave
+        assertFalse(
+            evaluateBaselineGuard(
+                pending = true,
+                ringBounds = Rect.Zero,
+            ).holdingOldBeforeWave,
+        )
+    }
+
+    @Test
+    fun reduceMotionUserDismissAndLiveRefreshingPathsKeepContentLive() {
+        // During isRefreshing == true, timeline stays 100% live and records frames
+        val liveRefreshing =
+            evaluateBaselineGuard(
+                isRefreshing = true,
+                pending = true,
+                hasValidSnapshot = false,
+            )
+        assertFalse(liveRefreshing.holdingOldBeforeWave)
+        assertFalse(liveRefreshing.playingDualLayerReveal)
+        assertFalse(liveRefreshing.showOldSnapshot)
+        assertTrue(liveRefreshing.shouldRecordLiveFrame)
+
+        // Reduce motion (revealEnabled == false) disables recording, holding, and dual-layer reveal
+        val reduceMotion =
+            evaluateBaselineGuard(
+                revealEnabled = false,
+                pending = true,
+                isPlayingWave = true,
+            )
+        assertFalse(reduceMotion.holdingOldBeforeWave)
+        assertFalse(reduceMotion.playingDualLayerReveal)
+        assertFalse(reduceMotion.showOldSnapshot)
+        assertFalse(reduceMotion.shouldRecordLiveFrame)
+
+        // User touch dismissal immediately drops old snapshot overlay
+        val dismissed =
+            evaluateBaselineGuard(
+                userDismissedReveal = true,
+                isPlayingWave = true,
+            )
+        assertFalse(dismissed.holdingOldBeforeWave)
+        assertFalse(dismissed.playingDualLayerReveal)
+        assertFalse(dismissed.showOldSnapshot)
+
+        // Valid dual-layer wave active state
+        val validDualLayer =
+            evaluateBaselineGuard(
+                isPlayingWave = true,
+            )
+        assertTrue(validDualLayer.playingDualLayerReveal)
+        assertTrue(validDualLayer.showOldSnapshot)
+        assertFalse(validDualLayer.shouldRecordLiveFrame)
     }
 }

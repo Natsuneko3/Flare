@@ -84,8 +84,6 @@
     <string name="settings_about_discord_description">加入我們的 Discord 伺服器</string>
     <string name="settings_about_line_description">加入我們的 Line 群組</string>
     <string name="settings_privacy_policy">隱私權政策</string>
-    <string name="settings_side_panel">側邊欄自訂</string>
-    <string name="settings_side_panel_description">自訂側邊欄</string>
     <string name="settings_local_filter_title">本地過濾器</string>
     <string name="settings_local_filter_description">在時間軸、通知與搜尋中隱藏符合的內容</string>
     <string name="settings_guest_setting_title">訪客模式主機</string>
@@ -351,7 +349,6 @@
     <string name="media_prepare_started">正在準備媒體...</string>
     <string name="media_alt_text">替代文字</string>
     <string name="media_is_downloading">媒體仍在下載中。請稍後再試。</string>
-    <string name="settings_side_panel_empty">預設情況下，側邊欄會遵循目前帳號的平台。</string>
     <string name="tab_settings_add">新增</string>
     <string name="tab_settings_drag">拖曳</string>
     <string name="tab_settings_edit">編輯</string>

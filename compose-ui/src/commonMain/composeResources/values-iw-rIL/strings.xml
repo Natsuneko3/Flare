@@ -328,7 +328,6 @@
     <string name="dm_sending">שולח…</string>
     <string name="dm_leave">עזוב את השיחה</string>
     <string name="dm_to_profile">הצג פרופיל</string>
-    <string name="settings_side_panel_empty">כברירת מחדל, הפאנל הצידי עוקב אחר הפלטפורמה של החשבון הנוכחי.</string>
     <string name="tab_settings_add">הוספה</string>
     <string name="tab_settings_drag">גרירה</string>
     <string name="tab_settings_edit">עריכה</string>

@@ -20,13 +20,10 @@ import dev.dimension.flare.data.repository.SettingsRepository
 import dev.dimension.flare.di.koinInject
 import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.collectAsUiState
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@WebPresenter("settings")
 public class SettingsPresenter : PresenterBase<SettingsPresenter.State>() {
     private val repository: SettingsRepository by koinInject()
 
@@ -148,24 +145,19 @@ public class SettingsPresenter : PresenterBase<SettingsPresenter.State>() {
     }
 
     public interface State {
-        @WebIgnore
         public val appearance: UiState<AppearancePatch>
 
-        @WebIgnore
         public val appSettings: UiState<AppSettings>
 
-        @WebIgnore
         public fun <T : Any> update(
             key: AppearanceKey<T>,
             value: T,
         )
 
-        @WebIgnore
         public fun clear(key: AppearanceKey<*>)
 
         public fun updateFontScale(fontSizeDiff: Float)
 
-        @WebIgnore
         public fun updatePostLineSpacing(value: PostLineSpacing)
 
         public fun updateTheme(value: Theme)
@@ -224,7 +216,6 @@ public class SettingsPresenter : PresenterBase<SettingsPresenter.State>() {
 
         public fun updateHomeTimelineAutoRefreshInterval(value: TimelineAutoRefreshInterval)
 
-        @WebIgnore
         public fun updateAppSettings(block: AppSettings.() -> AppSettings)
     }
 }

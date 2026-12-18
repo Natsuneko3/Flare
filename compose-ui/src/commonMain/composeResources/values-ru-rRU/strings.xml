@@ -329,7 +329,6 @@
     <string name="dm_sending">Отправка</string>
     <string name="dm_leave">Покинуть беседу</string>
     <string name="dm_to_profile">В профиль</string>
-    <string name="settings_side_panel_empty">По умолчанию боковая панель соответствует платформе текущего аккаунта.</string>
     <string name="tab_settings_add">Добавить</string>
     <string name="tab_settings_drag">Перетащить</string>
     <string name="tab_settings_edit">Изменить</string>

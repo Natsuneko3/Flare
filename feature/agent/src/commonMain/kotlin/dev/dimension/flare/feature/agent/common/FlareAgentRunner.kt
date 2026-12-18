@@ -28,7 +28,6 @@ import dev.dimension.flare.feature.agent.runtime.AgentAvailability
 import dev.dimension.flare.feature.agent.runtime.AgentImageFallback
 import dev.dimension.flare.feature.agent.runtime.FlareAgentRuntime
 import dev.dimension.flare.feature.agent.runtime.FlareAgentRuntimeProvider
-import dev.dimension.flare.feature.agent.runtime.supportsAgentImageFallback
 import dev.dimension.flare.shared.image.ImageCompressor
 import dev.dimension.flare.ui.model.UiMedia
 import kotlinx.coroutines.CancellationException
@@ -97,21 +96,16 @@ internal class FlareAgentRunner(
                 resolvedRequest,
                 onTrace,
                 chatHistoryProvider,
-                prepareImage =
-                    if (supportsAgentImageFallback) {
-                        { media, maxBytes ->
-                            val image = AiImagePreparer(imageCompressor).prepare(media, maxBytes)
-                            val format = requireNotNull(MimeTypes.extensionFor(image.mimeType))
-                            AttachmentSource.Image(
-                                AttachmentContent.Binary.Bytes(image.bytes),
-                                format,
-                                image.mimeType,
-                                "post-image.$format",
-                            )
-                        }
-                    } else {
-                        null
-                    },
+                prepareImage = { media, maxBytes ->
+                    val image = AiImagePreparer(imageCompressor).prepare(media, maxBytes)
+                    val format = requireNotNull(MimeTypes.extensionFor(image.mimeType))
+                    AttachmentSource.Image(
+                        AttachmentContent.Binary.Bytes(image.bytes),
+                        format,
+                        image.mimeType,
+                        "post-image.$format",
+                    )
+                },
                 storeCheckpoint = chatHistoryProvider::storeCheckpoint,
                 storeMessages = { id, messages ->
                     chatHistoryProvider.storeAssistantResponse(

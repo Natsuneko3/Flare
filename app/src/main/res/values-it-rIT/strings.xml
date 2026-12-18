@@ -117,8 +117,6 @@
     <string name="settings_about_discord_description">Unisciti al nostro server Discord</string>
     <string name="settings_about_line_description">Unisciti al nostro gruppo Line</string>
     <string name="settings_privacy_policy">Informativa sulla privacy</string>
-    <string name="settings_side_panel">Personalizzazione pannello laterale</string>
-    <string name="settings_side_panel_description">Personalizza il pannello laterale</string>
     <string name="settings_local_filter_title">Filtri locali</string>
     <string name="settings_local_filter_description">Nascondi contenuti nelle timeline, notifiche e ricerca</string>
     <string name="settings_guest_setting_title">Host modalità ospite</string>
@@ -372,7 +370,6 @@
     <string name="media_save_fail">Salvataggio fallito</string>
     <string name="media_alt_text">Testo alternativo</string>
     <string name="media_is_downloading">Download in corso. Riprova tra un momento.</string>
-    <string name="settings_side_panel_empty">Per impostazione predefinita, il pannello laterale segue la piattaforma dell\'account corrente.</string>
     <string name="tab_settings_add">Aggiungi</string>
     <string name="tab_settings_drag">Trascina</string>
     <string name="tab_settings_edit">Modifica</string>

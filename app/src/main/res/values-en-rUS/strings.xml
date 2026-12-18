@@ -72,8 +72,6 @@
     <string name="settings_storage_subtitle">Manage cached files, logs, and backups</string>
     <string name="settings_about_title">About</string>
     <string name="settings_about_subtitle">Learn more about Flare</string>
-    <string name="settings_side_panel">Side Panel customization</string>
-    <string name="settings_side_panel_description">Customize the side panel</string>
     <string name="settings_local_filter_title">Local Filters</string>
     <string name="settings_local_filter_description">Hide matching content in timelines, notifications, and search</string>
     <string name="settings_guest_setting_title">Guest mode host</string>
@@ -358,7 +356,6 @@
     <string name="media_alt_text">Alt text</string>
     <string name="media_is_downloading">Media is still downloading. Try again in a moment.</string>
 
-    <string name="settings_side_panel_empty">By default, the side panel follows the current account\'s platform.</string>
     <string name="tab_settings_add">Add</string>
     <string name="tab_settings_drag">Drag</string>
     <string name="tab_settings_edit">Edit</string>

@@ -50,8 +50,6 @@ import dev.dimension.flare.ui.model.mapNotNull
 import dev.dimension.flare.ui.model.takeSuccess
 import dev.dimension.flare.ui.model.toUi
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebIgnore
-import dev.dimension.flare.web.shared.WebPresenter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -77,7 +75,6 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@WebPresenter("compose")
 public class ComposePresenter(
     private val accountType: AccountType?,
     private val status: ComposeStatus? = null,
@@ -1050,24 +1047,16 @@ public sealed class ComposeStatus {
 @Immutable
 public abstract class ComposeState(
     public val canSend: Boolean,
-    @WebIgnore
     public val visibilityState: UiState<VisibilityState>,
-    @WebIgnore
     public val replyState: UiState<UiTimelineV2>?,
     public val referencePost: UiTimelineV2?,
-    @WebIgnore
     public val initialTextState: UiState<InitialText>?,
-    @WebIgnore
     public val emojiState: UiState<EmojiData>,
-    @WebIgnore
     public val composeConfig: UiState<ComposeConfig>,
-    @WebIgnore
     public val enableCrossPost: UiState<Boolean>,
     public val otherUsers: UiState<ImmutableList<UiState<UiProfile>>>,
     public val selectedUsers: UiState<ImmutableList<UiState<UiProfile>>>,
-    @WebIgnore
     public val accountUsers: UiState<ImmutableList<UiState<UiProfile>>>,
-    @WebIgnore
     public val loadedDraftState: UiState<UiDraft>?,
     public val editingDraftGroupId: String?,
     public val composeStatus: ComposeStatus?,
@@ -1087,19 +1076,15 @@ public abstract class ComposeState(
     public val emojis: ImmutableList<UiEmoji>,
     public val visibility: UiTimelineV2.Post.Visibility?,
     public val allVisibilities: ImmutableList<UiTimelineV2.Post.Visibility>,
-    @WebIgnore
     public val replyRestriction: ComposeReplyRestriction?,
 ) {
-    @WebIgnore
     public val pollConfig: ComposeConfig.Poll?
         get() = composeConfig.takeSuccess()?.poll
 
     public abstract fun setVisibility(value: UiTimelineV2.Post.Visibility)
 
-    @WebIgnore
     public abstract fun setReplyRestriction(value: ComposeReplyRestriction)
 
-    @WebIgnore
     public abstract fun send(
         data: ComposeData,
         onDispatched: (Boolean) -> Unit,
@@ -1129,7 +1114,6 @@ public abstract class ComposeState(
 
     public abstract fun setMediaSize(value: Int)
 
-    @WebIgnore
     public abstract fun setMediaMimeTypes(value: List<String>)
 
     public abstract fun setMediaMimeTypesJson(value: String)
@@ -1138,7 +1122,6 @@ public abstract class ComposeState(
 
     public abstract fun consumeLoadedDraft()
 
-    @WebIgnore
     public abstract fun saveDraft(
         data: ComposeData,
         onDispatched: (Boolean) -> Unit,

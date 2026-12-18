@@ -464,7 +464,6 @@
     <string name="dm_leave">Leave conversation</string>
     <string name="dm_to_profile">Open profile</string>
 
-    <string name="settings_side_panel_empty">By default, the side panel follows the current account\'s platform.</string>
     <string name="tab_settings_add">Add</string>
     <string name="tab_settings_drag">Drag</string>
     <string name="tab_settings_edit">Edit</string>

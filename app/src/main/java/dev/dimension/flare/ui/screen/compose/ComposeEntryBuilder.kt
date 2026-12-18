@@ -15,11 +15,13 @@ internal fun EntryProviderScope<NavKey>.composeEntryBuilder(
     onBack: () -> Unit,
 ) {
     entry<Route.Compose.New>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                dismissOnClickOutside = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        dismissOnClickOutside = false,
+                    ),
+            ),
     ) {
         ComposeScreen(
             onBack = onBack,
@@ -31,11 +33,13 @@ internal fun EntryProviderScope<NavKey>.composeEntryBuilder(
     }
 
     entry<Route.Compose.Draft>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                dismissOnClickOutside = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        dismissOnClickOutside = false,
+                    ),
+            ),
     ) { args ->
         ComposeScreen(
             onBack = onBack,
@@ -48,11 +52,13 @@ internal fun EntryProviderScope<NavKey>.composeEntryBuilder(
     }
 
     entry<Route.Compose.Reply>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                dismissOnClickOutside = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        dismissOnClickOutside = false,
+                    ),
+            ),
     ) { args ->
         ComposeScreen(
             onBack = onBack,
@@ -65,11 +71,13 @@ internal fun EntryProviderScope<NavKey>.composeEntryBuilder(
     }
 
     entry<Route.Compose.Quote>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                dismissOnClickOutside = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        dismissOnClickOutside = false,
+                    ),
+            ),
     ) { args ->
         ComposeScreen(
             onBack = onBack,
@@ -82,11 +90,13 @@ internal fun EntryProviderScope<NavKey>.composeEntryBuilder(
     }
 
     entry<Route.Compose.VVOReplyComment>(
-        metadata = DialogSceneStrategy.dialog(
-            dialogProperties = DialogProperties(
-                dismissOnClickOutside = false,
-            )
-        )
+        metadata =
+            DialogSceneStrategy.dialog(
+                dialogProperties =
+                    DialogProperties(
+                        dismissOnClickOutside = false,
+                    ),
+            ),
     ) { args ->
         ComposeScreen(
             onBack = onBack,

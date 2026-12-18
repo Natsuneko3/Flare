@@ -72,8 +72,6 @@
     <string name="settings_about_discord_description">저희 Discord 서버에 참여하세요</string>
     <string name="settings_about_line_description">저희 Line 그룹에 참여하세요</string>
     <string name="settings_privacy_policy">개인정보 처리방침</string>
-    <string name="settings_side_panel">사이드 패널 사용자 정의</string>
-    <string name="settings_side_panel_description">사이드 패널을 사용자 정의합니다</string>
     <string name="settings_local_filter_title">로컬 필터</string>
     <string name="settings_local_filter_description">타임라인, 알림 및 검색에서 일치하는 콘텐츠 숨기기</string>
     <string name="settings_guest_setting_title">게스트 모드 호스트</string>
@@ -319,7 +317,6 @@
     <string name="media_save_fail">저장 실패</string>
     <string name="media_alt_text">대체 텍스트</string>
     <string name="media_is_downloading">미디어를 다운로드 중입니다. 잠시 후 다시 시도하세요.</string>
-    <string name="settings_side_panel_empty">기본적으로 사이드 패널은 현재 계정의 플랫폼을 따릅니다.</string>
     <string name="tab_settings_add">추가</string>
     <string name="tab_settings_drag">드래그</string>
     <string name="tab_settings_edit">편집</string>

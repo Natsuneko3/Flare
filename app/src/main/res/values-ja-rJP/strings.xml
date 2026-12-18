@@ -98,8 +98,6 @@
     <string name="settings_about_discord_description">Discordサーバーに参加する</string>
     <string name="settings_about_line_description">Lineグループに参加する</string>
     <string name="settings_privacy_policy">プライバシーポリシー</string>
-    <string name="settings_side_panel">サイドパネルのカスタマイズ</string>
-    <string name="settings_side_panel_description">サイドパネルをカスタマイズする</string>
     <string name="settings_local_filter_title">ローカルフィルター</string>
     <string name="settings_local_filter_description">タイムライン、通知、検索で一致するコンテンツを非表示にする</string>
     <string name="settings_guest_setting_title">ゲストモードのホスト</string>
@@ -353,7 +351,6 @@
     <string name="media_save_fail">保存に失敗しました</string>
     <string name="media_alt_text">代替テキスト</string>
     <string name="media_is_downloading">メディアをダウンロード中です。しばらくしてからもう一度お試しください。</string>
-    <string name="settings_side_panel_empty">デフォルトでは、サイドパネルは現在のアカウントのプラットフォームに従います。</string>
     <string name="tab_settings_add">追加</string>
     <string name="tab_settings_drag">ドラッグ</string>
     <string name="tab_settings_edit">編集</string>

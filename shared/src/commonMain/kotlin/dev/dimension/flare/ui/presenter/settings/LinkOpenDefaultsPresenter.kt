@@ -22,7 +22,6 @@ import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.collectAsUiState
 import dev.dimension.flare.ui.model.takeSuccess
 import dev.dimension.flare.ui.presenter.PresenterBase
-import dev.dimension.flare.web.shared.WebIgnore
 import io.ktor.http.Url
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -79,13 +78,10 @@ public class LinkOpenDefaultsActionsPresenter(
 
     @Immutable
     public interface State {
-        @WebIgnore
         public fun setBrowserDefault()
 
-        @WebIgnore
         public fun setAccountDefault(accountKey: MicroBlogKey)
 
-        @WebIgnore
         public fun clearDefault()
     }
 }
@@ -275,10 +271,8 @@ public class LinkOpenDefaultsPresenter : PresenterBase<LinkOpenDefaultsPresenter
 
     @Immutable
     public interface State {
-        @WebIgnore
         public val targets: UiState<ImmutableList<Target>>
 
-        @WebIgnore
         public fun select(
             target: Target,
             option: Option,
