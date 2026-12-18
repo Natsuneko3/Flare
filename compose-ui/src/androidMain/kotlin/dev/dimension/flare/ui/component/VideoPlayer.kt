@@ -54,11 +54,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
-import androidx.media3.ui.compose.PlayerSurface
-import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
 import compose.icons.FontAwesomeIcons
@@ -101,6 +101,7 @@ public fun VideoPlayer(
     onLongClick: (() -> Unit)? = null,
     autoPlay: Boolean = true,
     playbackSpeed: Float = 1f,
+    handoff: VideoPlaybackHandoff? = null,
     remainingTimeContent: @Composable (BoxScope.(Long) -> Unit)? = null,
     loadingPlaceholder: @Composable BoxScope.() -> Unit = {
         if (media.preview != null) {
@@ -184,7 +185,7 @@ public fun VideoPlayer(
         remember(media, route) {
             VideoRequest(media = media, routeKey = route?.getOrNull()?.key.orEmpty())
         }
-    val resolvedBinding = rememberSurfaceBinding(request, playback, muted, playbackSpeed)
+    val resolvedBinding = rememberSurfaceBinding(request, playback, muted, playbackSpeed, handoff?.takeIf { it.uri == uri })
     val player = resolvedBinding.player
     val binding = resolvedBinding.binding
 
@@ -400,12 +401,13 @@ private fun rememberSurfaceBinding(
     playback: TimelinePlaybackCoordinator,
     muted: Boolean,
     playbackSpeed: Float,
+    handoff: VideoPlaybackHandoff?,
 ): SurfaceBinding {
     val manager: SurfaceBindingManager = koinInject()
-    var player by remember(request, manager, playback) { mutableStateOf<ExoPlayer?>(null) }
+    var player by remember(request, manager, playback, handoff) { mutableStateOf<ExoPlayer?>(null) }
     val binding =
-        remember(request, manager, playback) {
-            manager.register(request, playback, muted) { player = it }.apply { setPlaybackSpeed(playbackSpeed) }
+        remember(request, manager, playback, handoff) {
+            manager.register(request, playback, muted, handoff) { player = it }.apply { setPlaybackSpeed(playbackSpeed) }
         }
     SideEffect {
         binding.setPlaybackSpeed(playbackSpeed)
@@ -423,6 +425,18 @@ private fun rememberSurfaceBinding(
         binding = binding,
         resolvedVideoSizeDp = { manager.videoSizeDpFor(request) },
     )
+}
+
+/** Owned by one mini-player or viewer entry. Rebinding resumes the last detach, never the original seek. */
+public class VideoPlaybackHandoff(
+    public val uri: String,
+    positionMs: Long,
+    playWhenReady: Boolean,
+) {
+    public var positionMs: Long = positionMs.coerceAtLeast(0L)
+        internal set
+    public var playWhenReady: Boolean = playWhenReady
+        internal set
 }
 
 internal data class VideoRequest(
@@ -459,6 +473,7 @@ public class SurfaceBindingManager(
         }
     public val player: ExoPlayer by playerDelegate
     private var activeBinding: Binding? by mutableStateOf(null)
+    private var activeHandoff: VideoPlaybackHandoff? = null
     private var activeRequest: VideoRequest? by mutableStateOf(null)
     private var requestOwner: TimelinePlaybackCoordinator? = null
     private val scope = MainScope()
@@ -471,13 +486,25 @@ public class SurfaceBindingManager(
 
     public fun playerFor(media: UiMedia): ExoPlayer? = if (activeBinding != null && activeRequest?.media == media) player else null
 
-    public fun rememberPlaybackPosition(
-        uri: String,
-        positionMs: Long,
+    public fun capturePlayback(
+        media: UiMedia.Video,
+        handoff: VideoPlaybackHandoff?,
+    ): VideoPlaybackHandoff {
+        val current = playerFor(media)?.takeIf { activeHandoff === handoff }
+        val previous = handoff?.takeIf { it.uri == media.url }
+        return VideoPlaybackHandoff(
+            media.url,
+            current?.currentPosition ?: previous?.positionMs ?: (MediaPlaybackMemory.shared.position(media.url) * 1000).toLong(),
+            current?.playWhenReady ?: previous?.playWhenReady ?: true,
+        )
+    }
+
+    public fun setPlaying(
+        handoff: VideoPlaybackHandoff,
+        playing: Boolean,
     ) {
-        if (positionMs >= 0L) {
-            MediaPlaybackMemory.shared.save(uri, positionMs / 1000.0)
-        }
+        handoff.playWhenReady = playing
+        if (activeHandoff === handoff) player.playWhenReady = playing
     }
 
     internal fun videoSizeDpFor(request: VideoRequest): Size? = if (activeRequest == request) activeVideoSizeDp else null
@@ -498,6 +525,7 @@ public class SurfaceBindingManager(
         request: VideoRequest,
         playback: TimelinePlaybackCoordinator,
         muted: Boolean,
+        handoff: VideoPlaybackHandoff?,
         callback: (ExoPlayer?) -> Unit,
     ): Binding {
         playback.onClose(this) { release(playback) }
@@ -546,7 +574,9 @@ public class SurfaceBindingManager(
                     retentionJob?.cancel()
                     handoffJob?.cancel()
                     activeBinding = this
+                    activeHandoff = handoff
                     requestOwner = playback
+                    if (handoff != null && !handoff.playWhenReady) player.pause()
                     if (activeRequest != request || player.playerError != null) {
                         player.clearVideoSurface()
                         val sessionId = videoSizeTracker.beginSession()
@@ -555,22 +585,27 @@ public class SurfaceBindingManager(
                             media3VideoCacheManager
                                 .mediaSourceFactory(request.media)
                                 .createMediaSource(MediaItem.fromUri(request.uri))
-                        player.setMediaSource(source)
+                        val startMs = handoff?.positionMs ?: (playback.position(request.uri) * 1000).toLong()
+                        player.setMediaSource(source, startMs)
                         dispatchSessionBarrier(player, sessionId)
-                        player.seekTo((playback.position(request.uri) * 1000).toLong())
                         player.prepare()
                         activeRequest = request
                     } else {
+                        if (handoff != null && player.currentPosition != handoff.positionMs) {
+                            player.seekTo(handoff.positionMs)
+                        }
                         activeVideoSizeDp = videoSizeTracker.onSameSourceAttached(player.videoSize.toSizeDpOrNull())
                     }
                     applyPlaybackSpeed()
                     player.volume = 0f
                     player.setAudioAttributes(audioAttributes, false)
-                    player.play()
+                    player.playWhenReady = handoff?.playWhenReady ?: true
                     callback(player)
                 } else if (activeBinding === this) {
                     isSurfaceVisible = false
                     if (player.playbackState != Player.STATE_IDLE && player.playerError == null) {
+                        handoff?.positionMs = player.currentPosition.coerceAtLeast(0L)
+                        handoff?.playWhenReady = player.playWhenReady
                         playback.savePosition(request.uri, player.currentPosition / 1000.0)
                     }
                     player.volume = 0f
@@ -585,6 +620,7 @@ public class SurfaceBindingManager(
                             }
                     }
                     activeBinding = null
+                    activeHandoff = null
                     callback(null)
                     retentionJob?.cancel()
                     retentionJob =

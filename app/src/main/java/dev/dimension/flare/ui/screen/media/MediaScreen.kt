@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import dev.dimension.flare.common.MediaFileNamePolicy
 import dev.dimension.flare.data.model.ProxyRef
+import dev.dimension.flare.ui.component.VideoPlaybackHandoff
 import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiState
 import kotlinx.collections.immutable.ImmutableList
@@ -50,7 +51,8 @@ internal fun RawMediaScreen(
     onDismiss: () -> Unit,
     toAltText: (UiMedia) -> Unit,
     uriHandler: UriHandler,
-    onExpandToFullScreen: ((Int) -> Unit)? = null,
+    videoHandoff: VideoPlaybackHandoff? = null,
+    onExpandToFullScreen: ((Int, VideoPlaybackHandoff) -> Unit)? = null,
 ) {
     MediaViewerScreen(
         medias = UiState.Success(medias),
@@ -62,6 +64,7 @@ internal fun RawMediaScreen(
         uriHandler = uriHandler,
         fileName = MediaFileNamePolicy::rawMediaFileName,
         fileNames = MediaFileNamePolicy::rawMediaFileNames,
+        videoHandoff = videoHandoff,
         onExpandToFullScreen = onExpandToFullScreen,
     )
 }

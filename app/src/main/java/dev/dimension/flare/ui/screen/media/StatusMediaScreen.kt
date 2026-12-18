@@ -174,6 +174,7 @@ import dev.dimension.flare.ui.component.MediaViewerSelection
 import dev.dimension.flare.ui.component.PictureInPictureIcon
 import dev.dimension.flare.ui.component.SurfaceBindingManager
 import dev.dimension.flare.ui.component.UgoiraPlayer
+import dev.dimension.flare.ui.component.VideoPlaybackHandoff
 import dev.dimension.flare.ui.component.VideoPlayer
 import dev.dimension.flare.ui.component.accessibleDescription
 import dev.dimension.flare.ui.component.mediaSharedElementTarget
@@ -242,7 +243,8 @@ internal fun StatusMediaScreen(
     onDismiss: () -> Unit,
     toAltText: (UiMedia) -> Unit,
     uriHandler: UriHandler,
-    onExpandToFullScreen: ((Int) -> Unit)? = null,
+    videoHandoff: VideoPlaybackHandoff? = null,
+    onExpandToFullScreen: ((Int, VideoPlaybackHandoff) -> Unit)? = null,
     surfaceBindingManager: SurfaceBindingManager = koinInject(),
 ) {
     val state by producePresenter {
@@ -288,6 +290,7 @@ internal fun StatusMediaScreen(
                 ?.presentation
                 ?.quotes ?: persistentListOf(),
         sharedElementStatusKey = statusKey.toString(),
+        videoHandoff = videoHandoff,
         onExpandToFullScreen = onExpandToFullScreen,
         surfaceBindingManager = surfaceBindingManager,
     )
@@ -311,7 +314,8 @@ internal fun MediaViewerScreen(
     status: UiTimelineV2.Post? = null,
     quotes: ImmutableList<UiTimelineV2.Post> = persistentListOf(),
     sharedElementStatusKey: String? = null,
-    onExpandToFullScreen: ((Int) -> Unit)? = null,
+    videoHandoff: VideoPlaybackHandoff? = null,
+    onExpandToFullScreen: ((Int, VideoPlaybackHandoff) -> Unit)? = null,
     surfaceBindingManager: SurfaceBindingManager = koinInject(),
 ) {
     val floatingVideoController = LocalFloatingVideoController.current
@@ -404,7 +408,11 @@ internal fun MediaViewerScreen(
         isFastPlayback = false
     }
     val activePageMedia = medias.takeSuccess()?.getOrNull(pagerState.currentPage)
-    LaunchedEffect(activePageMedia?.url) {
+    var resume by remember(videoHandoff) { mutableStateOf(videoHandoff) }
+    LaunchedEffect(activePageMedia?.url, pagerState.currentPage) {
+        if (activePageMedia != null && (pagerState.currentPage != initialIndex || activePageMedia.url != resume?.uri)) {
+            resume = null
+        }
         if (activePageMedia is UiMedia.Video) {
             floatingVideoController?.dismiss()
         }
@@ -637,6 +645,7 @@ internal fun MediaViewerScreen(
                                                     if (!videoTransitionActive) {
                                                         VideoPlayer(
                                                             media = media,
+                                                            handoff = resume?.takeIf { index == initialIndex },
                                                             contentDescription = media.accessibleDescription(),
                                                             modifier = Modifier.fillMaxSize(),
                                                             aspectRatio = media.aspectRatio,
@@ -789,16 +798,16 @@ internal fun MediaViewerScreen(
                                                 hazeState = overlayHazeState,
                                                 onClick = {
                                                     val player = surfaceBindingManager.playerFor(current)
-                                                    val positionMs = player?.currentPosition?.coerceAtLeast(0L) ?: 0L
+                                                    val playback = surfaceBindingManager.capturePlayback(current, resume)
                                                     val isMuted = (player?.volume ?: 1f) <= 0f
                                                     val pageIndex = state.currentPage
-                                                    surfaceBindingManager.rememberPlaybackPosition(current.url, positionMs)
                                                     floatingVideoController.openMiniPlayer(
                                                         media = current,
-                                                        initialPositionMs = positionMs,
+                                                        initialPositionMs = playback.positionMs,
+                                                        playWhenReady = playback.playWhenReady,
                                                         muted = isMuted,
                                                         onExpandToFullScreen = {
-                                                            onExpandToFullScreen?.invoke(pageIndex)
+                                                            onExpandToFullScreen?.invoke(pageIndex, it)
                                                         },
                                                     )
                                                     safeOnDismiss()
