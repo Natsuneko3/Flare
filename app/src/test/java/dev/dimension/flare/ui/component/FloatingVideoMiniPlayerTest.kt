@@ -2,7 +2,12 @@ package dev.dimension.flare.ui.component
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import dev.dimension.flare.model.AccountType
+import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.model.UiMedia
+import dev.dimension.flare.ui.route.Route
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -52,10 +57,52 @@ class FloatingVideoMiniPlayerTest {
         controller.togglePlayPause()
         assertTrue(controller.isPaused)
 
-        controller.expandToFullScreen()
+        controller.expandToFullScreen(requireNotNull(session), VideoPlaybackHandoff(video.url, 18_500L, false))
         assertEquals(1, expandCalls)
         assertNull(controller.activeSession)
         assertFalse(controller.isPaused)
+    }
+
+    @Test
+    fun expandIsScopedToTheClickedSessionAndPassesTheLatestSeekOnlyOnce() {
+        val controller = FloatingVideoController()
+        val video = sampleVideo()
+        val expansions = mutableListOf<VideoPlaybackHandoff>()
+        controller.openMiniPlayer(video, 2_000L) { expansions.add(it) }
+        val old = requireNotNull(controller.activeSession)
+        controller.openMiniPlayer(video, 4_000L, playWhenReady = false) { expansions.add(it) }
+        val current = requireNotNull(controller.activeSession)
+        controller.expandToFullScreen(old, old.handoff)
+        controller.expandToFullScreen(current, VideoPlaybackHandoff("video://other", 1L, true))
+        assertTrue(expansions.isEmpty())
+        assertTrue(controller.isPaused)
+        assertFalse(current.handoff.playWhenReady)
+
+        val seek = VideoPlaybackHandoff(video.url, 19_250L, false)
+        controller.expandToFullScreen(current, seek)
+        controller.expandToFullScreen(current, seek)
+        assertEquals(listOf(seek), expansions)
+        assertEquals(19_250L, expansions.single().positionMs)
+        assertFalse(expansions.single().playWhenReady)
+        controller.openMiniPlayer(sampleVideo("video://other")) {}
+        assertFalse(controller.isPaused)
+        assertEquals(0L, controller.activeSession?.handoff?.positionMs)
+    }
+
+    @Test
+    fun bothMediaRoutesKeepHandoffsInMemoryOnly() {
+        val video = sampleVideo()
+        val handoff = VideoPlaybackHandoff(video.url, 7_250L, false)
+        val raw = Route.Media.RawMedia(persistentListOf(video))
+        val status = Route.Media.StatusMedia(MicroBlogKey("id", "host"), AccountType.Guest, 0, null)
+        val stack = TopLevelBackStack<Route>(Route.Home)
+        stack.add(raw.copy(videoHandoff = handoff))
+        assertEquals(handoff, (stack.currentKey as Route.Media.RawMedia).videoHandoff)
+        stack.removeLast()
+        stack.add(status.copy(videoHandoff = handoff))
+        assertEquals(handoff, (stack.currentKey as Route.Media.StatusMedia).videoHandoff)
+        assertEquals(Json.encodeToString(raw), Json.encodeToString(raw.copy(videoHandoff = handoff)))
+        assertEquals(Json.encodeToString(status), Json.encodeToString(status.copy(videoHandoff = handoff)))
     }
 
     @Test

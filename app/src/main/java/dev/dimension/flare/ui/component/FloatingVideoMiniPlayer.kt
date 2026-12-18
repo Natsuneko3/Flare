@@ -109,7 +109,8 @@ data class FloatingVideoSession(
     val media: UiMedia.Video,
     val initialPositionMs: Long,
     val muted: Boolean,
-    val onExpandToFullScreen: () -> Unit,
+    val handoff: VideoPlaybackHandoff,
+    val onExpandToFullScreen: (VideoPlaybackHandoff) -> Unit,
 )
 
 @Stable
@@ -187,23 +188,23 @@ class FloatingVideoController {
 
     internal val controlsState = MiniPlayerControlsState()
     internal var miniPlayerBoundsInHost: Rect? = null
-    internal var initialPositionAppliedSession: FloatingVideoSession? = null
 
     fun openMiniPlayer(
         media: UiMedia.Video,
         initialPositionMs: Long = 0L,
         muted: Boolean = false,
-        onExpandToFullScreen: () -> Unit,
+        playWhenReady: Boolean = true,
+        onExpandToFullScreen: (VideoPlaybackHandoff) -> Unit,
     ) {
         isMuted = muted
-        isPaused = false
-        initialPositionAppliedSession = null
+        isPaused = !playWhenReady
         controlsState.resetForNewSession()
         activeSession =
             FloatingVideoSession(
                 media = media,
                 initialPositionMs = initialPositionMs.coerceAtLeast(0L),
                 muted = muted,
+                handoff = VideoPlaybackHandoff(media.url, initialPositionMs, playWhenReady),
                 onExpandToFullScreen = onExpandToFullScreen,
             )
     }
@@ -212,7 +213,6 @@ class FloatingVideoController {
         activeSession = null
         isPaused = false
         miniPlayerBoundsInHost = null
-        initialPositionAppliedSession = null
         controlsState.resetForNewSession()
     }
 
@@ -238,10 +238,13 @@ class FloatingVideoController {
         }
     }
 
-    fun expandToFullScreen() {
-        val callback = activeSession?.onExpandToFullScreen ?: return
+    fun expandToFullScreen(
+        session: FloatingVideoSession,
+        playback: VideoPlaybackHandoff,
+    ) {
+        if (activeSession !== session || playback.uri != session.media.url) return
         dismiss()
-        callback()
+        session.onExpandToFullScreen(playback)
     }
 
     internal fun onHostPointerDown(positionInHost: Offset) {
@@ -653,13 +656,6 @@ private fun FloatingVideoMiniPlayerOverlay(
         }
     }
 
-    LaunchedEffect(session) {
-        if (controller.initialPositionAppliedSession !== session) {
-            controller.initialPositionAppliedSession = session
-            surfaceBindingManager.rememberPlaybackPosition(session.media.url, session.initialPositionMs)
-        }
-    }
-
     DisposableEffect(Unit) {
         onDispose {
             controller.miniPlayerBoundsInHost = null
@@ -784,17 +780,6 @@ private fun FloatingVideoMiniPlayerOverlay(
             }
         }
 
-        val activePlayer = surfaceBindingManager.playerFor(session.media)
-        LaunchedEffect(activePlayer, controller.isPaused) {
-            activePlayer?.let { player ->
-                if (controller.isPaused) {
-                    player.pause()
-                } else {
-                    player.play()
-                }
-            }
-        }
-
         fun animateSnapToEdge(
             currentWidthPxSnapshot: Float,
             currentBounds: MiniPlayerBoundsPx,
@@ -867,6 +852,7 @@ private fun FloatingVideoMiniPlayerOverlay(
             ) {
                 VideoPlayer(
                     media = session.media,
+                    handoff = session.handoff,
                     contentDescription = session.media.accessibleDescription(),
                     modifier = Modifier.fillMaxSize(),
                     muted = controller.isMuted,
@@ -924,7 +910,7 @@ private fun FloatingVideoMiniPlayerOverlay(
                                             dismissThresholdPx = dismissThresholdPx,
                                         )
                                     ) {
-                                        activePlayer?.pause()
+                                        surfaceBindingManager.setPlaying(session.handoff, false)
                                         controller.dismiss()
                                     } else {
                                         controlsState.onGestureFinished()
@@ -1024,13 +1010,10 @@ private fun FloatingVideoMiniPlayerOverlay(
                                     iconSize = controlIconSize,
                                     modifier = Modifier.testTag("floating_mini_player_expand"),
                                     onClick = {
-                                        activePlayer?.let { player ->
-                                            surfaceBindingManager.rememberPlaybackPosition(
-                                                session.media.url,
-                                                player.currentPosition.coerceAtLeast(0L),
-                                            )
-                                        }
-                                        controller.expandToFullScreen()
+                                        controller.expandToFullScreen(
+                                            session,
+                                            surfaceBindingManager.capturePlayback(session.media, session.handoff),
+                                        )
                                     },
                                 )
                                 MiniPlayerGlassButton(
@@ -1040,7 +1023,7 @@ private fun FloatingVideoMiniPlayerOverlay(
                                     iconSize = controlIconSize,
                                     modifier = Modifier.testTag("floating_mini_player_close"),
                                     onClick = {
-                                        activePlayer?.pause()
+                                        surfaceBindingManager.setPlaying(session.handoff, false)
                                         controller.dismiss()
                                     },
                                 )
@@ -1070,7 +1053,10 @@ private fun FloatingVideoMiniPlayerOverlay(
                                     iconSize = controlIconSize,
                                     modifier = Modifier.testTag("floating_mini_player_play_pause"),
                                     onClick = {
-                                        controller.togglePlayPause()
+                                        if (session === controller.activeSession) {
+                                            controller.togglePlayPause()
+                                            surfaceBindingManager.setPlaying(session.handoff, !controller.isPaused)
+                                        }
                                     },
                                 )
                                 MiniPlayerGlassButton(
