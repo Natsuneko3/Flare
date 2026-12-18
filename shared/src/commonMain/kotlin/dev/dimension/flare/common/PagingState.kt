@@ -44,6 +44,13 @@ public sealed class PagingState<T> {
     public sealed class Success<T : Any> : PagingState<T>() {
         public abstract val itemCount: Int
         public abstract val isRefreshing: Boolean
+        internal open val refreshState: LoadState
+            get() =
+                if (isRefreshing) {
+                    LoadState.Loading
+                } else {
+                    LoadState.NotLoading(endOfPaginationReached = false)
+                }
         public abstract val appendState: LoadState
         internal open val sourceAppendState: LoadState get() = appendState
 
@@ -65,6 +72,7 @@ public sealed class PagingState<T> {
         ) : Success<T>() {
             override val itemCount: Int get() = source.itemCount - start
             override val isRefreshing: Boolean get() = source.isRefreshing
+            override val refreshState: LoadState get() = source.refreshState
             override val appendState: LoadState get() = source.appendState
             override val sourceAppendState: LoadState get() = source.sourceAppendState
 
@@ -91,6 +99,12 @@ public sealed class PagingState<T> {
             private val onRefresh: suspend () -> Unit = {},
             private val onRetry: () -> Unit = {},
             override val sourceAppendState: LoadState = appendState,
+            override val refreshState: LoadState =
+                if (isRefreshing) {
+                    LoadState.Loading
+                } else {
+                    LoadState.NotLoading(endOfPaginationReached = false)
+                },
         ) : Success<T>() {
             override fun get(index: Int): T? = data.getOrNull(index)
 
@@ -116,6 +130,7 @@ public sealed class PagingState<T> {
             private val data: PagingItems<T>,
             private val items: ItemSnapshotList<T>,
             override val isRefreshing: Boolean,
+            override val refreshState: LoadState,
             override val appendState: LoadState,
             override val sourceAppendState: LoadState,
             private val onRetry: () -> Unit = data::retry,
@@ -180,6 +195,16 @@ public fun <T : Any> PagingState<T>.isSuccess(): Boolean {
 
 public val <T : Any> PagingState<T>.isRefreshing: Boolean
     get() = this is PagingState.Success && isRefreshing
+
+@HiddenFromObjC
+public val <T : Any> PagingState<T>.refreshLoadState: LoadState
+    get() =
+        when (this) {
+            is PagingState.Loading -> LoadState.Loading
+            is PagingState.Error -> LoadState.Error(error)
+            is PagingState.Empty -> LoadState.NotLoading(endOfPaginationReached = true)
+            is PagingState.Success -> refreshState
+        }
 
 public suspend fun <T : Any> PagingState<T>.refreshSuspend() {
     when (this) {
@@ -284,6 +309,7 @@ internal fun <T : Any> PagingItems<T>.toPagingState(
             // refresh state so equal load states cannot hide changes from UI consumers.
             items = itemSnapshotList,
             isRefreshing = snapshot.refresh is LoadState.Loading,
+            refreshState = snapshot.effectiveRefreshLoadState(),
             appendState = contextLoadStates?.contextFooterState() ?: loadState.append,
             sourceAppendState = snapshot.source.append,
             onRetry = onRetry,
@@ -330,6 +356,16 @@ internal fun PagingSnapshot.initialErrorOrNull(): Throwable? =
         ?: (source.append as? LoadState.Error)?.error
         ?: (mediator?.prepend as? LoadState.Error)?.error
         ?: (mediator?.append as? LoadState.Error)?.error
+
+internal fun PagingSnapshot.effectiveRefreshLoadState(): LoadState =
+    if (hasPendingRefresh()) {
+        LoadState.Loading
+    } else {
+        (refresh as? LoadState.Error)
+            ?: (source.refresh as? LoadState.Error)
+            ?: (mediator?.refresh as? LoadState.Error)
+            ?: refresh
+    }
 
 internal fun PagingSnapshot.hasPendingRefresh(): Boolean =
     refresh is LoadState.Loading ||

@@ -106,6 +106,55 @@ class PagingStateTest {
         assertTrue(snapshot.hasPendingRefresh())
         assertFalse(snapshot.isResolvedEmpty())
     }
+
+    @Test
+    fun refreshLoadStateSurfacesMediatorAndSourceErrorsOnCachedSuccess() {
+        val mediatorFailure = IllegalStateException("mediator refresh failed")
+        val mediatorErrorSnapshot =
+            createSnapshot(
+                refresh = LoadState.NotLoading(endOfPaginationReached = false),
+                prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                append = LoadState.NotLoading(endOfPaginationReached = false),
+                sourceRefresh = LoadState.NotLoading(endOfPaginationReached = false),
+                sourcePrepend = LoadState.NotLoading(endOfPaginationReached = false),
+                sourceAppend = LoadState.NotLoading(endOfPaginationReached = false),
+                mediator =
+                    LoadStates(
+                        refresh = LoadState.Error(mediatorFailure),
+                        prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                        append = LoadState.NotLoading(endOfPaginationReached = false),
+                    ),
+            )
+        assertIs<LoadState.Error>(mediatorErrorSnapshot.effectiveRefreshLoadState())
+
+        assertIs<LoadState.Loading>(PagingState.Loading<Any>().refreshLoadState)
+        assertIs<LoadState.Error>(PagingState.Error<Any>(mediatorFailure, {}).refreshLoadState)
+        assertIs<LoadState.NotLoading>(PagingState.Empty<Any> {}.refreshLoadState)
+        assertIs<LoadState.Error>(
+            PagingState.Success
+                .ImmutableSuccess(
+                    data = persistentListOf(Unit),
+                    refreshState = LoadState.Error(mediatorFailure),
+                ).refreshLoadState,
+        )
+
+        val reloadingOverStaleMediatorError =
+            createSnapshot(
+                refresh = LoadState.Loading,
+                prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                append = LoadState.NotLoading(endOfPaginationReached = false),
+                sourceRefresh = LoadState.Loading,
+                sourcePrepend = LoadState.NotLoading(endOfPaginationReached = false),
+                sourceAppend = LoadState.NotLoading(endOfPaginationReached = false),
+                mediator =
+                    LoadStates(
+                        refresh = LoadState.Error(mediatorFailure),
+                        prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                        append = LoadState.NotLoading(endOfPaginationReached = false),
+                    ),
+            )
+        assertIs<LoadState.Loading>(reloadingOverStaleMediatorError.effectiveRefreshLoadState())
+    }
 }
 
 private fun createSnapshot(

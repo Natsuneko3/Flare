@@ -29,10 +29,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,6 +43,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
@@ -91,6 +94,7 @@ import dev.dimension.flare.ui.route.Router
 import dev.dimension.flare.ui.route.hasVisibleMediaViewer
 import dev.dimension.flare.ui.screen.serviceselect.LocalAndroidChallengeReloginHandler
 import dev.dimension.flare.ui.screen.splash.SplashScreen
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import moe.tlaster.precompose.molecule.producePresenter
 
@@ -158,6 +162,12 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                         currentWindowAdaptiveInfoV2(),
                     )
                 }
+            val isHomeRouteCurrent = state.topLevelBackStack.takeSuccess()?.currentKey is Route.Home
+            LaunchedEffect(isHomeRouteCurrent) {
+                if (!isHomeRouteCurrent) {
+                    state.homeRefreshRegistry.cancelPending()
+                }
+            }
             Box {
                 NavigationSuiteScaffold2(
                     wideNavigationRailState = state.wideNavigationRailState,
@@ -169,10 +179,11 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                             ?.backStack
                             ?.hasVisibleMediaViewer() != true,
                     showFab =
-                        state.canComposeState.takeSuccess() == true &&
-                            state.topLevelBackStack.takeSuccess()?.currentKey is Route.Home,
+                        isHomeRouteCurrent &&
+                            state.homeRefreshRegistry.hasTarget,
+                    isFabRefreshing = state.homeRefreshRegistry.isRefreshing,
                     onFabClicked = {
-                        state.navigate(Route.Compose.New)
+                        state.homeRefreshRegistry.refresh()
                     },
                     navigationSuiteColors =
                         NavigationSuiteDefaults.colors(
@@ -278,6 +289,8 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                 label = {
                                     Text(
                                         text = stringResource(id = tab.title),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 badge =
@@ -303,6 +316,29 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                     } else {
                                         null
                                     },
+                            )
+                        }
+                        if (layoutType == NavigationSuiteType.NavigationBar &&
+                            state.canComposeState.takeSuccess() == true
+                        ) {
+                            item(
+                                selected = false,
+                                onClick = {
+                                    state.navigate(Route.Compose.New)
+                                },
+                                icon = {
+                                    FAIcon(
+                                        imageVector = FontAwesomeIcons.Solid.Pen,
+                                        contentDescription = stringResource(id = R.string.compose_title),
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(id = R.string.compose_title),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                             )
                         }
                     },
@@ -530,12 +566,13 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                             state.navigate(Route.Media.RawMedia(medias = items, index = index, preview = items[index].preview?.url))
                         },
                         LocalScrollToTopRegistry provides state.scrollToTopRegistry,
+                        LocalHomeRefreshRegistry provides state.homeRefreshRegistry,
                     ) {
                         Router(
                             backStack =
                                 state.topLevelBackStack.takeSuccess()?.backStack
                                     ?: remember {
-                                        androidx.compose.runtime.mutableStateListOf(
+                                        mutableStateListOf(
                                             currentRoute,
                                         )
                                     },
@@ -609,6 +646,10 @@ private fun presenter(uriHandler: UriHandler) =
             remember {
                 ScrollToTopRegistry()
             }
+        val homeRefreshRegistry =
+            remember {
+                HomeRefreshRegistry()
+            }
         val notificationState =
             remember {
                 AllNotificationBadgePresenter()
@@ -674,6 +715,7 @@ private fun presenter(uriHandler: UriHandler) =
             val notificationState = notificationState
             val tabs = tabs.tabs
             val scrollToTopRegistry = scrollToTopRegistry
+            val homeRefreshRegistry = homeRefreshRegistry
             val deeplinkPresenter = deeplinkPresenter
             val topLevelBackStack = topLevelBackStack
             val wideNavigationRailState = wideNavigationRailState
@@ -712,7 +754,7 @@ private fun navigate(
     topLevelBackStack: TopLevelBackStack<Route>?,
     topLevelRoutes: Set<Route>?,
     wideNavigationRailState: WideNavigationRailState,
-    scope: kotlinx.coroutines.CoroutineScope,
+    scope: CoroutineScope,
 ) {
     if (topLevelBackStack == null) return
     if (topLevelRoutes?.contains(route) == true) {
@@ -790,6 +832,91 @@ internal fun RegisterTabCallback(
             onDispose {
                 tabState.unregisterCallback(callback)
             }
+        }
+    }
+}
+
+internal class HomeRefreshTarget(
+    onRefresh: () -> Unit,
+    isRefreshing: Boolean = false,
+    onCancelPending: () -> Unit = {},
+) {
+    var onRefresh: () -> Unit = onRefresh
+        internal set
+    var onCancelPending: () -> Unit = onCancelPending
+        internal set
+    var isRefreshing by mutableStateOf(isRefreshing)
+        internal set
+}
+
+internal class HomeRefreshRegistry {
+    private val targets = mutableStateListOf<HomeRefreshTarget>()
+
+    val hasTarget: Boolean
+        get() = targets.isNotEmpty()
+
+    val isRefreshing: Boolean
+        get() = targets.any { it.isRefreshing }
+
+    fun register(target: HomeRefreshTarget) {
+        if (!targets.contains(target)) {
+            targets.add(target)
+        }
+    }
+
+    fun unregister(target: HomeRefreshTarget) {
+        if (targets.remove(target)) {
+            target.onCancelPending.invoke()
+        }
+    }
+
+    fun cancelPending() {
+        targets.toList().forEach { target ->
+            target.onCancelPending.invoke()
+        }
+    }
+
+    fun refresh() {
+        if (targets.isEmpty() || isRefreshing) return
+        targets.toList().forEach { target ->
+            if (!target.isRefreshing) {
+                target.onRefresh.invoke()
+            }
+        }
+    }
+}
+
+internal val LocalHomeRefreshRegistry =
+    androidx.compose.runtime.staticCompositionLocalOf<HomeRefreshRegistry?> {
+        null
+    }
+
+@Composable
+internal fun RegisterHomeRefreshCallback(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    onCancelPending: () -> Unit = {},
+) {
+    val registry = LocalHomeRefreshRegistry.current ?: return
+    val latestOnRefresh by rememberUpdatedState(onRefresh)
+    val latestOnCancelPending by rememberUpdatedState(onCancelPending)
+    val target =
+        remember {
+            HomeRefreshTarget(
+                onRefresh = { latestOnRefresh.invoke() },
+                isRefreshing = isRefreshing,
+                onCancelPending = { latestOnCancelPending.invoke() },
+            )
+        }
+    SideEffect {
+        target.onRefresh = { latestOnRefresh.invoke() }
+        target.onCancelPending = { latestOnCancelPending.invoke() }
+        target.isRefreshing = isRefreshing
+    }
+    DisposableEffect(registry, target) {
+        registry.register(target)
+        onDispose {
+            registry.unregister(target)
         }
     }
 }
