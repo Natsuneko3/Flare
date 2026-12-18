@@ -1,5 +1,6 @@
 package dev.dimension.flare.ui.component
 
+import android.animation.ValueAnimator
 import androidx.collection.MutableObjectList
 import androidx.collection.mutableObjectListOf
 import androidx.compose.animation.AnimatedContent
@@ -9,6 +10,10 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -67,6 +72,7 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -80,15 +86,20 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
+import compose.icons.fontawesomeicons.solid.ArrowsRotate
 import compose.icons.fontawesomeicons.solid.CaretDown
 import compose.icons.fontawesomeicons.solid.CaretUp
-import compose.icons.fontawesomeicons.solid.Pen
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -96,6 +107,7 @@ import dev.dimension.flare.R
 import dev.dimension.flare.data.model.BottomBarBehavior
 import dev.dimension.flare.data.model.BottomBarStyle
 import dev.dimension.flare.ui.theme.segmentedShapes2
+import kotlinx.coroutines.isActive
 import soup.compose.material.motion.animation.materialElevationScaleIn
 import soup.compose.material.motion.animation.materialElevationScaleOut
 
@@ -121,6 +133,7 @@ fun NavigationSuiteScaffold2(
     bottomBarAutoHideEnabled: Boolean = true,
     navigationVisible: Boolean = true,
     showFab: Boolean = true,
+    isFabRefreshing: Boolean = false,
     onFabClicked: () -> Unit = {},
     layoutType: NavigationSuiteType =
         NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2()),
@@ -472,6 +485,7 @@ fun NavigationSuiteScaffold2(
                                         provider = scope,
                                         animatedVisibilityScope = this@AnimatedContent,
                                         showBottomBarLabels = showBottomBarLabels,
+                                        reserveEndFabSpace = showFab,
                                     )
                                 }
                             }
@@ -503,6 +517,7 @@ fun NavigationSuiteScaffold2(
                                             state = bottomBarState,
                                             bottomBarHeight = bottomBarHeight,
                                             animatedVisibilityScope = this@AnimatedContent,
+                                            isRefreshing = isFabRefreshing,
                                             onFabClicked = onFabClicked,
                                         )
                                     }
@@ -530,6 +545,7 @@ private fun SharedTransitionScope.BottomFab(
     hazeState: HazeState,
     state: BottomBarState,
     animatedVisibilityScope: AnimatedVisibilityScope,
+    isRefreshing: Boolean,
     onFabClicked: () -> Unit,
     bottomBarHeight: Dp,
     modifier: Modifier = Modifier,
@@ -554,15 +570,56 @@ private fun SharedTransitionScope.BottomFab(
                 BottomBarState.ClassicHidden -> true
             }
         }
+    val rotation = remember { Animatable(0f) }
+    val reduceMotion = !ValueAnimator.areAnimatorsEnabled()
+    LaunchedEffect(isRefreshing, reduceMotion) {
+        if (reduceMotion) {
+            rotation.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (isRefreshing) {
+            while (isActive) {
+                val start = rotation.value % 360f
+                rotation.snapTo(start)
+                rotation.animateTo(
+                    targetValue = start + 360f,
+                    animationSpec = tween(durationMillis = 750, easing = LinearEasing),
+                )
+            }
+        } else {
+            val remainder = rotation.value % 360f
+            if (remainder > 1f) {
+                val remainingAngle = 360f - remainder
+                rotation.animateTo(
+                    targetValue = rotation.value + remainingAngle,
+                    animationSpec =
+                        tween(
+                            durationMillis = ((remainingAngle / 360f) * 350f).toInt().coerceAtLeast(120),
+                            easing = FastOutSlowInEasing,
+                        ),
+                )
+            }
+            rotation.snapTo(0f)
+        }
+    }
+    val refreshingStateDescription = stringResource(id = R.string.settings_mxga_refreshing)
     GlassFloatingActionButton(
         hazeState = hazeState,
-        onClick = onFabClicked,
+        onClick = {
+            if (!isRefreshing) {
+                onFabClicked()
+            }
+        },
         modifier =
             modifier
                 .sharedElement(
-                    rememberSharedContentState("compose_fab"),
+                    rememberSharedContentState("refresh_fab"),
                     animatedVisibilityScope = animatedVisibilityScope,
-                ).padding(
+                ).semantics {
+                    if (isRefreshing) {
+                        stateDescription = refreshingStateDescription
+                    }
+                }.padding(
                     horizontal = 16.dp,
                     vertical = 8.dp,
                 ).windowInsetsPadding(
@@ -586,10 +643,110 @@ private fun SharedTransitionScope.BottomFab(
                 ),
     ) {
         Icon(
-            imageVector = FontAwesomeIcons.Solid.Pen,
-            contentDescription = stringResource(id = R.string.compose_title),
-            modifier = Modifier.size(20.dp),
+            imageVector = FontAwesomeIcons.Solid.ArrowsRotate,
+            contentDescription = stringResource(id = R.string.refresh),
+            modifier =
+                Modifier
+                    .size(20.dp)
+                    .graphicsLayer {
+                        rotationZ = rotation.value
+                    },
         )
+    }
+}
+
+internal fun calculateFloatingBottomBarItemMaxWidths(
+    intrinsicWidths: List<Int>,
+    availableWidth: Int,
+    spacingPx: Int,
+): List<Int>? {
+    if (intrinsicWidths.isEmpty() || availableWidth == Constraints.Infinity) {
+        return null
+    }
+    val totalSpacing = spacingPx * (intrinsicWidths.size - 1).coerceAtLeast(0)
+    if (intrinsicWidths.sum() + totalSpacing <= availableWidth) {
+        return null
+    }
+    val contentBudget = (availableWidth - totalSpacing).coerceAtLeast(0)
+    val result = IntArray(intrinsicWidths.size)
+    val settled = BooleanArray(intrinsicWidths.size)
+    var remainingBudget = contentBudget
+    var remainingCount = intrinsicWidths.size
+    while (remainingCount > 0) {
+        val equalShare = remainingBudget / remainingCount
+        var settledAny = false
+        for (i in intrinsicWidths.indices) {
+            if (!settled[i] && intrinsicWidths[i] <= equalShare) {
+                result[i] = intrinsicWidths[i]
+                settled[i] = true
+                remainingBudget -= intrinsicWidths[i]
+                remainingCount--
+                settledAny = true
+            }
+        }
+        if (!settledAny) {
+            var leftCount = remainingCount
+            var leftBudget = remainingBudget
+            for (i in intrinsicWidths.indices) {
+                if (!settled[i]) {
+                    val share = leftBudget / leftCount
+                    result[i] = share
+                    leftBudget -= share
+                    leftCount--
+                }
+            }
+            break
+        }
+    }
+    return result.toList()
+}
+
+@Composable
+private fun FloatingBottomBarRow(
+    spacing: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(
+        content = content,
+        modifier = modifier,
+    ) { measurables, constraints ->
+        if (measurables.isEmpty()) {
+            return@Layout layout(constraints.minWidth, constraints.minHeight) {}
+        }
+        val spacingPx = spacing.roundToPx()
+        val intrinsicWidths = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val cappedWidths =
+            calculateFloatingBottomBarItemMaxWidths(
+                intrinsicWidths = intrinsicWidths,
+                availableWidth = constraints.maxWidth,
+                spacingPx = spacingPx,
+            )
+        val placeables =
+            measurables.mapIndexed { index, measurable ->
+                val maxChildWidth = cappedWidths?.get(index) ?: Constraints.Infinity
+                measurable.measure(
+                    constraints.copy(
+                        minWidth = 0,
+                        maxWidth = maxChildWidth,
+                        minHeight = 0,
+                    ),
+                )
+            }
+        val totalSpacing = spacingPx * (placeables.size - 1).coerceAtLeast(0)
+        val width =
+            (placeables.sumOf { it.width } + totalSpacing)
+                .coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height =
+            (placeables.maxOfOrNull { it.height } ?: 0)
+                .coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            var x = 0
+            placeables.forEach { placeable ->
+                placeable.placeRelative(x, (height - placeable.height) / 2)
+                x += placeable.width + spacingPx
+            }
+        }
     }
 }
 
@@ -601,6 +758,7 @@ private fun SharedTransitionScope.BottomBar(
     provider: NavigationSuiteItemProvider,
     animatedVisibilityScope: AnimatedVisibilityScope,
     showBottomBarLabels: Boolean,
+    reserveEndFabSpace: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val containerShape =
@@ -646,8 +804,15 @@ private fun SharedTransitionScope.BottomBar(
                     if (isFloating) {
                         it
                             .padding(
-                                horizontal = 16.dp,
-                                vertical = 8.dp,
+                                start = 16.dp,
+                                top = 8.dp,
+                                end =
+                                    if (reserveEndFabSpace) {
+                                        if (isExpanded) 84.dp else 68.dp
+                                    } else {
+                                        16.dp
+                                    },
+                                bottom = 8.dp,
                             ).windowInsetsPadding(
                                 WindowInsets.systemBars.only(
                                     WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
@@ -658,66 +823,103 @@ private fun SharedTransitionScope.BottomBar(
                     }
                 },
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .let {
-                        if (isFloating) {
-                            it
-                        } else {
-                            it.windowInsetsPadding(
-                                WindowInsets.systemBars.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                                ),
-                            )
-                        }
-                    }.padding(
+        if (isFloating) {
+            FloatingBottomBarRow(
+                spacing = 4.dp,
+                modifier =
+                    Modifier.padding(
                         horizontal = 12.dp,
                         vertical = 4.dp,
                     ),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            provider.itemList.forEachIndexed { index, it ->
-                require(it is NavigationSuiteItem.DefaultItem) {
-                    "Only default items are supported in the bottom bar. Found: ${it::class.simpleName}"
-                }
-                if (isExpanded || it.selected) {
-                    ShortNavigationBarItem(
-                        modifier =
-                            it.modifier
-                                .sharedElement(
-                                    rememberSharedContentState("item_$index"),
-                                    animatedVisibilityScope = animatedVisibilityScope,
-                                ).let {
-                                    if (isFloating) {
-                                        it
-                                    } else {
-                                        it.weight(1f)
-                                    }
-                                },
-                        selected = it.selected,
-                        onClick = it.onClick,
-                        icon = {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .sharedElement(
-                                            rememberSharedContentState(
-                                                "item_icon_$index",
+            ) {
+                provider.itemList.forEachIndexed { index, it ->
+                    require(it is NavigationSuiteItem.DefaultItem) {
+                        "Only default items are supported in the bottom bar. Found: ${it::class.simpleName}"
+                    }
+                    if (isExpanded || it.selected) {
+                        ShortNavigationBarItem(
+                            modifier =
+                                it.modifier
+                                    .sharedElement(
+                                        rememberSharedContentState("item_$index"),
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                    ),
+                            selected = it.selected,
+                            onClick = it.onClick,
+                            icon = {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .sharedElement(
+                                                rememberSharedContentState(
+                                                    "item_icon_$index",
+                                                ),
+                                                animatedVisibilityScope = animatedVisibilityScope,
                                             ),
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                        ),
-                            ) {
-                                NavigationItemIcon(
-                                    badge = it.badge,
-                                    icon = it.icon,
-                                )
-                            }
-                        },
-                        enabled = it.enabled,
-                        label = if (isExpanded && showBottomBarLabels) it.label else null,
-                        interactionSource = it.interactionSource,
-                    )
+                                ) {
+                                    NavigationItemIcon(
+                                        badge = it.badge,
+                                        icon = it.icon,
+                                    )
+                                }
+                            },
+                            enabled = it.enabled,
+                            label = if (isExpanded && showBottomBarLabels) it.label else null,
+                            interactionSource = it.interactionSource,
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier =
+                    Modifier
+                        .windowInsetsPadding(
+                            WindowInsets.systemBars.only(
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                            ),
+                        ).padding(
+                            horizontal = 12.dp,
+                            vertical = 4.dp,
+                        ),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                provider.itemList.forEachIndexed { index, it ->
+                    require(it is NavigationSuiteItem.DefaultItem) {
+                        "Only default items are supported in the bottom bar. Found: ${it::class.simpleName}"
+                    }
+                    if (isExpanded || it.selected) {
+                        ShortNavigationBarItem(
+                            modifier =
+                                it.modifier
+                                    .sharedElement(
+                                        rememberSharedContentState("item_$index"),
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                    ).weight(1f),
+                            selected = it.selected,
+                            onClick = it.onClick,
+                            icon = {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .sharedElement(
+                                                rememberSharedContentState(
+                                                    "item_icon_$index",
+                                                ),
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                            ),
+                                ) {
+                                    NavigationItemIcon(
+                                        badge = it.badge,
+                                        icon = it.icon,
+                                    )
+                                }
+                            },
+                            enabled = it.enabled,
+                            label = if (isExpanded && showBottomBarLabels) it.label else null,
+                            interactionSource = it.interactionSource,
+                        )
+                    }
                 }
             }
         }
