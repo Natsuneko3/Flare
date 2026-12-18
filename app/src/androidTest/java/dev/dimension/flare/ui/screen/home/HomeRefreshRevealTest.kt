@@ -1,6 +1,7 @@
 package dev.dimension.flare.ui.screen.home
 
 import android.animation.ValueAnimator
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -153,6 +154,7 @@ class HomeRefreshRevealTest {
         compose.runOnIdle {
             assertTrue(grid.firstVisibleItemIndex > 4_000)
             assertEquals(1, requests)
+            Log.i("FlareRefresh", "loading index=${grid.firstVisibleItemIndex} requests=$requests")
             response.complete(Unit)
         }
         compose.mainClock.advanceTimeBy(160)
@@ -175,10 +177,12 @@ class HomeRefreshRevealTest {
                 val pixels = compose.onNodeWithTag("screen").captureToImage().toPixelMap()
                 val above = pixels[pixels.width / 2, pixels.height / 6]
                 val below = pixels[pixels.width / 2, pixels.height * 5 / 6]
+                Log.i("FlareRefresh", "wave seconds=$seconds upper=$above lower=$below")
                 mixed = above.green > 0.8f && above.blue < 0.2f && below.blue > 0.8f && below.green < 0.2f
             }
         }
         compose.runOnIdle {
+            Log.i("FlareRefresh", "first=${frames.firstOrNull()} all=${frames.toSet()} waves=${waves.size} mixed=$mixed")
             assertEquals(1, commits)
             assertTrue(frames.isNotEmpty())
             assertEquals(0 to 0, frames.first())

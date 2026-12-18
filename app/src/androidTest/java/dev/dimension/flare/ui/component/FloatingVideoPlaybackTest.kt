@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.descendants
 import androidx.lifecycle.Lifecycle
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -138,6 +139,7 @@ class FloatingVideoPlaybackTest {
         minimum: Long,
         seekMs: Long? = null,
     ) {
+        val originalPlayer = onMain { requireNotNull(manager.playerFor(video)) }
         val started = SystemClock.elapsedRealtime()
         val before =
             onMain {
@@ -151,6 +153,9 @@ class FloatingVideoPlaybackTest {
         waitForVideo(video, playing)
         onMain {
             val handoff = requireNotNull((stack.currentKey as Route.Media.RawMedia).videoHandoff)
+            assertSame(originalPlayer, manager.playerFor(video))
+            assertEquals(1, originalPlayer.mediaItemCount)
+            assertTrue(originalPlayer.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO))
             val after = manager.player.currentPosition
             Log.i("FlareHandoff", "before=$before click=${handoff.positionMs} after=$after playing=${manager.player.playWhenReady}")
             assertEquals(playing, handoff.playWhenReady)

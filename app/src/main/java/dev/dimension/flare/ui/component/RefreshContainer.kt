@@ -406,12 +406,11 @@ fun RefreshContainer(
             programmaticReveal.capture = {
                 if (revealEnabled && hasRecordedLayer && !captureLayer.isReleased && oldSnapshot == null) {
                     // Lazy items may release their child layers as soon as the new data is applied.
-                    try {
-                        oldSnapshot = captureLayer.toImageBitmap()
-                    } catch (error: kotlinx.coroutines.CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        snapshotCaptureFailed = true
+                    val token = generation[0]
+                    val captured = captureOldSnapshotOrNull(captureLayer, hasRecordedLayer)
+                    if (generation[0] == token) {
+                        oldSnapshot = captured
+                        snapshotCaptureFailed = captured == null
                     }
                 }
             }

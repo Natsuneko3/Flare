@@ -70,6 +70,7 @@ import dev.dimension.flare.ui.component.GlassFloatingActionButton
 import dev.dimension.flare.ui.component.GlassIconButton
 import dev.dimension.flare.ui.component.InAppNotificationComponent
 import dev.dimension.flare.ui.component.NavigationSuiteScaffold2
+import dev.dimension.flare.ui.component.NavigationSuiteScope2
 import dev.dimension.flare.ui.component.RichText
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.TopLevelBackStack
@@ -321,25 +322,7 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                         if (layoutType == NavigationSuiteType.NavigationBar &&
                             state.canComposeState.takeSuccess() == true
                         ) {
-                            item(
-                                selected = false,
-                                onClick = {
-                                    state.navigate(Route.Compose.New)
-                                },
-                                icon = {
-                                    FAIcon(
-                                        imageVector = FontAwesomeIcons.Solid.Pen,
-                                        contentDescription = stringResource(id = R.string.compose_title),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(id = R.string.compose_title),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                            )
+                            composeMenuItem { state.navigate(it) }
                         }
                     },
                     secondaryItems = {
@@ -594,6 +577,29 @@ internal fun HomeScreen(afterInit: () -> Unit) {
         }.onLoading {
             SplashScreen()
         }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveNavigationSuiteApi::class)
+internal fun NavigationSuiteScope2.composeMenuItem(navigate: (Route) -> Unit) {
+    item(
+        selected = false,
+        onClick = {
+            navigate(Route.Compose.New)
+        },
+        icon = {
+            FAIcon(
+                imageVector = FontAwesomeIcons.Solid.Pen,
+                contentDescription = stringResource(id = R.string.compose_title),
+            )
+        },
+        label = {
+            Text(
+                text = stringResource(id = R.string.compose_title),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
 }
 
 private fun getDirection(data: SecondaryTabsPresenter.Tab): Route? =
