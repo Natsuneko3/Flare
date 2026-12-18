@@ -50,8 +50,9 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
                 media.description?.let { navigate(Route.Status.AltText(it)) }
             },
             uriHandler = uriHandler,
-            onExpandToFullScreen = { pageIndex ->
-                navigate(args.copy(index = pageIndex))
+            videoHandoff = args.videoHandoff,
+            onExpandToFullScreen = { pageIndex, handoff ->
+                navigate(args.copy(index = pageIndex, videoHandoff = handoff))
             },
         )
     }
@@ -69,8 +70,9 @@ internal fun EntryProviderScope<NavKey>.mediaEntryBuilder(
                 media.description?.let { navigate(Route.Status.AltText(it)) }
             },
             uriHandler = uriHandler,
-            onExpandToFullScreen = { pageIndex ->
-                navigate(args.copy(index = pageIndex))
+            videoHandoff = args.videoHandoff,
+            onExpandToFullScreen = { pageIndex, handoff ->
+                navigate(args.copy(index = pageIndex, videoHandoff = handoff))
             },
         )
     }

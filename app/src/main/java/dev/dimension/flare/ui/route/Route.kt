@@ -12,6 +12,7 @@ import dev.dimension.flare.data.model.tab.xqtDeviceFollow
 import dev.dimension.flare.feature.agent.localhistory.LocalHistoryAgentTarget
 import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
+import dev.dimension.flare.ui.component.VideoPlaybackHandoff
 import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiRssSource
 import dev.dimension.flare.ui.presenter.login.LoginCookieSnapshot
@@ -20,6 +21,7 @@ import dev.dimension.flare.ui.presenter.login.ReloginTarget
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlin.uuid.Uuid
 
 @Immutable
@@ -524,6 +526,7 @@ internal sealed interface Route : NavKey {
             val proxies: List<ProxyRef> = medias.map { it.proxy },
             val index: Int = 0,
             val preview: String? = null,
+            @Transient val videoHandoff: VideoPlaybackHandoff? = null,
         ) : Media
 
         @Serializable
@@ -532,6 +535,7 @@ internal sealed interface Route : NavKey {
             val accountType: AccountType,
             val index: Int,
             val preview: String?,
+            @Transient val videoHandoff: VideoPlaybackHandoff? = null,
         ) : Media
 
         @Serializable
