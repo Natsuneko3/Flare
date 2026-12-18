@@ -15,6 +15,8 @@ import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,10 +37,30 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 
-@OptIn(ExperimentalMaterial3AdaptiveNavigationSuiteApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(
+    ExperimentalMaterial3AdaptiveNavigationSuiteApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalComposeUiApi::class,
+)
 class HomeRefreshFailureTest {
-    @get:Rule
+    // Match MainActivity before the Compose rule launches the host.
+    @get:Rule(order = 0)
+    val mediaQueries: ExternalResource =
+        object : ExternalResource() {
+            private val previous = ComposeUiFlags.isMediaQueryIntegrationEnabled
+
+            override fun before() {
+                ComposeUiFlags.isMediaQueryIntegrationEnabled = true
+            }
+
+            override fun after() {
+                ComposeUiFlags.isMediaQueryIntegrationEnabled = previous
+            }
+        }
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     @Test
@@ -116,7 +138,8 @@ class HomeRefreshFailureTest {
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val button = refresh.fetchSemanticsNode().boundsInRoot
         assertTrue(button.center.x > screen.center.x && button.center.y > screen.center.y)
-        assertTrue(post.fetchSemanticsNode().boundsInRoot.center.x < button.center.x)
+        val postButton = post.fetchSemanticsNode().boundsInRoot
+        assertTrue(postButton.center.x < button.center.x)
         compose.mainClock.autoAdvance = false
         refresh.performClick()
         compose.mainClock.advanceTimeBy(300)
