@@ -116,6 +116,7 @@ import dev.dimension.flare.ui.component.GlassSize
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.NetworkImage
 import dev.dimension.flare.ui.component.TabIcon
+import dev.dimension.flare.ui.component.WithoutMediaSharedElement
 import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.component.platform.PlatformIconButton
 import dev.dimension.flare.ui.component.platform.PlatformTextButton
@@ -795,25 +796,27 @@ internal fun ComposeScreen(
                         Card(
                             modifier = Modifier.padding(horizontal = screenHorizontalPadding),
                         ) {
-                            CompositionLocalProvider(
-                                LocalStatusBackgroundColor provides CardDefaults.cardColors().containerColor,
-                                LocalTimelineAppearance provides
-                                    LocalTimelineAppearance.current.copy(
-                                        showMedia = false,
-                                        expandMediaSize = false,
-                                        showLinkPreview = false,
-                                        postActionStyle = PostActionStyle.Hidden,
-                                    ),
-                            ) {
-                                CommonStatusComponent(
-                                    item = content,
-                                    modifier =
-                                        Modifier
-                                            .padding(StatusComponentDefaults.quotePadding)
-                                            .fillMaxWidth(),
-                                    isQuote = true,
-                                    isClickable = false,
-                                )
+                            WithoutMediaSharedElement {
+                                CompositionLocalProvider(
+                                    LocalStatusBackgroundColor provides CardDefaults.cardColors().containerColor,
+                                    LocalTimelineAppearance provides
+                                        LocalTimelineAppearance.current.copy(
+                                            showMedia = false,
+                                            expandMediaSize = false,
+                                            showLinkPreview = false,
+                                            postActionStyle = PostActionStyle.Hidden,
+                                        ),
+                                ) {
+                                    CommonStatusComponent(
+                                        item = content,
+                                        modifier =
+                                            Modifier
+                                                .padding(StatusComponentDefaults.quotePadding)
+                                                .fillMaxWidth(),
+                                        isQuote = true,
+                                        isClickable = false,
+                                    )
+                                }
                             }
                         }
                     }

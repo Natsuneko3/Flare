@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.dimension.flare.data.model.PostActionStyle
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
+import dev.dimension.flare.ui.component.WithoutMediaSharedElement
 import dev.dimension.flare.ui.component.status.CommonStatusComponent
 import dev.dimension.flare.ui.component.status.LocalStatusBackgroundColor
 import dev.dimension.flare.ui.component.status.StatusComponentDefaults
@@ -200,18 +201,20 @@ internal fun MediaPostSheet(
                     },
                     sheetContent = {
                         if (post != null) {
-                            CompositionLocalProvider(
-                                LocalUriHandler provides uriHandler,
-                                LocalStatusBackgroundColor provides BottomSheetDefaults.ContainerColor,
-                            ) {
-                                MediaPostContent(
-                                    post = post,
-                                    quotes = quotes,
-                                    transition = postTransition,
-                                    progress = progress,
-                                    modifier = Modifier.fillMaxWidth().height(expandedHeight),
-                                    onSummaryHeightChanged = { summaryHeight = it },
-                                )
+                            WithoutMediaSharedElement {
+                                CompositionLocalProvider(
+                                    LocalUriHandler provides uriHandler,
+                                    LocalStatusBackgroundColor provides BottomSheetDefaults.ContainerColor,
+                                ) {
+                                    MediaPostContent(
+                                        post = post,
+                                        quotes = quotes,
+                                        transition = postTransition,
+                                        progress = progress,
+                                        modifier = Modifier.fillMaxWidth().height(expandedHeight),
+                                        onSummaryHeightChanged = { summaryHeight = it },
+                                    )
+                                }
                             }
                         }
                     },

@@ -42,7 +42,9 @@ private class BottomSheetScene<T : Any>(
             properties = properties.properties,
             sheetState = sheetState,
         ) {
-            entry.Content()
+            WithoutMediaSharedElement {
+                entry.Content()
+            }
         }
     }
 

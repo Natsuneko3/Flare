@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.dimension.flare.R
+import dev.dimension.flare.ui.component.WithoutMediaSharedElement
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.status.StatusShareReplyList
 import dev.dimension.flare.ui.presenter.status.StatusSharePresenter
@@ -34,27 +35,29 @@ internal fun StatusShareReplySheet(state: StatusSharePresenter.State) {
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             ),
     ) {
-        Column(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(stringResource(R.string.share_replies_title), style = MaterialTheme.typography.headlineSmall)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.share_replies_count, state.selectedCount),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = state::clearSelection, enabled = state.selectedCount > 0) {
-                        Text(stringResource(R.string.share_replies_clear))
+        WithoutMediaSharedElement {
+            Column(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 24.dp)) {
+                    Text(stringResource(R.string.share_replies_title), style = MaterialTheme.typography.headlineSmall)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.share_replies_count, state.selectedCount),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = state::clearSelection, enabled = state.selectedCount > 0) {
+                            Text(stringResource(R.string.share_replies_clear))
+                        }
                     }
                 }
-            }
-            StatusShareReplyList(state, Modifier.weight(1f, fill = false))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                TextButton(onClick = state::cancelSelection) { Text(stringResource(R.string.share_replies_cancel)) }
-                PlatformButton(onClick = state::confirmSelection) { Text(stringResource(R.string.share_replies_done)) }
+                StatusShareReplyList(state, Modifier.weight(1f, fill = false))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) {
+                    TextButton(onClick = state::cancelSelection) { Text(stringResource(R.string.share_replies_cancel)) }
+                    PlatformButton(onClick = state::confirmSelection) { Text(stringResource(R.string.share_replies_done)) }
+                }
             }
         }
     }

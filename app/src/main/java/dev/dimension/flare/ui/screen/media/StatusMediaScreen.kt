@@ -176,6 +176,7 @@ import dev.dimension.flare.ui.component.SurfaceBindingManager
 import dev.dimension.flare.ui.component.UgoiraPlayer
 import dev.dimension.flare.ui.component.VideoPlaybackHandoff
 import dev.dimension.flare.ui.component.VideoPlayer
+import dev.dimension.flare.ui.component.WithoutMediaSharedElement
 import dev.dimension.flare.ui.component.accessibleDescription
 import dev.dimension.flare.ui.component.mediaSharedElementTarget
 import dev.dimension.flare.ui.component.onMediaDownloadProgress
@@ -1049,30 +1050,32 @@ internal fun MediaViewerScreen(
                                 color = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
                             ) {
-                                CompositionLocalProvider(
-                                    LocalUriHandler provides uriHandler,
-                                    LocalStatusBackgroundColor provides MaterialTheme.colorScheme.surface,
-                                ) {
-                                    CommonStatusComponent(
-                                        item = status,
-                                        quotes = quotes,
-                                        showMedia = false,
-                                        modifier =
-                                            Modifier
-                                                .padding(
-                                                    horizontal = StatusComponentDefaults.horizontalPadding,
-                                                    vertical = 8.dp,
-                                                ).windowInsetsPadding(
-                                                    WindowInsets.systemBars.only(
-                                                        WindowInsetsSides.End + WindowInsetsSides.Vertical,
+                                WithoutMediaSharedElement {
+                                    CompositionLocalProvider(
+                                        LocalUriHandler provides uriHandler,
+                                        LocalStatusBackgroundColor provides MaterialTheme.colorScheme.surface,
+                                    ) {
+                                        CommonStatusComponent(
+                                            item = status,
+                                            quotes = quotes,
+                                            showMedia = false,
+                                            modifier =
+                                                Modifier
+                                                    .padding(
+                                                        horizontal = StatusComponentDefaults.horizontalPadding,
+                                                        vertical = 8.dp,
+                                                    ).windowInsetsPadding(
+                                                        WindowInsets.systemBars.only(
+                                                            WindowInsetsSides.End + WindowInsetsSides.Vertical,
+                                                        ),
                                                     ),
-                                                ),
-                                        maxLines = Int.MAX_VALUE,
-                                        showExpandButton = false,
-                                        isQuote = false,
-                                        isDetail = true,
-                                        forceHideActions = LocalTimelineAppearance.current.postActionStyle == PostActionStyle.Hidden,
-                                    )
+                                            maxLines = Int.MAX_VALUE,
+                                            showExpandButton = false,
+                                            isQuote = false,
+                                            isDetail = true,
+                                            forceHideActions = LocalTimelineAppearance.current.postActionStyle == PostActionStyle.Hidden,
+                                        )
+                                    }
                                 }
                             }
                         }

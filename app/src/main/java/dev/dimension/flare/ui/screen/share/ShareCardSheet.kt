@@ -101,6 +101,7 @@ import dev.dimension.flare.ui.component.LocalNetworkImageAllowHardware
 import dev.dimension.flare.ui.component.LocalShareImageLoading
 import dev.dimension.flare.ui.component.ShareImageLoading
 import dev.dimension.flare.ui.component.ViewBox
+import dev.dimension.flare.ui.component.WithoutMediaSharedElement
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformFilledTonalButton
 import dev.dimension.flare.ui.presenter.status.StatusShareImageLimits
@@ -427,15 +428,25 @@ internal fun ShareCardSheet(
                                 action = Intent.ACTION_SEND
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 setDataAndType(uri, "image/*")
+                                clipData = ClipData.newUri(context.contentResolver, "Share image", uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                        context.startActivity(
-                            Intent.createChooser(
-                                intent,
-                                @SuppressLint("LocalContextGetResourceValueCall")
-                                context.getString(R.string.media_menu_share_image),
-                            ),
-                        )
+                        val launched =
+                            runCatching {
+                                context.startActivity(
+                                    Intent.createChooser(
+                                        intent,
+                                        @SuppressLint("LocalContextGetResourceValueCall")
+                                        context.getString(R.string.media_menu_share_image),
+                                    ),
+                                )
+                            }.isSuccess
+                        if (!launched) {
+                            Toast
+                                .makeText(context, R.string.media_save_fail, Toast.LENGTH_SHORT)
+                                .show()
+                            return@launch
+                        }
                         onBack()
                     }
                 },
@@ -595,12 +606,14 @@ private fun ShareCardPreview(
                             drawContent()
                         },
             ) {
-                CompositionLocalProvider(LocalShareImageLoading provides imageLoading) {
-                    ShareCardContainer(
-                        previewStyle = previewStyle,
-                        blockInteractions = true,
-                        content = content,
-                    )
+                WithoutMediaSharedElement {
+                    CompositionLocalProvider(LocalShareImageLoading provides imageLoading) {
+                        ShareCardContainer(
+                            previewStyle = previewStyle,
+                            blockInteractions = true,
+                            content = content,
+                        )
+                    }
                 }
             }
         }
@@ -678,7 +691,9 @@ internal fun shareText(
             putExtra(Intent.EXTRA_TEXT, content)
             type = "text/plain"
         }
-    context.startActivity(Intent.createChooser(sendIntent, null))
+    runCatching {
+        context.startActivity(Intent.createChooser(sendIntent, null))
+    }
 }
 
 private suspend fun capturePreviewShareBitmap(
@@ -723,7 +738,9 @@ internal suspend fun captureOffscreenShareBitmap(
                     setViewTreeViewModelStoreOwner(it)
                 }
                 setContent {
-                    CompositionLocalProvider(LocalShareImageLoading provides loading) { content() }
+                    WithoutMediaSharedElement {
+                        CompositionLocalProvider(LocalShareImageLoading provides loading) { content() }
+                    }
                 }
             }
         val container =

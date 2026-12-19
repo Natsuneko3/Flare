@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -67,6 +68,20 @@ public val LocalSharedElementAnimatedVisibilityScope: ProvidableCompositionLocal
 
 public val LocalMediaSharedElementCoordinator: ProvidableCompositionLocal<MediaSharedElementCoordinator?> =
     compositionLocalOf { null }
+
+public val LocalSharedElementHostIdentity: ProvidableCompositionLocal<Any?> =
+    compositionLocalOf { null }
+
+@Composable
+public fun WithoutMediaSharedElement(content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalSharedTransitionScope provides null,
+        LocalSharedElementAnimatedVisibilityScope provides null,
+        LocalMediaSharedElementCoordinator provides null,
+        LocalSharedElementHostIdentity provides null,
+        content = content,
+    )
+}
 
 @Stable
 public class MediaSharedElementCoordinator {
@@ -255,7 +270,9 @@ public fun MediaSharedElementSourceBox(
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val coordinator = LocalMediaSharedElementCoordinator.current
-    if (!enabled || sharedTransitionScope == null || coordinator == null) {
+    val expectedHost = LocalSharedElementHostIdentity.current
+    val sameHost = expectedHost == null || expectedHost === currentSharedElementHostIdentity()
+    if (!enabled || sharedTransitionScope == null || coordinator == null || !sameHost) {
         Box(modifier = modifier, content = content)
         return
     }
@@ -346,6 +363,8 @@ public fun Modifier.mediaSharedElementTarget(
     enabled: Boolean = true,
 ): Modifier {
     if (!enabled || key == null) return this
+    val expectedHost = LocalSharedElementHostIdentity.current
+    if (expectedHost != null && expectedHost !== currentSharedElementHostIdentity()) return this
     val sharedTransitionScope = LocalSharedTransitionScope.current ?: return this
     val animatedVisibilityScope = LocalSharedElementAnimatedVisibilityScope.current ?: return this
     val coordinator = LocalMediaSharedElementCoordinator.current

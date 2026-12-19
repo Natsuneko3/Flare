@@ -39,9 +39,11 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import dev.dimension.flare.ui.component.BottomSheetSceneStrategy
 import dev.dimension.flare.ui.component.LocalMediaSharedElementCoordinator
+import dev.dimension.flare.ui.component.LocalSharedElementHostIdentity
 import dev.dimension.flare.ui.component.LocalSharedTransitionScope
 import dev.dimension.flare.ui.component.MediaOverlaySceneStrategy
 import dev.dimension.flare.ui.component.MediaSharedElementCoordinator
+import dev.dimension.flare.ui.component.currentSharedElementHostIdentity
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.screen.article.articleEntryBuilder
 import dev.dimension.flare.ui.screen.bluesky.blueskyEntryBuilder
@@ -124,9 +126,11 @@ internal fun Router(
             if (layoutDirection == LayoutDirection.Ltr) 1 else -1
     val mediaSharedElementCoordinator = remember { MediaSharedElementCoordinator() }
     SharedTransitionLayout(modifier = modifier) {
+        val sharedElementHostIdentity = currentSharedElementHostIdentity()
         CompositionLocalProvider(
             LocalSharedTransitionScope provides this,
             LocalMediaSharedElementCoordinator provides mediaSharedElementCoordinator,
+            LocalSharedElementHostIdentity provides sharedElementHostIdentity,
         ) {
             AndroidNavDisplay(
                 cornerShape = cornerShape,

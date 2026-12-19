@@ -30,6 +30,7 @@ import dev.dimension.flare.data.model.VideoAutoplay
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.HorizontalDivider
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
+import dev.dimension.flare.ui.component.WithoutMediaSharedElement
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformCheckbox
 import dev.dimension.flare.ui.component.platform.PlatformText
@@ -55,20 +56,22 @@ public fun StatusShareContent(
             videoAutoplay = VideoAutoplay.NEVER,
             aiConfig = appearance.aiConfig.copy(agent = false),
         )
-    CompositionLocalProvider(
-        PlatformTextStyle provides PlatformTheme.typography.body,
-        LocalTimelineAppearance provides shareAppearance,
-    ) {
-        Column {
-            StatusItem(item = status, detailStatusKey = statusKey)
-            if (replies.isNotEmpty()) {
-                HorizontalDivider()
-                replies.forEachIndexed { index, reply ->
-                    if (index > 0) HorizontalDivider()
-                    CompositionLocalProvider(
-                        LocalTimelineAppearance provides shareAppearance.copy(lineLimit = Int.MAX_VALUE),
-                    ) {
-                        StatusItem(item = reply)
+    WithoutMediaSharedElement {
+        CompositionLocalProvider(
+            PlatformTextStyle provides PlatformTheme.typography.body,
+            LocalTimelineAppearance provides shareAppearance,
+        ) {
+            Column {
+                StatusItem(item = status, detailStatusKey = statusKey)
+                if (replies.isNotEmpty()) {
+                    HorizontalDivider()
+                    replies.forEachIndexed { index, reply ->
+                        if (index > 0) HorizontalDivider()
+                        CompositionLocalProvider(
+                            LocalTimelineAppearance provides shareAppearance.copy(lineLimit = Int.MAX_VALUE),
+                        ) {
+                            StatusItem(item = reply)
+                        }
                     }
                 }
             }
@@ -82,69 +85,71 @@ public fun StatusShareReplyList(
     modifier: Modifier = Modifier,
 ) {
     val appearance = LocalTimelineAppearance.current
-    CompositionLocalProvider(
-        PlatformTextStyle provides PlatformTheme.typography.body,
-        LocalTimelineAppearance provides
-            appearance.copy(
-                aiConfig = appearance.aiConfig.copy(agent = false),
-            ),
-    ) {
-        LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp)) {
-            itemsIndexed(state.replies, key = { _, reply -> reply.statusKey.toString() }) { index, reply ->
-                if (index > 0) HorizontalDivider()
-                Box {
-                    Row(Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup().clearAndSetSemantics { }) {
-                        PlatformCheckbox(
-                            checked = state.isSelected(reply.statusKey),
-                            onCheckedChange = null,
-                            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+    WithoutMediaSharedElement {
+        CompositionLocalProvider(
+            PlatformTextStyle provides PlatformTheme.typography.body,
+            LocalTimelineAppearance provides
+                appearance.copy(
+                    aiConfig = appearance.aiConfig.copy(agent = false),
+                ),
+        ) {
+            LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp)) {
+                itemsIndexed(state.replies, key = { _, reply -> reply.statusKey.toString() }) { index, reply ->
+                    if (index > 0) HorizontalDivider()
+                    Box {
+                        Row(Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup().clearAndSetSemantics { }) {
+                            PlatformCheckbox(
+                                checked = state.isSelected(reply.statusKey),
+                                onCheckedChange = null,
+                                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+                            )
+                            StatusItem(item = reply, modifier = Modifier.weight(1f))
+                        }
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .toggleable(
+                                    value = state.isSelected(reply.statusKey),
+                                    role = Role.Checkbox,
+                                ) { state.toggleReply(reply.statusKey) }
+                                .semantics {
+                                    contentDescription =
+                                        shareReplyAccessibilityLabel(
+                                            reply = reply,
+                                            showOriginalWithTranslation = appearance.aiConfig.showOriginalWithTranslation,
+                                            expandContentWarning = appearance.expandContentWarning,
+                                        )
+                                },
                         )
-                        StatusItem(item = reply, modifier = Modifier.weight(1f))
                     }
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .toggleable(
-                                value = state.isSelected(reply.statusKey),
-                                role = Role.Checkbox,
-                            ) { state.toggleReply(reply.statusKey) }
-                            .semantics {
-                                contentDescription =
-                                    shareReplyAccessibilityLabel(
-                                        reply = reply,
-                                        showOriginalWithTranslation = appearance.aiConfig.showOriginalWithTranslation,
-                                        expandContentWarning = appearance.expandContentWarning,
-                                    )
-                            },
-                    )
-                }
-                if (reply.statusKey in state.expandableReplies) {
-                    PlatformTextButton(onClick = { state.loadReplyChildren(reply.statusKey) }, enabled = !state.loading) {
-                        PlatformText(stringResource(Res.string.share_replies_children))
-                    }
-                }
-            }
-            item {
-                when {
-                    state.loading -> {
-                        StatusItem(item = null)
-                    }
-
-                    state.error != null -> {
-                        Column {
-                            PlatformText(stringResource(Res.string.share_replies_failed))
-                            PlatformButton(onClick = state::loadMore) { PlatformText(stringResource(Res.string.share_replies_retry)) }
+                    if (reply.statusKey in state.expandableReplies) {
+                        PlatformTextButton(onClick = { state.loadReplyChildren(reply.statusKey) }, enabled = !state.loading) {
+                            PlatformText(stringResource(Res.string.share_replies_children))
                         }
                     }
-
-                    state.hasMore -> {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            PlatformButton(onClick = state::loadMore) { PlatformText(stringResource(Res.string.share_replies_more)) }
+                }
+                item {
+                    when {
+                        state.loading -> {
+                            StatusItem(item = null)
                         }
-                    }
 
-                    state.replies.isEmpty() -> {
-                        PlatformText(stringResource(Res.string.share_replies_empty))
+                        state.error != null -> {
+                            Column {
+                                PlatformText(stringResource(Res.string.share_replies_failed))
+                                PlatformButton(onClick = state::loadMore) { PlatformText(stringResource(Res.string.share_replies_retry)) }
+                            }
+                        }
+
+                        state.hasMore -> {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                PlatformButton(onClick = state::loadMore) { PlatformText(stringResource(Res.string.share_replies_more)) }
+                            }
+                        }
+
+                        state.replies.isEmpty() -> {
+                            PlatformText(stringResource(Res.string.share_replies_empty))
+                        }
                     }
                 }
             }
