@@ -22,6 +22,7 @@ import compose.icons.fontawesomeicons.solid.Sliders
 import dev.dimension.flare.R
 import dev.dimension.flare.data.model.BottomBarBehavior
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
+import dev.dimension.flare.data.model.tab.isPinterestStandaloneTimeline
 import dev.dimension.flare.data.model.tab.resolveTimelineAppearance
 import dev.dimension.flare.ui.component.BackButton
 import dev.dimension.flare.ui.component.FAIcon
@@ -112,6 +113,7 @@ internal fun DeckTimelineScreen(
             CompositionLocalProvider(
                 LocalTimelineAppearance provides
                     remember(
+                        tabItem.isPinterestStandaloneTimeline,
                         tabItem.appearancePatch,
                         timelineAppearance,
                     ) {
@@ -179,6 +181,7 @@ internal fun TimelineScreen(
         CompositionLocalProvider(
             LocalTimelineAppearance provides
                 remember(
+                    tabItem.isPinterestStandaloneTimeline,
                     tabItem.appearancePatch,
                     timelineAppearance,
                 ) {

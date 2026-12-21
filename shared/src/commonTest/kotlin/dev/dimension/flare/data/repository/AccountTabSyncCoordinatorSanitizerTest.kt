@@ -99,6 +99,60 @@ class AccountTabSyncCoordinatorSanitizerTest {
     }
 
     @Test
+    fun normalizeSystemHomeMixedTimelineSkipsAutoCreationWhenFewerThanTwoTabsAllowMixed() {
+        val firstAccountKey = MicroBlogKey("1872639344760254464", "x.com")
+        val secondAccountKey = MicroBlogKey("1711111111111111111", "mastodon.social")
+        val includedSlot = HomeTimelineTabItem(AccountType.Specific(firstAccountKey)).toTimelineSlotOrNull()!!
+        val excludedFromMixedSlot =
+            HomeTimelineTabItem(AccountType.Specific(secondAccountKey))
+                .toTimelineSlotOrNull()!!
+                .copy(presentation = TimelinePresentation(includeInMixedTimeline = false))
+
+        val normalized =
+            listOf(
+                includedSlot,
+                excludedFromMixedSlot,
+            ).normalizeSystemHomeMixedTimeline(enabled = true)
+
+        assertEquals(
+            listOf(
+                includedSlot.id,
+                excludedFromMixedSlot.id,
+            ),
+            normalized.map { it.id },
+        )
+    }
+
+    @Test
+    fun normalizeSystemHomeMixedTimelinePreservesExistingSystemGroupWhenTabTogglesMixedOff() {
+        val firstAccountKey = MicroBlogKey("1872639344760254464", "x.com")
+        val secondAccountKey = MicroBlogKey("1711111111111111111", "mastodon.social")
+        val firstSlot = HomeTimelineTabItem(AccountType.Specific(firstAccountKey)).toTimelineSlotOrNull()!!
+        val secondSlot = HomeTimelineTabItem(AccountType.Specific(secondAccountKey)).toTimelineSlotOrNull()!!
+
+        val withMixed = listOf(firstSlot, secondSlot).normalizeSystemHomeMixedTimeline(enabled = true)
+        val toggledOff =
+            withMixed
+                .map { slot ->
+                    if (slot.id == secondSlot.id) {
+                        slot.copy(presentation = slot.presentation.copy(includeInMixedTimeline = false))
+                    } else {
+                        slot
+                    }
+                }.normalizeSystemHomeMixedTimeline(enabled = true)
+
+        assertEquals(
+            listOf(
+                SYSTEM_HOME_MIXED_TIMELINE_ID,
+                firstSlot.id,
+                secondSlot.id,
+            ),
+            toggledOff.map { it.id },
+        )
+        assertFalse(toggledOff.last().presentation.includeInMixedTimeline)
+    }
+
+    @Test
     fun sanitizeDuplicateTabKeysRemovesDuplicateMixedTabsAndSubTabs() {
         val accountKey = MicroBlogKey("1872639344760254464", "x.com")
         val accountType = AccountType.Specific(accountKey)

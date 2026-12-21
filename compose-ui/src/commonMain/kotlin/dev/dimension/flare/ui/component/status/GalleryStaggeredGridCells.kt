@@ -73,3 +73,10 @@ public val CompactGalleryRecommendationGridCells: StaggeredGridCells =
         threeColumnMinWidth = null,
         adaptiveCellMinWidth = 164.dp,
     )
+
+public val PinterestGalleryGridCells: StaggeredGridCells =
+    GalleryStaggeredGridCells(
+        minColumns = 3,
+        threeColumnMinWidth = null,
+        adaptiveCellMinWidth = 180.dp,
+    )

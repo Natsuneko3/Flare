@@ -251,6 +251,32 @@ public class SettingsRepository internal constructor(
         }
     }
 
+    public suspend fun setTabIncludeInMixedTimeline(
+        tabId: String,
+        includeInMixedTimeline: Boolean,
+    ) {
+        updateTabSettingsV2 {
+            val updatedSlots =
+                homeSlots
+                    .map { slot ->
+                        if (!slot.isSystemHomeMixedTimeline() && slot.id == tabId) {
+                            slot.copy(
+                                presentation = slot.presentation.copy(includeInMixedTimeline = includeInMixedTimeline),
+                            )
+                        } else {
+                            slot
+                        }
+                    }.normalizeSystemHomeMixedTimeline(
+                        enabled = homeSlots.any { it.isSystemHomeMixedTimeline() },
+                    )
+            if (updatedSlots == homeSlots) {
+                this
+            } else {
+                copy(homeSlots = updatedSlots)
+            }
+        }
+    }
+
     public suspend fun ensureTabSettingsMigrated() {
         if (tabSettingsMigrationCompleted) return
         tabSettingsMigrationMutex.withLock {

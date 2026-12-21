@@ -166,6 +166,9 @@ internal fun GroupConfigScreen(
                     onWithAvatarChange = {},
                     enabled = state.enabled,
                     onEnabledChange = state::setEnabled,
+                    includeInMixedTimeline = state.includeInMixedTimeline,
+                    onIncludeInMixedTimelineChange = state::setIncludeInMixedTimeline,
+                    showIncludeInMixedTimeline = true,
                     filterConfig = state.filterConfig,
                     onFilterConfigChange = state::setFilterConfig,
                     timelineAppearance = state.timelineAppearance,
@@ -262,6 +265,7 @@ private fun presenter(
         mutableStateOf<IconType>(IconType.Material(UiIcon.Rss))
     }
     var enabled by remember(groupId) { mutableStateOf(true) }
+    var includeInMixedTimeline by remember(groupId) { mutableStateOf(true) }
     var mergePolicy by remember(groupId) { mutableStateOf(TimelineMergePolicy.TimePerPage) }
     var filterConfig by remember(groupId) { mutableStateOf(TimelineFilterConfig()) }
     var appearancePatch by remember(groupId) { mutableStateOf(AppearancePatch.EMPTY) }
@@ -283,6 +287,7 @@ private fun presenter(
         }
         icon = item.icon
         enabled = item.enabled
+        includeInMixedTimeline = item.includeInMixedTimeline
         mergePolicy = item.mergePolicy
         filterConfig = item.filterConfig
         appearancePatch = item.appearancePatch ?: AppearancePatch.EMPTY
@@ -300,6 +305,7 @@ private fun presenter(
         val name = name
         val icon = icon
         val enabled = enabled
+        val includeInMixedTimeline = includeInMixedTimeline
         val mergePolicy = mergePolicy
         val appearancePatch = appearancePatch
         val filterConfig = filterConfig
@@ -317,6 +323,10 @@ private fun presenter(
 
         fun setEnabled(value: Boolean) {
             enabled = value
+        }
+
+        fun setIncludeInMixedTimeline(value: Boolean) {
+            includeInMixedTimeline = value
         }
 
         fun setMergePolicy(value: TimelineMergePolicy) {
@@ -386,6 +396,7 @@ private fun presenter(
                 mergePolicy = mergePolicy,
                 filterConfig = filterConfig,
                 defaultGroupName = "Group",
+                includeInMixedTimeline = includeInMixedTimeline,
             )
         }
     }

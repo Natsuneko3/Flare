@@ -64,6 +64,7 @@ public class GroupConfigPresenter : PresenterBase<GroupConfigPresenter.State>() 
                         icon = icon,
                         appearancePatch = appearancePatch,
                         enabled = enabled,
+                        includeInMixedTimeline = initialItem?.includeInMixedTimeline ?: true,
                         mergePolicy = mergePolicy,
                         filterConfig = filterConfig,
                         defaultGroupName = defaultGroupName,
@@ -82,6 +83,7 @@ public class GroupConfigPresenter : PresenterBase<GroupConfigPresenter.State>() 
                 mergePolicy: TimelineMergePolicy,
                 filterConfig: TimelineFilterConfig,
                 defaultGroupName: String,
+                includeInMixedTimeline: Boolean,
             ) {
                 appScope.launch {
                     settingsRepository.updateTabSettingsV2 {
@@ -91,6 +93,7 @@ public class GroupConfigPresenter : PresenterBase<GroupConfigPresenter.State>() 
                             icon = icon,
                             appearancePatch = appearancePatch,
                             enabled = enabled,
+                            includeInMixedTimeline = includeInMixedTimeline,
                             tabs = tabs,
                             mergePolicy = mergePolicy,
                             filterConfig = filterConfig,
@@ -129,6 +132,7 @@ public class GroupConfigPresenter : PresenterBase<GroupConfigPresenter.State>() 
             mergePolicy: TimelineMergePolicy = initialItem?.mergePolicy ?: TimelineMergePolicy.TimePerPage,
             filterConfig: TimelineFilterConfig = initialItem?.filterConfig ?: TimelineFilterConfig(),
             defaultGroupName: String,
+            includeInMixedTimeline: Boolean = initialItem?.includeInMixedTimeline ?: true,
         )
     }
 }
@@ -144,6 +148,7 @@ internal fun TabSettingsV2.upsertGroupConfig(
     filterConfig: TimelineFilterConfig = initialItem?.filterConfig ?: TimelineFilterConfig(),
     defaultGroupName: String,
     timelineResolver: TimelineResolver,
+    includeInMixedTimeline: Boolean = initialItem?.includeInMixedTimeline ?: true,
 ): TabSettingsV2 {
     val deduplicatedTabs = tabs.distinctBy { it.id }
     if (deduplicatedTabs.isEmpty()) {
@@ -159,7 +164,18 @@ internal fun TabSettingsV2.upsertGroupConfig(
     }
 
     val childSlots = deduplicatedTabs.map { timelineResolver.toSlot(it) }
-    val newGroup = buildGroupSlot(name, icon, appearancePatch, enabled, mergePolicy, filterConfig, defaultGroupName, childSlots)
+    val newGroup =
+        buildGroupSlot(
+            name = name,
+            icon = icon,
+            appearancePatch = appearancePatch,
+            enabled = enabled,
+            includeInMixedTimeline = includeInMixedTimeline,
+            mergePolicy = mergePolicy,
+            filterConfig = filterConfig,
+            defaultGroupName = defaultGroupName,
+            childSlots = childSlots,
+        )
     val currentSlots = homeSlots.toMutableList()
     val targetIndex =
         initialItem
@@ -178,6 +194,7 @@ private fun buildGroupSlot(
     icon: IconType,
     appearancePatch: AppearancePatch?,
     enabled: Boolean,
+    includeInMixedTimeline: Boolean,
     mergePolicy: TimelineMergePolicy,
     filterConfig: TimelineFilterConfig,
     defaultGroupName: String,
@@ -199,6 +216,7 @@ private fun buildGroupSlot(
                 appearanceOverride = appearancePatch?.takeUnless { it == AppearancePatch.EMPTY }?.toBag(),
                 enabled = enabled,
                 filterConfig = filterConfig,
+                includeInMixedTimeline = includeInMixedTimeline,
             ),
     )
 }

@@ -84,22 +84,36 @@ class GalleryStaggeredGridCellsTest {
     }
 
     @Test
+    fun pinterestGalleryGuaranteesThreeColumnsOnPhonesAndScalesUpOnWideScreens() {
+        assertEquals(3, columnCount(PinterestGalleryGridCells, 288))
+        assertEquals(3, columnCount(PinterestGalleryGridCells, 320))
+        assertEquals(3, columnCount(PinterestGalleryGridCells, 360))
+        assertEquals(3, columnCount(PinterestGalleryGridCells, 393))
+        assertEquals(3, columnCount(PinterestGalleryGridCells, 412))
+        assertEquals(3, columnCount(PinterestGalleryGridCells, 480))
+        assertEquals(3, columnCount(PinterestGalleryGridCells, 600))
+        assertEquals(4, columnCount(PinterestGalleryGridCells, 744))
+        assertEquals(5, columnCount(PinterestGalleryGridCells, 984))
+    }
+
+    @Test
     fun columnCountIsMonotonicAcrossDensities() {
         val presets =
             listOf(
-                TimelineGalleryGridCells,
-                ProfileGalleryGridCells,
-                CompactGalleryRecommendationGridCells,
+                TimelineGalleryGridCells to 2,
+                ProfileGalleryGridCells to 2,
+                CompactGalleryRecommendationGridCells to 2,
+                PinterestGalleryGridCells to 3,
             )
         val densities = listOf(1f, 2f, 2.625f, 2.75f, 3f).map { Density(it) }
-        for (preset in presets) {
+        for ((preset, expectedMinColumns) in presets) {
             for (testDensity in densities) {
-                var previous = 2
+                var previous = expectedMinColumns
                 for (widthDp in 0..2000) {
                     val count = columnCount(preset, widthDp, testDensity)
                     assertTrue(
-                        count >= 2,
-                        "Expected >= 2 columns at ${widthDp}dp (density=${testDensity.density}), got $count",
+                        count >= expectedMinColumns,
+                        "Expected >= $expectedMinColumns columns at ${widthDp}dp (density=${testDensity.density}), got $count",
                     )
                     assertTrue(
                         count >= previous,

@@ -274,7 +274,8 @@ internal fun List<TimelineSlot>.normalizeSystemHomeMixedTimeline(enabled: Boolea
     val deduplicatedSlots = distinctBy { it.id }
     val existingSystemHomeGroup = deduplicatedSlots.firstOrNull { it.isSystemHomeMixedTimeline() }
     val slotsWithoutSystemHomeGroup = deduplicatedSlots.filterNot { it.isSystemHomeMixedTimeline() }
-    if (!enabled || slotsWithoutSystemHomeGroup.size < 2) {
+    val eligibleCount = slotsWithoutSystemHomeGroup.count { it.isEligibleForSystemHomeMixedTimeline() }
+    if (!enabled || slotsWithoutSystemHomeGroup.size < 2 || (existingSystemHomeGroup == null && eligibleCount < 2)) {
         return slotsWithoutSystemHomeGroup
     }
 
@@ -303,7 +304,10 @@ private fun List<TimelineSlot>.anySystemHomeMixedTimeline(): Boolean = any { it.
 
 private fun List<TimelineSlot>.countNonSystemHomeTabs(): Int = count { !it.isSystemHomeMixedTimeline() }
 
-private fun TimelineSlot.isSystemHomeMixedTimeline(): Boolean = (content as? TimelineSlotContent.Group)?.source == GroupSource.SystemHome
+internal fun TimelineSlot.isSystemHomeMixedTimeline(): Boolean = (content as? TimelineSlotContent.Group)?.source == GroupSource.SystemHome
+
+internal fun TimelineSlot.isEligibleForSystemHomeMixedTimeline(): Boolean =
+    !isSystemHomeMixedTimeline() && presentation.enabled && presentation.includeInMixedTimeline
 
 internal fun TabSettings.sanitizeDuplicateTabKeys(): TabSettings {
     val sanitizedTabs =

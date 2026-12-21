@@ -76,6 +76,7 @@ public enum FontAwesomeIcon: String, CaseIterable, Hashable, Identifiable, Senda
     case photoFilm = "photo-film"
     case pixiv = "pixiv"
     case instagram = "instagram"
+    case pinterest = "pinterest"
     case play = "play"
     case plus = "plus"
     case puzzlePiece = "puzzle-piece"

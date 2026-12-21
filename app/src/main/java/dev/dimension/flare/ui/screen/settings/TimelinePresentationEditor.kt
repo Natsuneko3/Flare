@@ -80,6 +80,9 @@ internal fun TimelinePresentationEditor(
     onIconChange: (IconType) -> Unit,
     modifier: Modifier = Modifier,
     showEnabled: Boolean = true,
+    includeInMixedTimeline: Boolean = true,
+    onIncludeInMixedTimelineChange: (Boolean) -> Unit = {},
+    showIncludeInMixedTimeline: Boolean = false,
     showAppearanceOverrides: Boolean = true,
     behaviorContent: (@Composable ColumnScope.() -> Unit)? = null,
     label: @Composable (() -> Unit)? = { Text(text = stringResource(id = R.string.edit_tab_name)) },
@@ -124,19 +127,15 @@ internal fun TimelinePresentationEditor(
             placeholder = placeholder,
         )
 
-        if (canUseAvatar || showEnabled) {
+        val hasLeadingBehaviorItems = canUseAvatar || showEnabled || showIncludeInMixedTimeline || behaviorContent != null
+        if (hasLeadingBehaviorItems) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (canUseAvatar) {
                     SegmentedListItem(
                         onClick = { onWithAvatarChange(!withAvatar) },
-                        shapes =
-                            if (showEnabled || behaviorContent == null) {
-                                ListItemDefaults.first()
-                            } else {
-                                ListItemDefaults.single()
-                            },
+                        shapes = ListItemDefaults.first(),
                         content = { Text(text = stringResource(id = R.string.edit_tab_with_avatar)) },
                         trailingContent = {
                             Checkbox(
@@ -150,10 +149,10 @@ internal fun TimelinePresentationEditor(
                     SegmentedListItem(
                         onClick = { onEnabledChange(!enabled) },
                         shapes =
-                            when {
-                                canUseAvatar -> ListItemDefaults.item()
-                                behaviorContent == null -> ListItemDefaults.first()
-                                else -> ListItemDefaults.first()
+                            if (canUseAvatar) {
+                                ListItemDefaults.item()
+                            } else {
+                                ListItemDefaults.first()
                             },
                         content = { Text(text = stringResource(id = R.string.edit_tab_enabled)) },
                         supportingContent = { Text(text = stringResource(id = R.string.edit_tab_enabled_description)) },
@@ -165,39 +164,34 @@ internal fun TimelinePresentationEditor(
                         },
                     )
                 }
-                if (behaviorContent == null) {
-                    TimelineFilterSettingsItem(
-                        filterConfig = filterConfig,
-                        onClick = { showFilterDialog = true },
+                if (showIncludeInMixedTimeline) {
+                    SegmentedListItem(
+                        onClick = { onIncludeInMixedTimelineChange(!includeInMixedTimeline) },
                         shapes =
                             if (canUseAvatar || showEnabled) {
-                                ListItemDefaults.last()
+                                ListItemDefaults.item()
                             } else {
-                                ListItemDefaults.single()
+                                ListItemDefaults.first()
                             },
-                    )
-                } else {
-                    behaviorContent()
-                    TimelineFilterSettingsItem(
-                        filterConfig = filterConfig,
-                        onClick = { showFilterDialog = true },
-                        shapes = ListItemDefaults.last(),
+                        content = { Text(text = stringResource(id = R.string.tab_settings_include_in_mixed)) },
+                        supportingContent = { Text(text = stringResource(id = R.string.tab_settings_include_in_mixed_desc)) },
+                        trailingContent = {
+                            Switch(
+                                checked = includeInMixedTimeline,
+                                onCheckedChange = onIncludeInMixedTimelineChange,
+                            )
+                        },
                     )
                 }
+                behaviorContent?.invoke(this)
+                TimelineFilterSettingsItem(
+                    filterConfig = filterConfig,
+                    onClick = { showFilterDialog = true },
+                    shapes = ListItemDefaults.last(),
+                )
             }
         } else {
-            behaviorContent?.let {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                ) {
-                    it()
-                    TimelineFilterSettingsItem(
-                        filterConfig = filterConfig,
-                        onClick = { showFilterDialog = true },
-                        shapes = ListItemDefaults.last(),
-                    )
-                }
-            } ?: TimelineFilterSettingsItem(
+            TimelineFilterSettingsItem(
                 filterConfig = filterConfig,
                 onClick = { showFilterDialog = true },
                 shapes = ListItemDefaults.single(),

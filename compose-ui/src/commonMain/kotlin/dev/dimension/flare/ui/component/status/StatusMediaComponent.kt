@@ -731,7 +731,7 @@ private fun StatusMediaItem(
 }
 
 @Composable
-private fun TimelineMediaDropdownMenu(
+internal fun TimelineMediaDropdownMenu(
     expanded: Boolean,
     media: UiMedia,
     showDownloadAll: Boolean,

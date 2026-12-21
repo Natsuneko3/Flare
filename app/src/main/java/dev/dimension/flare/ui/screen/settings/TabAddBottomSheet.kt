@@ -39,6 +39,7 @@ import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -412,6 +413,9 @@ internal fun LazyItemScope.TabCustomItem(
     canSwipeToDelete: Boolean,
     modifier: Modifier = Modifier,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
+    includeInMixedTimeline: Boolean = true,
+    onIncludeInMixedTimelineChange: ((Boolean) -> Unit)? = null,
+    onDragStopped: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val swipeState =
@@ -474,13 +478,33 @@ internal fun LazyItemScope.TabCustomItem(
                     content = {
                         UiText(item.title)
                     },
+                    supportingContent =
+                        if (onIncludeInMixedTimelineChange != null) {
+                            {
+                                Text(
+                                    text = stringResource(id = R.string.tab_settings_include_in_mixed),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else {
+                            null
+                        },
                     leadingContent = {
                         TabIcon(
                             item,
                         )
                     },
                     trailingContent = {
-                        Row {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (onIncludeInMixedTimelineChange != null) {
+                                Switch(
+                                    checked = includeInMixedTimeline,
+                                    onCheckedChange = onIncludeInMixedTimelineChange,
+                                )
+                            }
                             IconButton(
                                 onClick = {
                                     editTab.invoke(item)
@@ -503,6 +527,7 @@ internal fun LazyItemScope.TabCustomItem(
                                             haptics.performHapticFeedback(
                                                 HapticFeedbackType.Confirm,
                                             )
+                                            onDragStopped?.invoke()
                                         },
                                     ),
                                 onClick = {},

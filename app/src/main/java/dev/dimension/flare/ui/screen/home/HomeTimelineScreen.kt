@@ -93,6 +93,7 @@ import dev.dimension.flare.data.datastore.model.TimelineAutoRefreshInterval
 import dev.dimension.flare.data.model.BottomBarBehavior
 import dev.dimension.flare.data.model.TimelineDisplayMode
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
+import dev.dimension.flare.data.model.tab.isPinterestStandaloneTimeline
 import dev.dimension.flare.data.model.tab.resolveTimelineAppearance
 import dev.dimension.flare.ui.component.AvatarComponent
 import dev.dimension.flare.ui.component.FAIcon
@@ -121,6 +122,7 @@ import dev.dimension.flare.ui.component.snapToTopInterruptingScroll
 import dev.dimension.flare.ui.component.status.AdaptiveCard
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.ListEmptyView
+import dev.dimension.flare.ui.component.status.TimelineGalleryStyle
 import dev.dimension.flare.ui.component.status.status
 import dev.dimension.flare.ui.model.map
 import dev.dimension.flare.ui.model.onError
@@ -487,6 +489,7 @@ internal fun HomeTimelineScreen(
                             CompositionLocalProvider(
                                 LocalTimelineAppearance provides
                                     remember(
+                                        item.isPinterestStandaloneTimeline,
                                         item.appearancePatch,
                                         timelineAppearance,
                                     ) {
@@ -894,6 +897,12 @@ internal fun TimelineItemContent(
                 state = state.lazyListState,
                 contentPadding = contentPadding,
                 allowGalleryMode = true,
+                galleryStyle =
+                    if (item.isPinterestStandaloneTimeline) {
+                        TimelineGalleryStyle.PureImageThreeColumn
+                    } else {
+                        TimelineGalleryStyle.Standard
+                    },
                 modifier =
                     Modifier
                         .fillMaxSize()

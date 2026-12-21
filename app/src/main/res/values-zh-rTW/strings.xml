@@ -494,6 +494,8 @@
     <string name="home_tab_mixed_timeline_title">混合</string>
     <string name="tab_settings_mixed_timeline">啟用混合時間軸分頁</string>
     <string name="tab_settings_mixed_timeline_desc">將所有分頁的貼文合併至單一首頁分頁。</string>
+    <string name="tab_settings_include_in_mixed">加入混合卡片流</string>
+    <string name="tab_settings_include_in_mixed_desc">將此分頁的貼文合併至首頁混合卡片流。</string>
     <string name="home_tab_social_timeline_title">社交</string>
     <string name="social_title">社交</string>
     <string name="antenna_title">天線</string>

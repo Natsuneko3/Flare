@@ -67,6 +67,7 @@ public enum class UiIcon {
     Fanbox,
     Eye,
     Instagram,
+    Pinterest,
 }
 
 /**
@@ -84,6 +85,7 @@ public val TabPickerUiIcons: List<UiIcon> =
         UiIcon.Bluesky,
         UiIcon.Pixiv,
         UiIcon.Instagram,
+        UiIcon.Pinterest,
         UiIcon.Weibo,
         UiIcon.Nostr,
         UiIcon.X,

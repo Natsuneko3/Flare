@@ -89,6 +89,9 @@ public sealed interface UiTimelineTabItem {
 
     /** Controls inclusion in parent mixed/group timelines; this tab's own page remains available. */
     public val enabled: Boolean
+
+    /** Controls inclusion in the system home Mixed timeline; this tab's own page remains available. */
+    public val includeInMixedTimeline: Boolean
     public val filterConfig: TimelineFilterConfig
     public val loaderKey: String
     public val contentSourceKey: String
@@ -102,7 +105,7 @@ public sealed interface UiTimelineTabItem {
                     Json.encodeToString(
                         listOf(mergePolicy.name) +
                             children
-                                .filter { it.enabled }
+                                .filter { it.enabled && (!isSystemHomeMixedTimeline || it.includeInMixedTimeline) }
                                 .let { if (isSystemHomeMixedTimeline) it.sortedBy { child -> child.id } else it }
                                 .map { it.contentSourceKey },
                     )
@@ -119,9 +122,19 @@ public sealed interface UiTimelineTabItem {
         enabled: Boolean = this.enabled,
         filterConfig: TimelineFilterConfig = this.filterConfig,
     ): UiTimelineTabItem
+
+    public fun withIncludeInMixedTimeline(includeInMixedTimeline: Boolean): UiTimelineTabItem
 }
 
-public fun UiTimelineTabItem.resolveTimelineAppearance(base: TimelineAppearance): TimelineAppearance = base.withPatch(appearancePatch)
+public fun UiTimelineTabItem.resolveTimelineAppearance(base: TimelineAppearance): TimelineAppearance {
+    val defaultBase =
+        if (isPinterestStandaloneTimeline) {
+            base.copy(timelineDisplayMode = TimelineDisplayMode.Gallery)
+        } else {
+            base
+        }
+    return defaultBase.withPatch(appearancePatch)
+}
 
 private val galleryAppearancePatch: AppearancePatch =
     AppearancePatch.EMPTY.set(
@@ -140,6 +153,9 @@ public class UiSourceTimelineTabItem internal constructor(
     override val enabled: Boolean,
 ) : UiTimelineTabItem {
     public companion object {}
+
+    override val includeInMixedTimeline: Boolean
+        get() = presentation?.includeInMixedTimeline ?: true
 
     override val filterConfig: TimelineFilterConfig
         get() = presentation?.filterConfig ?: TimelineFilterConfig()
@@ -167,12 +183,29 @@ public class UiSourceTimelineTabItem internal constructor(
                 appearanceOverride = appearancePatch?.takeUnless { it == AppearancePatch.EMPTY }?.toBag(),
                 enabled = enabled,
                 filterConfig = filterConfig,
+                includeInMixedTimeline = includeInMixedTimeline,
             )
         return UiSourceTimelineTabItem(
             id = id,
             source = source,
             presentation = updatedPresentation,
             title = UiText.Raw(title),
+            icon = icon,
+            appearancePatch = updatedPresentation.appearance,
+            enabled = updatedPresentation.enabled,
+        )
+    }
+
+    override fun withIncludeInMixedTimeline(includeInMixedTimeline: Boolean): UiTimelineTabItem {
+        val updatedPresentation =
+            (presentation ?: TimelinePresentation()).copy(
+                includeInMixedTimeline = includeInMixedTimeline,
+            )
+        return UiSourceTimelineTabItem(
+            id = id,
+            source = source,
+            presentation = updatedPresentation,
+            title = title,
             icon = icon,
             appearancePatch = updatedPresentation.appearance,
             enabled = updatedPresentation.enabled,
@@ -192,6 +225,9 @@ public class UiGroupTimelineTabItem internal constructor(
     override val appearancePatch: AppearancePatch?,
     override val enabled: Boolean,
 ) : UiTimelineTabItem {
+    override val includeInMixedTimeline: Boolean
+        get() = presentation.includeInMixedTimeline
+
     override val filterConfig: TimelineFilterConfig
         get() = presentation.filterConfig
 
@@ -225,10 +261,48 @@ public class UiGroupTimelineTabItem internal constructor(
             enabled = updatedPresentation.enabled,
         )
     }
+
+    override fun withIncludeInMixedTimeline(includeInMixedTimeline: Boolean): UiTimelineTabItem {
+        val updatedPresentation =
+            presentation.copy(
+                includeInMixedTimeline = includeInMixedTimeline,
+            )
+        return UiGroupTimelineTabItem(
+            id = id,
+            children = children,
+            mergePolicy = mergePolicy,
+            source = source,
+            presentation = updatedPresentation,
+            title = title,
+            icon = icon,
+            appearancePatch = updatedPresentation.appearance,
+            enabled = updatedPresentation.enabled,
+        )
+    }
 }
 
 public val UiTimelineTabItem.isSystemHomeMixedTimeline: Boolean
     get() = this is UiGroupTimelineTabItem && source == GroupSource.SystemHome
+
+public val UiTimelineTabItem.isPinterestStandaloneTimeline: Boolean
+    get() = this is UiSourceTimelineTabItem && source.isPinterestTimelineSource()
+
+private fun TimelineSourceRef?.isPinterestTimelineSource(): Boolean {
+    val source = this ?: return false
+    if (source.specId.startsWith("pinterest.")) return true
+    if (source.ownerPlatformId.equals("pinterest", ignoreCase = true)) return true
+    return source.ownerAccountKey?.host.isPinterestTimelineHost()
+}
+
+private fun String?.isPinterestTimelineHost(): Boolean {
+    val host = this?.trim()?.takeIf(String::isNotEmpty) ?: return false
+    return host.equals("www.pinterest.com", ignoreCase = true) ||
+        host.equals("pinterest.com", ignoreCase = true) ||
+        host.endsWith(".pinterest.com", ignoreCase = true)
+}
+
+internal val UiTimelineTabItem.isEligibleForSystemHomeMixedTimeline: Boolean
+    get() = !isSystemHomeMixedTimeline && enabled && includeInMixedTimeline
 
 internal fun UiTimelineTabItem.findById(id: String): UiTimelineTabItem? =
     when (this) {
@@ -306,6 +380,8 @@ internal data class TimelinePresentation internal constructor(
     /** Persisted [UiTimelineTabItem.enabled]; does not disable standalone page loading. */
     val enabled: Boolean = true,
     val filterConfig: TimelineFilterConfig = TimelineFilterConfig(),
+    /** Persisted [UiTimelineTabItem.includeInMixedTimeline]; defaults to true for legacy compatibility. */
+    val includeInMixedTimeline: Boolean = true,
 ) {
     val appearance: AppearancePatch? by lazy {
         appearanceOverride?.toPatch()
@@ -317,6 +393,7 @@ internal data class TimelinePresentation internal constructor(
         appearancePatch: AppearancePatch?,
         enabled: Boolean,
         filterConfig: TimelineFilterConfig,
+        includeInMixedTimeline: Boolean = this.includeInMixedTimeline,
     ): TimelinePresentation =
         TimelinePresentation(
             titleOverride = titleOverride,
@@ -324,6 +401,7 @@ internal data class TimelinePresentation internal constructor(
             appearanceOverride = appearancePatch?.takeUnless { it == AppearancePatch.EMPTY }?.toBag(),
             enabled = enabled,
             filterConfig = filterConfig,
+            includeInMixedTimeline = includeInMixedTimeline,
         )
 }
 
@@ -777,19 +855,22 @@ internal class TimelineResolver(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun resolveGroupLoader(item: UiGroupTimelineTabItem): Flow<RemoteLoader<UiTimelineV2>> =
-        flowOf(item.children.filter { it.enabled })
-            .flatMapLatest { tabs ->
-                if (tabs.isEmpty()) {
-                    flowOf(notSupported())
-                } else {
-                    combine(tabs.map { resolveLoader(it) }) { loaders ->
-                        MixedTimelineLoaderFactory.create(
-                            loaders = loaders.toList(),
-                            mergePolicy = item.mergePolicy,
-                        )
-                    }
+        flowOf(
+            item.children.filter { child ->
+                child.enabled && (!item.isSystemHomeMixedTimeline || child.includeInMixedTimeline)
+            },
+        ).flatMapLatest { tabs ->
+            if (tabs.isEmpty()) {
+                flowOf(notSupported())
+            } else {
+                combine(tabs.map { resolveLoader(it) }) { loaders ->
+                    MixedTimelineLoaderFactory.create(
+                        loaders = loaders.toList(),
+                        mergePolicy = item.mergePolicy,
+                    )
                 }
             }
+        }
 
     internal fun accountKeys(item: UiTimelineTabItem): Set<MicroBlogKey> =
         when (item) {
@@ -799,7 +880,7 @@ internal class TimelineResolver(
 
             is UiGroupTimelineTabItem -> {
                 item.children
-                    .filter { it.enabled }
+                    .filter { it.enabled && (!item.isSystemHomeMixedTimeline || it.includeInMixedTimeline) }
                     .flatMap(::accountKeys)
                     .toSet()
             }

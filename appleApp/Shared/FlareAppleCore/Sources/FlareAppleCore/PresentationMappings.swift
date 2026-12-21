@@ -501,7 +501,7 @@ public extension UiIcon {
             "heart"
         case .unlike:
             "heart.fill"
-        case .twitter, .x, .mastodon, .misskey, .bluesky, .nostr, .weibo, .pixiv, .instagram, .fanbox:
+        case .twitter, .x, .mastodon, .misskey, .bluesky, .nostr, .weibo, .pixiv, .instagram, .fanbox, .pinterest:
             nil
         case .list:
             "list.bullet"
@@ -600,6 +600,8 @@ public extension UiIcon {
             .pixiv
         case .instagram:
             .instagram
+        case .pinterest:
+            .pinterest
         case .fanbox:
             .pixiv
         case .list:

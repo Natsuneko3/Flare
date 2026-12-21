@@ -723,6 +723,8 @@
     <string name="home_tab_mixed_timeline_title">Mixed</string>
     <string name="tab_settings_mixed_timeline">Enable mixed timeline tab</string>
     <string name="tab_settings_mixed_timeline_desc">Combine posts from all tabs into a single Home tab.</string>
+    <string name="tab_settings_include_in_mixed">Include in mixed feed</string>
+    <string name="tab_settings_include_in_mixed_desc">Combine posts from this tab into the Home Mixed feed.</string>
     <string name="home_tab_social_timeline_title">Social</string>
     <string name="social_title">Social</string>
     <string name="antenna_title">Antennas</string>

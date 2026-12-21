@@ -498,6 +498,8 @@
     <string name="home_tab_mixed_timeline_title">混合</string>
     <string name="tab_settings_mixed_timeline">混合タイムラインタブを有効にする</string>
     <string name="tab_settings_mixed_timeline_desc">すべてのタブの投稿を 1 つのホームタブにまとめます。</string>
+    <string name="tab_settings_include_in_mixed">混合フィードに含める</string>
+    <string name="tab_settings_include_in_mixed_desc">このタブの投稿をホームの混合フィードにまとめます。</string>
     <string name="home_tab_social_timeline_title">ソーシャル</string>
     <string name="social_title">ソーシャル</string>
     <string name="antenna_title">アンテナ</string>

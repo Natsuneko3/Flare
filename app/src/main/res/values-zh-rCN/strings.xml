@@ -565,6 +565,8 @@
     <string name="home_tab_mixed_timeline_title">混合</string>
     <string name="tab_settings_mixed_timeline">启用混合时间轴选项卡</string>
     <string name="tab_settings_mixed_timeline_desc">将所有选项卡中的动态合并到单个首页选项卡中。</string>
+    <string name="tab_settings_include_in_mixed">加入混合卡片流</string>
+    <string name="tab_settings_include_in_mixed_desc">将此选项卡的动态合并到首页混合卡片流中。</string>
     <string name="home_tab_social_timeline_title">社交</string>
     <string name="social_title">社交</string>
     <string name="antenna_title">天线</string>

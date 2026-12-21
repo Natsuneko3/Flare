@@ -28,6 +28,7 @@ import dev.dimension.flare.data.model.appearance.withPatch
 import dev.dimension.flare.data.model.tab.TimelineFilterConfig
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
 import dev.dimension.flare.data.model.tab.isSystemHomeMixedTimeline
+import dev.dimension.flare.data.model.tab.resolveTimelineAppearance
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.platform.LocalWindowSizeClass
 import dev.dimension.flare.ui.component.platform.WindowSizeClass
@@ -58,13 +59,14 @@ internal fun EditTabDialog(
                     enabled = state.canConfirm,
                     onClick = {
                         onConfirm(
-                            tabItem.withPresentationOverrides(
-                                title = state.text.text.toString(),
-                                icon = state.icon,
-                                appearancePatch = state.appearancePatch,
-                                enabled = state.enabled,
-                                filterConfig = state.filterConfig,
-                            ),
+                            tabItem
+                                .withPresentationOverrides(
+                                    title = state.text.text.toString(),
+                                    icon = state.icon,
+                                    appearancePatch = state.appearancePatch,
+                                    enabled = state.enabled,
+                                    filterConfig = state.filterConfig,
+                                ).withIncludeInMixedTimeline(state.includeInMixedTimeline),
                         )
                     },
                 ) {
@@ -95,6 +97,9 @@ internal fun EditTabDialog(
                     onAppearancePatchChange = state::setAppearancePatch,
                     onIconChange = state::setIcon,
                     showEnabled = !titleAndIconOnly && !tabItem.isSystemHomeMixedTimeline,
+                    includeInMixedTimeline = state.includeInMixedTimeline,
+                    onIncludeInMixedTimelineChange = state::setIncludeInMixedTimeline,
+                    showIncludeInMixedTimeline = !titleAndIconOnly && !tabItem.isSystemHomeMixedTimeline,
                     showAppearanceOverrides = !titleAndIconOnly,
                     modifier =
                         Modifier
@@ -125,11 +130,12 @@ private fun presenter(
         }.invoke()
     var showIconPicker by remember { mutableStateOf(false) }
     var enabled by remember(tabItem) { mutableStateOf(tabItem.enabled) }
+    var includeInMixedTimeline by remember(tabItem) { mutableStateOf(tabItem.includeInMixedTimeline) }
     var filterConfig by remember(tabItem) { mutableStateOf(tabItem.filterConfig) }
     var appearancePatch by remember(tabItem) { mutableStateOf(tabItem.appearancePatch ?: AppearancePatch.EMPTY) }
-    val timelineAppearance by remember {
+    val timelineAppearance by remember(tabItem, appearance) {
         derivedStateOf {
-            appearance.withPatch(appearancePatch)
+            tabItem.resolveTimelineAppearance(appearance).withPatch(appearancePatch)
         }
     }
     state.initialText.onSuccess {
@@ -144,6 +150,7 @@ private fun presenter(
         val canConfirm = text.text.isNotEmpty()
         val showIconPicker = showIconPicker
         val enabled = enabled
+        val includeInMixedTimeline = includeInMixedTimeline
         val filterConfig = filterConfig
         val appearancePatch = appearancePatch
         val timelineAppearance = timelineAppearance
@@ -154,6 +161,10 @@ private fun presenter(
 
         fun setEnabled(value: Boolean) {
             enabled = value
+        }
+
+        fun setIncludeInMixedTimeline(value: Boolean) {
+            includeInMixedTimeline = value
         }
 
         fun setFilterConfig(value: TimelineFilterConfig) {

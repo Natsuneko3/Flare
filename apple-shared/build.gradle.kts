@@ -28,6 +28,7 @@ kotlin {
             projects.social.instagram,
             projects.social.mastodon,
             projects.social.misskey,
+            projects.social.pinterest,
             projects.social.pixiv,
             projects.social.vvo,
             projects.social.xqt,
@@ -72,6 +73,7 @@ kotlin {
                 api(projects.social.instagram)
                 api(projects.social.mastodon)
                 api(projects.social.misskey)
+                api(projects.social.pinterest)
                 api(projects.social.pixiv)
                 api(projects.social.vvo)
                 api(projects.social.xqt)

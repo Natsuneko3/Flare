@@ -104,6 +104,7 @@ import dev.dimension.flare.ui.component.status.AdaptiveCard
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.ListEmptyView
 import dev.dimension.flare.ui.component.status.MediaItem
+import dev.dimension.flare.ui.component.status.PinterestGalleryGridCells
 import dev.dimension.flare.ui.component.status.ProfileGalleryGridCells
 import dev.dimension.flare.ui.component.status.status
 import dev.dimension.flare.ui.component.status.statusLoadingPlaceholders
@@ -118,6 +119,7 @@ import dev.dimension.flare.ui.model.map
 import dev.dimension.flare.ui.model.onError
 import dev.dimension.flare.ui.model.onLoading
 import dev.dimension.flare.ui.model.onSuccess
+import dev.dimension.flare.ui.model.takeSuccess
 import dev.dimension.flare.ui.model.takeSuccessOr
 import dev.dimension.flare.ui.presenter.home.TimelinePresenter
 import dev.dimension.flare.ui.presenter.home.TimelineState
@@ -478,9 +480,16 @@ internal fun ProfileScreen(
                                             }
                                         }
                                         val gridState = rememberLazyStaggeredGridState()
+                                        val isPinterestProfile =
+                                            state.state.userState
+                                                .takeSuccess()
+                                                ?.platformId == "pinterest" ||
+                                                userKey?.host.equals("www.pinterest.com", ignoreCase = true) ||
+                                                userKey?.host.equals("pinterest.com", ignoreCase = true)
                                         ProfileMediaTab(
                                             mediaState = data,
                                             state = gridState,
+                                            isPinterestProfile = isPinterestProfile,
                                             onItemClicked = { statusKey, mediaIndex, preview ->
                                                 onMediaClick(statusKey, mediaIndex, preview)
                                             },
@@ -800,8 +809,11 @@ private fun ProfileMediaTab(
     state: LazyStaggeredGridState,
     onItemClicked: (statusKey: MicroBlogKey, index: Int, preview: String?) -> Unit,
     modifier: Modifier = Modifier,
+    isPinterestProfile: Boolean = false,
 ) {
     val uriHandler = LocalUriHandler.current
+    val itemSpacing = if (isPinterestProfile) 6.dp else 8.dp
+    val horizontalPadding = if (isPinterestProfile) 6.dp else screenHorizontalPadding
     CompositionLocalProvider(
         LocalTimelineAppearance provides
             LocalTimelineAppearance.current.copy(
@@ -811,10 +823,10 @@ private fun ProfileMediaTab(
         LazyVerticalStaggeredGrid(
             modifier = modifier,
             state = state,
-            columns = ProfileGalleryGridCells,
-            verticalItemSpacing = 8.dp,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 8.dp, horizontal = screenHorizontalPadding),
+            columns = if (isPinterestProfile) PinterestGalleryGridCells else ProfileGalleryGridCells,
+            verticalItemSpacing = itemSpacing,
+            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+            contentPadding = PaddingValues(vertical = itemSpacing, horizontal = horizontalPadding),
         ) {
             items(
                 mediaState,

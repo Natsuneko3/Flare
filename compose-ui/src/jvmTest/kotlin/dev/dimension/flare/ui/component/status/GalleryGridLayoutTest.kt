@@ -155,4 +155,41 @@ class GalleryGridLayoutTest {
         compose.waitForIdle()
         assertEquals(3, laneCount(), "Expected 3 lanes at 540.dp")
     }
+
+    @Test
+    fun pureImageThreeColumnGalleryDefaultsToThreeLanesOnPhonesAndScalesOnWideScreens() {
+        var width by mutableStateOf(340.dp)
+        compose.setContent {
+            FluentTheme {
+                CompositionLocalProvider(
+                    LocalTimelineAppearance provides TimelineAppearance(timelineDisplayMode = TimelineDisplayMode.Gallery),
+                    LocalDensity provides Density(1f),
+                ) {
+                    LazyStatusVerticalStaggeredGrid(
+                        modifier = Modifier.width(width).height(400.dp),
+                        allowGalleryMode = true,
+                        galleryStyle = TimelineGalleryStyle.PureImageThreeColumn,
+                    ) {
+                        testTiles()
+                    }
+                }
+            }
+        }
+
+        val expectedByWidth =
+            listOf(
+                340.dp to 3,
+                360.dp to 3,
+                393.dp to 3,
+                412.dp to 3,
+                600.dp to 3,
+                750.dp to 4,
+                1016.dp to 5,
+            )
+        for ((targetWidth, expectedLanes) in expectedByWidth) {
+            compose.runOnIdle { width = targetWidth }
+            compose.waitForIdle()
+            assertEquals(expectedLanes, laneCount(), "Expected $expectedLanes lanes at $targetWidth")
+        }
+    }
 }

@@ -227,6 +227,14 @@ internal fun TabSettingScreen(
                     reorderableLazyColumnState = reorderableLazyColumnState,
                     canSwipeToDelete = state.canSwipeToDelete,
                     isEditing = state.selectedEditTab == item,
+                    includeInMixedTimeline = item.includeInMixedTimeline,
+                    onIncludeInMixedTimelineChange =
+                        if (!item.isSystemHomeMixedTimeline) {
+                            { include -> state.setTabIncludeInMixedTimeline(item.id, include) }
+                        } else {
+                            null
+                        },
+                    onDragStopped = state::commit,
                 )
             }
         }
@@ -261,12 +269,29 @@ private fun presenter() =
                 mutableStateListOf<UiTimelineTabItem>()
             }
         var loadedTabs by remember { mutableStateOf(false) }
+        val pendingSnapshots = remember { mutableListOf<List<String>>() }
+        var lastRemoteSignature by remember { mutableStateOf<List<String>?>(null) }
         tabSettingsState.homeTimelineTabs
-            .onSuccess {
-                LaunchedEffect(it) {
-                    cacheTabs.clear()
-                    cacheTabs.addAll(it)
-                    loadedTabs = true
+            .onSuccess { remoteTabs ->
+                LaunchedEffect(remoteTabs) {
+                    val remoteSig = remoteTabs.snapshotSignature()
+                    lastRemoteSignature = remoteSig
+                    if (!loadedTabs) {
+                        cacheTabs.clear()
+                        cacheTabs.addAll(remoteTabs)
+                        loadedTabs = true
+                        return@LaunchedEffect
+                    }
+                    val matchIndex = pendingSnapshots.indexOf(remoteSig)
+                    if (matchIndex >= 0) {
+                        repeat(matchIndex + 1) {
+                            pendingSnapshots.removeAt(0)
+                        }
+                    }
+                    if (pendingSnapshots.isEmpty() && cacheTabs.toList().snapshotSignature() != remoteSig) {
+                        cacheTabs.clear()
+                        cacheTabs.addAll(remoteTabs)
+                    }
                 }
             }
         var showAddTab by remember { mutableStateOf(false) }
@@ -288,6 +313,7 @@ private fun presenter() =
 
             fun setEnableMixedTimeline(enable: Boolean) {
                 replaceTabs(cacheTabs.toList().withSystemHomeMixedTimelineEnabled(enable))
+                commit()
             }
 
             fun setSystemHomeMergePolicy(mergePolicy: TimelineMergePolicy) {
@@ -299,6 +325,22 @@ private fun presenter() =
                             mergePolicy = mergePolicy,
                         ),
                 )
+                commit()
+            }
+
+            fun setTabIncludeInMixedTimeline(
+                tabId: String,
+                includeInMixedTimeline: Boolean,
+            ) {
+                val index = cacheTabs.indexOfFirst { it.id == tabId && !it.isSystemHomeMixedTimeline }
+                if (index != -1) {
+                    val current = cacheTabs[index]
+                    if (current.includeInMixedTimeline != includeInMixedTimeline) {
+                        cacheTabs[index] = current.withIncludeInMixedTimeline(includeInMixedTimeline)
+                        syncSystemHomeMixedTimeline()
+                        commit()
+                    }
+                }
             }
 
             fun setEditTab(tab: UiTimelineTabItem?) {
@@ -310,6 +352,7 @@ private fun presenter() =
                 if (index != -1) {
                     cacheTabs[index] = tab
                     syncSystemHomeMixedTimeline()
+                    commit()
                 }
             }
 
@@ -327,23 +370,39 @@ private fun presenter() =
 
             fun commit() {
                 if (!loadedTabs) return
-                tabSettingsState.replaceHomeTimelineTabs(cacheTabs)
+                val snapshot =
+                    cacheTabs
+                        .toList()
+                        .withSystemHomeMixedTimelineEnabled(
+                            enabled = cacheTabs.any { it.isSystemHomeMixedTimeline },
+                        )
+                val sig = snapshot.snapshotSignature()
+                if (pendingSnapshots.isEmpty() && sig == lastRemoteSignature) {
+                    return
+                }
+                if (pendingSnapshots.lastOrNull() != sig) {
+                    pendingSnapshots.add(sig)
+                }
+                tabSettingsState.replaceHomeTimelineTabs(snapshot)
             }
 
             fun deleteTab(tab: UiTimelineTabItem) {
                 cacheTabs.removeIf { it.id == tab.id }
                 syncSystemHomeMixedTimeline()
+                commit()
             }
 
             fun deleteTab(key: String) {
                 cacheTabs.removeIf { it.id == key }
                 syncSystemHomeMixedTimeline()
+                commit()
             }
 
             fun addTab(tab: UiTimelineTabItem) {
                 if (cacheTabs.none { it.id == tab.id }) {
                     cacheTabs.add(tab)
                     syncSystemHomeMixedTimeline()
+                    commit()
                 }
             }
 
@@ -362,4 +421,9 @@ private fun presenter() =
                 cacheTabs.addAll(tabs)
             }
         }
+    }
+
+private fun List<UiTimelineTabItem>.snapshotSignature(): List<String> =
+    distinctBy { it.id }.map { item ->
+        runCatching { item.loaderKey }.getOrElse { "${item.id}|${item.enabled}|${item.includeInMixedTimeline}" }
     }

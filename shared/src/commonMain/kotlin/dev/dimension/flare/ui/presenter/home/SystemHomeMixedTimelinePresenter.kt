@@ -9,7 +9,7 @@ import dev.dimension.flare.data.model.tab.TimelineMergePolicy
 import dev.dimension.flare.data.model.tab.TimelineResolver
 import dev.dimension.flare.data.model.tab.UiGroupTimelineTabItem
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
-import dev.dimension.flare.data.model.tab.isSystemHomeMixedTimeline
+import dev.dimension.flare.data.model.tab.isEligibleForSystemHomeMixedTimeline
 import dev.dimension.flare.data.repository.SettingsRepository
 import dev.dimension.flare.di.koinInject
 import dev.dimension.flare.ui.model.UiTimelineV2
@@ -48,8 +48,7 @@ public class SystemHomeMixedTimelinePresenter(
         settingsRepository.homeTimelineTabs
             .map { tabs ->
                 tabs
-                    .filterNot { it.isSystemHomeMixedTimeline }
-                    .filter { it.enabled }
+                    .filter { it.isEligibleForSystemHomeMixedTimeline }
                     .sortedBy { it.id }
             }.distinctUntilChangedBySource()
             .flatMapLatest { tabs ->
@@ -64,12 +63,13 @@ public class SystemHomeMixedTimelinePresenter(
     override val loader: Flow<RemoteLoader<UiTimelineV2>>
         get() =
             combine(subTimelineLoadersFlow, mergePolicyFlow) { loaders, mergePolicy ->
-                if (loaders.isEmpty()) {
+                val mediators = loaders.filterIsInstance<CacheableRemoteLoader<UiTimelineV2>>()
+                if (mediators.isEmpty()) {
                     notSupported()
                 } else {
                     MixedRemoteMediator(
                         database = database,
-                        mediators = loaders.filterIsInstance<CacheableRemoteLoader<UiTimelineV2>>(),
+                        mediators = mediators,
                         mergePolicy = mergePolicy,
                     )
                 }

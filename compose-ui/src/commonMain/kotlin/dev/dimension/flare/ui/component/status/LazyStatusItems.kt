@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,9 +156,48 @@ public fun <T : Any> LazyStaggeredGridScope.pagingError(state: PagingState<T>) {
 
 public fun LazyStaggeredGridScope.statusLoadingPlaceholders() {
     item(span = StaggeredGridItemSpan.FullLine) {
-        GlassTimelineSkeletonList(
-            itemCount = 5,
+        val isPureImageGallery =
+            LocalEffectiveTimelineDisplayMode.current == TimelineDisplayMode.Gallery &&
+                LocalTimelineGalleryStyle.current == TimelineGalleryStyle.PureImageThreeColumn
+        if (isPureImageGallery) {
+            PureImageGalleryLoadingSkeleton()
+        } else {
+            GlassTimelineSkeletonList(
+                itemCount = 5,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PureImageGalleryLoadingSkeleton(modifier: Modifier = Modifier) {
+    val columnHeights =
+        listOf(
+            listOf(168.dp, 128.dp, 152.dp),
+            listOf(124.dp, 176.dp, 140.dp),
+            listOf(156.dp, 136.dp, 164.dp),
         )
+    Row(
+        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        columnHeights.forEach { heights ->
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                heights.forEach { tileHeight ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(tileHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .placeholder(true),
+                    )
+                }
+            }
+        }
     }
 }
 

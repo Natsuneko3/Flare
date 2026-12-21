@@ -60,6 +60,7 @@ public fun LazyStatusVerticalStaggeredGrid(
     userScrollEnabled: Boolean = true,
     forceCardMode: Boolean = false,
     allowGalleryMode: Boolean = false,
+    galleryStyle: TimelineGalleryStyle = TimelineGalleryStyle.Standard,
     cardGridPadding: Dp? = null,
     content: LazyStaggeredGridScope.() -> Unit,
 ) {
@@ -71,10 +72,17 @@ public fun LazyStatusVerticalStaggeredGrid(
             displayMode
         }
     val isGallery = effectiveMode == TimelineDisplayMode.Gallery
+    val effectiveGalleryStyle = if (isGallery) galleryStyle else TimelineGalleryStyle.Standard
+    val isPureImageThreeColumn = effectiveGalleryStyle == TimelineGalleryStyle.PureImageThreeColumn
     val outerPadding =
         contentPadding +
             PaddingValues(
-                horizontal = if (isGallery) screenHorizontalPadding else cardGridPadding ?: StatusComponentDefaults.cardHorizontalPadding,
+                horizontal =
+                    when {
+                        isPureImageThreeColumn -> PureImageGalleryHorizontalPadding
+                        isGallery -> screenHorizontalPadding
+                        else -> cardGridPadding ?: StatusComponentDefaults.cardHorizontalPadding
+                    },
             )
     val multiColumnPadding =
         if (isGallery || cardGridPadding != null) {
@@ -92,10 +100,16 @@ public fun LazyStatusVerticalStaggeredGrid(
             .distinctUntilChanged()
     }.collectAsState(0)
     val effectiveColumns =
-        if (isGallery) {
-            TimelineGalleryGridCells
+        when {
+            isPureImageThreeColumn -> PinterestGalleryGridCells
+            isGallery -> TimelineGalleryGridCells
+            else -> columns
+        }
+    val effectiveHorizontalArrangement =
+        if (isPureImageThreeColumn) {
+            Arrangement.spacedBy(PureImageGalleryItemSpacing, Alignment.CenterHorizontally)
         } else {
-            columns
+            horizontalArrangement
         }
     val columnCount =
         with(density) {
@@ -105,7 +119,7 @@ public fun LazyStatusVerticalStaggeredGrid(
                         multiColumnPadding.calculateEndPadding(layoutDirection).roundToPx()
                 calculateCrossAxisCellSizes(
                     (viewportWidthPx - horizontalPadding).coerceAtLeast(0),
-                    horizontalArrangement.spacing.roundToPx(),
+                    effectiveHorizontalArrangement.spacing.roundToPx(),
                 ).size
             }
         }
@@ -119,6 +133,7 @@ public fun LazyStatusVerticalStaggeredGrid(
         }
     val actualVerticalSpacing =
         when {
+            isPureImageThreeColumn -> PureImageGalleryItemSpacing
             isGallery -> 8.dp
             bigScreen -> verticalItemSpacing
             else -> 2.dp
@@ -143,6 +158,7 @@ public fun LazyStatusVerticalStaggeredGrid(
         LocalTimelinePlayback provides playback,
         LocalMultipleColumns provides bigScreen,
         LocalEffectiveTimelineDisplayMode provides effectiveMode,
+        LocalTimelineGalleryStyle provides effectiveGalleryStyle,
     ) {
         LazyVerticalStaggeredGrid(
             modifier =
@@ -165,13 +181,21 @@ public fun LazyStatusVerticalStaggeredGrid(
             contentPadding = padding,
             reverseLayout = reverseLayout,
             verticalItemSpacing = actualVerticalSpacing,
-            horizontalArrangement = horizontalArrangement,
+            horizontalArrangement = effectiveHorizontalArrangement,
             flingBehavior = flingBehavior,
             userScrollEnabled = userScrollEnabled,
             content = content,
         )
     }
 }
+
+public enum class TimelineGalleryStyle {
+    Standard,
+    PureImageThreeColumn,
+}
+
+private val PureImageGalleryHorizontalPadding = 6.dp
+private val PureImageGalleryItemSpacing = 6.dp
 
 internal val LocalIsScrollingInProgress =
     androidx.compose.runtime.compositionLocalOf { false }
@@ -181,3 +205,6 @@ internal val LocalMultipleColumns =
 
 internal val LocalEffectiveTimelineDisplayMode =
     androidx.compose.runtime.compositionLocalOf<TimelineDisplayMode?> { null }
+
+internal val LocalTimelineGalleryStyle =
+    androidx.compose.runtime.compositionLocalOf { TimelineGalleryStyle.Standard }

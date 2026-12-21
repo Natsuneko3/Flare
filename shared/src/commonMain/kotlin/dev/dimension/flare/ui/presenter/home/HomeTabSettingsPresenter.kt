@@ -27,12 +27,16 @@ import dev.dimension.flare.ui.presenter.PresenterBase
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 public class HomeTabSettingsPresenter : PresenterBase<HomeTabSettingsPresenter.State>() {
     private val settingsRepository: SettingsRepository by koinInject()
     private val appScope: CoroutineScope by koinInject()
+    private val writeMutex = Mutex()
 
     private val homeTimelineTabs by lazy {
         settingsRepository.homeTimelineTabs
@@ -53,8 +57,24 @@ public class HomeTabSettingsPresenter : PresenterBase<HomeTabSettingsPresenter.S
             override val availableIcons: ImmutableList<IconType> = availableIcons
 
             override fun replaceHomeTimelineTabs(tabs: List<UiTimelineTabItem>) {
-                appScope.launch {
-                    settingsRepository.replaceHomeTimelineTabs(tabs)
+                appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    writeMutex.withLock {
+                        settingsRepository.replaceHomeTimelineTabs(tabs)
+                    }
+                }
+            }
+
+            override fun setTabIncludeInMixedTimeline(
+                tabId: String,
+                includeInMixedTimeline: Boolean,
+            ) {
+                appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    writeMutex.withLock {
+                        settingsRepository.setTabIncludeInMixedTimeline(
+                            tabId = tabId,
+                            includeInMixedTimeline = includeInMixedTimeline,
+                        )
+                    }
                 }
             }
 
@@ -63,13 +83,15 @@ public class HomeTabSettingsPresenter : PresenterBase<HomeTabSettingsPresenter.S
                 enabled: Boolean,
                 mergePolicy: TimelineMergePolicy,
             ) {
-                appScope.launch {
-                    settingsRepository.replaceHomeTimelineTabs(
-                        tabs.withSystemHomeMixedTimelineEnabled(
-                            enabled = enabled,
-                            mergePolicy = mergePolicy,
-                        ),
-                    )
+                appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    writeMutex.withLock {
+                        settingsRepository.replaceHomeTimelineTabs(
+                            tabs.withSystemHomeMixedTimelineEnabled(
+                                enabled = enabled,
+                                mergePolicy = mergePolicy,
+                            ),
+                        )
+                    }
                 }
             }
 
@@ -259,6 +281,11 @@ public class HomeTabSettingsPresenter : PresenterBase<HomeTabSettingsPresenter.S
         public val availableIcons: ImmutableList<IconType>
 
         public fun replaceHomeTimelineTabs(tabs: List<UiTimelineTabItem>)
+
+        public fun setTabIncludeInMixedTimeline(
+            tabId: String,
+            includeInMixedTimeline: Boolean,
+        )
 
         public fun replaceHomeTimelineTabsWithSystemHomeMixedTimeline(
             tabs: List<UiTimelineTabItem>,

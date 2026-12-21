@@ -12,6 +12,8 @@ import dev.dimension.flare.data.datastore.model.HomeTimelinePreferences
 import dev.dimension.flare.data.model.IconType
 import dev.dimension.flare.data.model.appearance.TimelineAppearance
 import dev.dimension.flare.data.model.tab.UiTimelineTabItem
+import dev.dimension.flare.data.model.tab.isEligibleForSystemHomeMixedTimeline
+import dev.dimension.flare.data.model.tab.isSystemHomeMixedTimeline
 import dev.dimension.flare.data.model.tab.resolveTimelineAppearance
 import dev.dimension.flare.data.model.tab.toUiTimelineTabItem
 import dev.dimension.flare.data.platform.CommonTimelineSpecs
@@ -63,6 +65,7 @@ public class HomeTimelineWithTabsPresenter : PresenterBase<HomeTimelineWithTabsP
     private val tabsState by lazy {
         settingsRepository.homeTimelineTabs.combine(isLoggedInFlow) { tabs, isLoggedIn ->
             tabs
+                .withoutEmptySystemHomeMixedTimeline()
                 .withGuestMastodonHomeFallback(isLoggedIn = isLoggedIn)
                 .toImmutableList()
         }
@@ -129,6 +132,13 @@ public class HomeTimelineWithTabsPresenter : PresenterBase<HomeTimelineWithTabsP
 }
 
 private const val DEFAULT_GUEST_MASTODON_HOST = "mastodon.social"
+
+internal fun List<UiTimelineTabItem>.withoutEmptySystemHomeMixedTimeline(): List<UiTimelineTabItem> =
+    if (any { it.isSystemHomeMixedTimeline } && none { it.isEligibleForSystemHomeMixedTimeline }) {
+        filterNot { it.isSystemHomeMixedTimeline }
+    } else {
+        this
+    }
 
 private fun List<UiTimelineTabItem>.withGuestMastodonHomeFallback(isLoggedIn: Boolean): List<UiTimelineTabItem> =
     if (!isLoggedIn && isEmpty()) {

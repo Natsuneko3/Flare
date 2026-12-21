@@ -92,6 +92,174 @@ class TimelineInclusionTest {
 
     @Test fun excludedGroupLoadsFromNonHomeEntry() = checkInclusion(group = true, enabledAtStart = false, isHomeTimeline = false)
 
+    @Test
+    fun sourceExcludedViaIncludeInMixedTimelineRemainsBrowseableAndSkipsSystemMixed() =
+        checkIncludeInMixedToggle(group = false, includeAtStart = true)
+
+    @Test
+    fun manualGroupExcludedViaIncludeInMixedTimelineRemainsBrowseableAndSkipsSystemMixed() =
+        checkIncludeInMixedToggle(group = true, includeAtStart = false)
+
+    private fun checkIncludeInMixedToggle(
+        group: Boolean,
+        includeAtStart: Boolean,
+    ) = runBlocking {
+        val main = Executors.newSingleThreadExecutor { Thread(it, "timeline-mixed-toggle-ui") }.asCoroutineDispatcher()
+        Dispatchers.setMain(main)
+        val root = createTestRootPath()
+        val storage = OkioFileStorage(createTestFileSystem(), root)
+        val cache =
+            Room
+                .memoryDatabaseBuilder<CacheDatabase>()
+                .setDriver(createDatabaseDriver())
+                .setQueryCoroutineContext(Dispatchers.IO)
+                .build()
+        val app =
+            Room
+                .memoryDatabaseBuilder<AppDatabase>()
+                .setDriver(createDatabaseDriver())
+                .setQueryCoroutineContext(Dispatchers.IO)
+                .build()
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        try {
+            val targetRequests = AtomicInteger()
+            val version = AtomicInteger(1)
+            val spec =
+                TimelineSpec(
+                    id = "mixed-toggle-test",
+                    title = UiStrings.Home,
+                    icon = UiIcon.Home.asType(),
+                    serializer = TimelineSpec.AccountBasedData.serializer(),
+                    targetId = { it.accountKey.id },
+                    loaderFactory =
+                        remoteLoaderFactory { data ->
+                            object : CacheableRemoteLoader<UiTimelineV2> {
+                                override val pagingKey = "mixed-toggle:${data.accountKey.id}"
+
+                                override suspend fun load(
+                                    pageSize: Int,
+                                    request: PagingRequest,
+                                ): PagingResult<UiTimelineV2> {
+                                    if (data.accountKey.id == "target") targetRequests.incrementAndGet()
+                                    return PagingResult(listOf(post("${data.accountKey.id}-${version.get()}")))
+                                }
+                            }
+                        },
+                )
+            val resolver =
+                TimelineResolver(
+                    PlatformRuntimeData(platformSpecs = emptyList(), extraTimelineSpecs = listOf(spec)),
+                    unavailableAccountService(),
+                )
+            val appData = AppDataStore(storage)
+            appData.appSettingsStore.updateData {
+                it.copy(rememberHomeTimelinePosition = false, refreshHomeTimelineOnLaunch = true, mxgaEnabled = false)
+            }
+            val settings = SettingsRepository(storage, appData, resolver, cache)
+            val factory = TimelinePresenterFactory(resolver, settings)
+            startKoin {
+                modules(
+                    module {
+                        testSingle { cache }
+                        testSingle { app }
+                        testSingle { appData }
+                        testSingle { settings }
+                        testSingle { resolver }
+                        testSingle { factory }
+                        testSingle { HomeTimelineRefreshSessions() }
+                        testSingle<CoroutineScope> { scope }
+                        testSingle<PreTranslationService> { NoopPreTranslationService }
+                        testSingle { LocalFilterRepository(app, scope) }
+                        testSingle { MxgaRepository(storage, settings, scope) }
+                        testSingle<PlatformRegistry> { testPlatformRegistry() }
+                        testSingle<PlatformFormatter> { TestFormatter() }
+                    },
+                )
+            }
+            val child = spec.source(TimelineSpec.AccountBasedData(MicroBlogKey("target", "example.invalid"))).toSlot()
+            val included = spec.source(TimelineSpec.AccountBasedData(MicroBlogKey("included", "example.invalid"))).toSlot()
+            val target =
+                (
+                    if (group) {
+                        TimelineSlot(id = "custom-group", content = TimelineSlotContent.Group(children = listOf(child)))
+                    } else {
+                        child
+                    }
+                ).copy(presentation = TimelinePresentation(enabled = true, includeInMixedTimeline = includeAtStart))
+
+            settings.updateTabSettingsV2 {
+                TabSettingsV2(
+                    homeSlots =
+                        listOf(
+                            TimelineSlot(
+                                id = SYSTEM_HOME_MIXED_TIMELINE_ID,
+                                content = TimelineSlotContent.Group(children = listOf(target, included), source = GroupSource.SystemHome),
+                            ),
+                            target,
+                            included,
+                        ),
+                )
+            }
+
+            val presenter = factory.create(checkNotNull(settings.homeTimelineTab(target.id).first()), isHomeTimeline = true)
+            val models = MutableStateFlow<TimelineState?>(null)
+            scope.launch(Dispatchers.Main) {
+                moleculeFlow(RecompositionMode.Immediate) { presenter.body() }.collect { models.value = it }
+            }
+
+            suspend fun awaitPost(id: String): TimelineState =
+                withTimeout(5_000) {
+                    models.filterNotNull().first { model ->
+                        val items = model.listState as? PagingState.Success
+                        items != null && (0 until items.itemCount).any { items.peek(it)?.statusKey?.id == id }
+                    }
+                }
+
+            val initial = awaitPost("target-1")
+            assertEquals(1, (initial.listState as PagingState.Success).itemCount)
+            assertEquals(1, targetRequests.get())
+
+            settings.setTabIncludeInMixedTimeline(target.id, false)
+            val tabsAfterExclude = settings.homeTimelineTabs.first()
+            assertEquals(
+                listOf(SYSTEM_HOME_MIXED_TIMELINE_ID, target.id, included.id),
+                tabsAfterExclude.withoutEmptySystemHomeMixedTimeline().map { it.id },
+            )
+            assertTrue(presenter.sourceActive.first(), "Turning off includeInMixedTimeline must keep the tab active")
+
+            version.set(2)
+            withTimeout(5_000) { withContext(Dispatchers.Main) { checkNotNull(models.value).refresh() } }
+            val refreshed = awaitPost("target-2")
+            assertEquals(1, (refreshed.listState as PagingState.Success).itemCount)
+            assertEquals(2, targetRequests.get())
+
+            val mixed =
+                factory
+                    .create(checkNotNull(settings.homeTimelineTab(SYSTEM_HOME_MIXED_TIMELINE_ID).first()))
+                    .loader
+                    .first() as CacheableRemoteLoader<UiTimelineV2>
+            val mixedResult = mixed.load(20, PagingRequest.Refresh)
+            assertEquals(listOf("included-2"), mixedResult.data.map { it.statusKey.id })
+            assertEquals(2, targetRequests.get(), "System mixed timeline must not request tabs with includeInMixedTimeline=false")
+
+            settings.setTabIncludeInMixedTimeline(included.id, false)
+            val tabsWhenAllExcluded = settings.homeTimelineTabs.first()
+            assertEquals(
+                listOf(target.id, included.id),
+                tabsWhenAllExcluded.withoutEmptySystemHomeMixedTimeline().map { it.id },
+                "Home tabs should hide the empty Mixed tab when all source tabs opt out while keeping every source tab browseable",
+            )
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
+            stopKoin()
+            cache.close()
+            app.close()
+            Dispatchers.resetMain()
+            main.close()
+            deleteTestRootPath(root)
+        }
+    }
+
     private fun checkInclusion(
         group: Boolean,
         enabledAtStart: Boolean,
