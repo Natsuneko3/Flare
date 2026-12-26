@@ -25,12 +25,10 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import kotlin.native.HiddenFromObjC
 
 // ponytail: bounded hydration avoids Room's 25-statement LRU; use flat SQL if one page ever fans out enough to hit it.
 private const val CACHE_CLEANUP_PAGE_SIZE = 100
 
-@HiddenFromObjC
 public class RelationHandler(
     public val accountType: AccountType,
     public val dataSource: RelationLoader,

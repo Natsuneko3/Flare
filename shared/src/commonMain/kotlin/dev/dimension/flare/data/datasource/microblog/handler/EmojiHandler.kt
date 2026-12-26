@@ -13,9 +13,7 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transform
 import kotlinx.serialization.SerializationException
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public class EmojiHandler(
     private val host: String,
     private val loader: EmojiLoader,

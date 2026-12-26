@@ -6,9 +6,7 @@ import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.withItemKey
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface RemoteLoader<T : Any> {
     public suspend fun load(
         pageSize: Int,
@@ -16,7 +14,6 @@ public interface RemoteLoader<T : Any> {
     ): PagingResult<T>
 }
 
-@HiddenFromObjC
 public fun <T : Any> notSupported(): RemoteLoader<T> = NotSupportRemoteLoader()
 
 internal class NotSupportRemoteLoader<T : Any> : RemoteLoader<T> {
@@ -26,7 +23,6 @@ internal class NotSupportRemoteLoader<T : Any> : RemoteLoader<T> {
     ): PagingResult<T> = PagingResult(endOfPaginationReached = true)
 }
 
-@HiddenFromObjC
 public fun RemoteLoader<UiTimelineV2>.toTimelinePagingSource(): PagingSource<String, UiTimelineV2> {
     // ponytail: pagingConfig retains all pages; use page-scoped identities if page dropping is enabled.
     val seenKeys = mutableSetOf<String>()
@@ -51,7 +47,6 @@ public fun RemoteLoader<UiTimelineV2>.toTimelinePagingSource(): PagingSource<Str
     }.toPagingSource()
 }
 
-@HiddenFromObjC
 public fun <T : Any> RemoteLoader<T>.toPagingSource(): PagingSource<String, T> =
     object : PagingSource<String, T>() {
         override suspend fun load(params: LoadParams<String>): LoadResult<String, T> {

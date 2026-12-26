@@ -36,7 +36,6 @@ import dev.dimension.flare.feature.plugin.lifecycle.InstalledPluginV1
 import dev.dimension.flare.feature.plugin.lifecycle.PluginRuntimeSwitcherV1
 import dev.dimension.flare.feature.plugin.lifecycle.PluginStateStore
 import dev.dimension.flare.feature.plugin.lifecycle.RunningPluginV1
-import dev.dimension.flare.feature.plugin.management.PluginSessionChallengeFacadeV1
 import dev.dimension.flare.feature.plugin.management.PluginTestAccounts
 import dev.dimension.flare.feature.plugin.management.testPluginRegistry
 import dev.dimension.flare.feature.plugin.manifest.CapabilityManifestV1
@@ -749,7 +748,7 @@ class PluginSessionChallengeV1Test {
         }
 
     @Test
-    fun koinBindsSessionChallengeCoordinatorAndAppleFacadeDelegatesWithoutDefaults() =
+    fun koinBindsSessionChallengeCoordinatorAndHandlesSessionTickets() =
         runBlocking<Unit> {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val appFiles =
@@ -823,7 +822,7 @@ class PluginSessionChallengeV1Test {
                         "epoch-1",
                     )
 
-                fun newFacadeTicket(tag: String): SessionChallengeException =
+                fun newTicket(tag: String): SessionChallengeException =
                     subsystem.sessionChallenge.createTicket(
                         plugin,
                         runtimeKey,
@@ -845,32 +844,30 @@ class PluginSessionChallengeV1Test {
                         )
                     }
 
-                val ticket = newFacadeTicket("c")
+                val ticket = newTicket("c")
 
-                val facade = PluginSessionChallengeFacadeV1()
-                val handle = assertNotNull(facade.beginSession(ticket.challengeId))
+                val handle = assertNotNull(bound.beginSession(ticket.challengeId))
                 val checkResult =
-                    facade.check(
-                        handle,
+                    handle.check(
                         SessionChallengeCookieSnapshot(
                             cookies =
                                 listOf(
                                     SessionChallengeCookieValue("$accountOrigin/gallery", "cf_clearance", "ok"),
                                     SessionChallengeCookieValue("https://auth.example/session", "igneous", "ok"),
                                 ),
-                            userAgent = "FlareApple/1.0",
+                            userAgent = "FlareAndroid/1.0",
                         ),
                     )
                 assertIs<SessionChallengeCheckResult.Completed>(checkResult)
-                assertNull(facade.beginSession(ticket.challengeId))
+                assertNull(bound.beginSession(ticket.challengeId))
 
-                val ticket2 = newFacadeTicket("c2")
-                val ticket3 = newFacadeTicket("c3")
-                facade.invalidateSiblingTickets(accountKey, ticket2.challengeId)
-                assertNotNull(facade.beginSession(ticket2.challengeId))
-                assertNull(facade.beginSession(ticket3.challengeId))
-                facade.invalidateTicket(ticket2.challengeId)
-                assertNull(facade.beginSession(ticket2.challengeId))
+                val ticket2 = newTicket("c2")
+                val ticket3 = newTicket("c3")
+                bound.invalidateSiblingTickets(accountKey, ticket2.challengeId)
+                assertNotNull(bound.beginSession(ticket2.challengeId))
+                assertNull(bound.beginSession(ticket3.challengeId))
+                bound.invalidateTicket(ticket2.challengeId)
+                assertNull(bound.beginSession(ticket2.challengeId))
             } finally {
                 scope.cancel()
                 subsystem.runtimePool.close()

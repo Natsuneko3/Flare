@@ -26,13 +26,6 @@ and mutation results remain `PostV1` entities. The
 [offline mixed showcase](../timeline-showcase/README.md) demonstrates non-post
 items and interactive polls, reactions and user rows.
 
-## Develop locally in Desktop
-
-In Settings > Plugins > Plugin development, select this directory and start
-development. File edits are validated automatically; use **Reload plugin** to
-apply them. See [local development](../../references/testing.md#develop-locally-in-desktop)
-for account access, reload boundaries, and restoring the installed version.
-
 ## Publish on GitHub and install
 
 Copy the contents of this directory to the root of your own public GitHub

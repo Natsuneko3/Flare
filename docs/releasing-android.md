@@ -2,7 +2,7 @@
 
 This fork upgrades the installed `dev.dimension.flare.videofix` application in place. Its first managed release is `1.7.8-custom.1` / version code `1781`, following the installed `1.7.8-local-glass-animation` / `1780` build. Android requires the same package ID and signing certificate and a higher version code. Do not uninstall the existing app to work around a signing error: uninstalling removes its local data.
 
-The version baseline is `1.8.0` / version code `1808`, following the published `1.8.0-custom.8` release. Future automatic releases use plain three-part versions such as `1.8.1`, then `1.8.2`, with tags such as `android-v1.8.1`. Historical `custom` tags remain readable and are never renamed. A source configuration does not mean a build has been verified or published.
+The version baseline is `1.8.0` / version code `1808`, following the published `1.8.0-custom.8` release. New releases use plain three-part versions such as `1.8.1`, then `1.8.2`, with tags such as `android-v1.8.1`. Historical `custom` tags remain readable and are never renamed. A source configuration does not mean a build has been verified or published.
 
 The authoritative version and package identity are committed in `android-release.properties`. `BUILD_NUMBER`, `BUILD_VERSION`, and upstream `fdroid.properties` do not override them. The Android release includes `arm64-v8a` native libraries; debug builds also support the x86_64 CI emulator. The tool inspects the APK and uses the actual ABI set in its filename.
 
@@ -17,31 +17,13 @@ An ignored root `signing.properties` can later point to a stable copy of that sa
 
 On Windows, use `python` instead of `python3` in the commands below. The release tool selects `gradlew.bat` and SDK `.exe`/`.bat` tools, including SDK paths with spaces and escaped `sdk.dir` values in `local.properties`. `JAVA_HOME` must point to the installed JDK.
 
-Fork PR checks build the Android debug variants and run iOS simulator builds and tests on the Xcode 27 runner without production signing credentials. The fork publishes signed APK and IPA updates through `Mobile Release`. The local release tool below prepares Android APK updates.
+## Local Android publication
 
-## Automatic GitHub builds and manual app updates
+This fork publishes a signed APK and `flare-update.json` together. Check remote `master`, tags, drafts, the latest manifest and pending work first. Use one version and build code higher than all released and reserved values. Never rerun the bump for an existing version commit. Use `[skip ci]` on local release commits. Do not trigger a second publisher.
 
-Pushing application changes to `master` starts `.github/workflows/android-apk-release.yml`. A manual **Run workflow** is also available on the repository Actions page. Documentation-only pushes are ignored, and GitHub's `[skip ci]` commit directive also skips automatic runs; use the manual workflow when needed. Pull requests and other forks cannot run this signing/publishing job.
+From an isolated branch, use `--prepare-only` and validate the receipt, signing identity and manifest. Fast-forward master to the tested commit and push only master and its annotated `android-v<version>` tag. Upload only the APK and manifest to a draft, download both, verify their hashes and the APK signature, and recheck the remote commit before publishing as latest. Check both public downloads and the in-app update URL. The one-command publisher below pushes the current branch, so use it only from master.
 
-The workflow runs publisher contract tests and Android unit tests, builds the release APK with JDK 25, and reuses the existing certificate. The only signing Secret is `FLARE_ANDROID_KEYSTORE_BASE64`: the base64 encoding of the original Android debug keystore already used for this app. Its default alias and passwords are unchanged. Store this binary only in repository Actions Secrets, never in Git or an artifact. The runner restores it in its temporary directory with private permissions and removes it after the job. Both Gradle and APK inspection verify `expectedSignerSha256`.
-
-Versions are calculated from `android-release.properties`, the latest published manifest, and all reserved Android release tags. Each new release increments PATCH in the current major/minor line. Moving to a new major/minor line uses its configured initial version. The Android version code and iOS build number exceed every published or reserved build code, including historical `custom` tags; codes are read from each tag's committed properties rather than inferred from its name. A planning job reserves a unique tag and creates a version-only child commit of the pushed source; both platform jobs build that exact commit. Tags left by failed builds are skipped by later plans and do not become public Releases. It never pushes the generated version commit back to `master`; the release tag contains the reproducible source and effective version. The publisher checks current `master` before upload and again immediately before exposing the release; a newer application commit keeps the obsolete build unpublished. Descendants that change only trigger-excluded documentation do not discard the running application build. Concurrent release jobs are serialized.
-
-Publication waits for both platform jobs, creates a draft, uploads the signed APK, signed IPA and their metadata, downloads and hashes every asset, then publishes the release as latest. A failed build or verification leaves the previous update available. Local release behavior is unchanged; local publishers must choose a version higher than the latest CI release instead of assuming the base configuration is the latest installed version.
-
-The package ID stays `dev.dimension.flare.videofix`, the certificate stays the same, and the version code increases. Android therefore upgrades the existing app while preserving its data. The existing **Settings → Check for updates** button lets the user explicitly check, download and start the system update installer. CI does not install anything on a device.
-
-## Signed iPhone package in the same release
-
-The same workflow builds the iOS target in parallel on GitHub's `xcode-27` macOS runner and includes `Flare-<version>-ios.ipa` plus `flare-ios-build.json` to that release. Both platform builds must succeed before a new public release is created.
-
-The shared Kotlin libraries compile first with one worker and a 4 GiB heap. That JVM exits before a fresh process links the Release framework with a 6 GiB heap, keeping dependency compiler state out of the optimizer. A 5 GiB isolated link still ran out of memory; the 6 GiB isolated link passed local verification. An 8 GiB heap budget exceeds the hosted ARM runner's 7 GiB RAM and can page heavily. Progress streams directly to the job log. Xcode then reuses the framework and builds with one job to limit concurrent memory use.
-
-`ios-release.properties` records the existing iPhone identity: Bundle ID `dev.dimension.flare.xiamao`, its Open in Flare extension, development team, certificate fingerprint and installed build baseline. CI overrides only the generated Xcode project, preserving upstream project files. The iOS marketing version matches the plain release version (for example `1.8.1`); its build number matches the increasing Android release code. Both app and extension must match the existing identity and use physical iPhone builds.
-
-The encrypted repository Secrets are `FLARE_IOS_CERTIFICATE_P12_BASE64`, `FLARE_IOS_CERTIFICATE_PASSWORD`, `FLARE_IOS_APP_PROFILE_BASE64` and `FLARE_IOS_EXTENSION_PROFILE_BASE64`. They contain only the existing selected signing identity and its matching profiles. A temporary runner keychain holds the certificate; signing files and keychain are removed after the job. The private certificate is never uploaded as a release artifact.
-
-The IPA is signed with development profiles that cover the existing iPhone. Refresh profiles with the same Apple account before expiry and update the two profile Secrets. If Apple also rotates the certificate, update the existing identity configuration and encrypted certificate together. Expired profiles or a different Bundle ID/team/certificate stop the iOS job. Manual IPA installation must use the same identity and an authorized device to preserve the existing app data.
+The optional `.github/workflows/android-apk-release.yml` workflow requires explicit dispatch on this fork's master. It plans a separate version commit and tag, tests the APK, checks the existing signing identity and verifies the draft before publication. A push never launches this publisher. Its only signing secret is `FLARE_ANDROID_KEYSTORE_BASE64`. Never include signing material or build receipts in a release.
 
 ## Release in one command
 
@@ -51,7 +33,7 @@ The IPA is signed with development profiles that cover the existing iPhone. Refr
    python3 -B scripts/android_release.py --bump-version
    ```
 
-   From the current baseline, this changes `1.8.0` / `1808` to `1.8.1` / `1809`, and checks Android's maximum version code. When intentionally moving to a new major/minor line, configure its initial plain version (for example `1.9.0`) and continue increasing `versionCode` globally. Check the latest CI release before a local release: the committed baseline may be older than published builds.
+   For example, this changes `1.8.0` / `1808` to `1.8.1` / `1809`, and checks Android's maximum version code. When intentionally moving to a new major/minor line, configure its initial plain version (for example `1.9.0`) and continue increasing `versionCode` globally. Check the latest CI release before a local release: the committed baseline may be older than published builds.
 
 2. Write UTF-8 release notes, then commit all source and version changes. Keep notes outside the repository or commit them too. The tool rejects tracked changes and untracked files; ignored build outputs are allowed.
 
@@ -65,7 +47,7 @@ The command checks GitHub authentication, runs the release tool's tests and `:ap
 
 The prepared files are stored under `build/android-release/android-v1.8.1/` (using the configured version). The folder contains the APK, `flare-update.json`, release notes and `build-receipt.json`. The receipt binds the commit, source content and file hashes to the successful test/build run. Do not hand-edit the manifest or receipt.
 
-Only after successful local preparation does the tool push the current branch and its annotated tag, create a **draft** GitHub Release, upload the APK and manifest, and download both assets to compare their hashes. It then publishes the release and marks it latest. The public unauthenticated manifest is checked after publishing. Existing published releases are never overwritten; a matching draft can be resumed. If an upload or verification fails, the draft stays unpublished, and the previous latest release remains usable.
+Only after successful local preparation does the tool push the current branch and its annotated tag, create a **draft** GitHub Release, upload the APK and manifest, and download both assets to compare their hashes. It then publishes the release and marks it latest. The public unauthenticated manifest is checked after publishing. Existing published releases are never overwritten; a partial draft can be resumed only if all existing assets match the local SHA-256 digests. If an upload or verification fails, the draft stays unpublished, and the previous latest release remains usable.
 
 The script rejects version codes that do not advance beyond the current public manifest. The initial fork release has no previous manifest and is required to exceed the installed baseline `1780`.
 
@@ -130,4 +112,6 @@ Run the standalone release-tool checks without invoking Gradle or contacting Git
 
 ```console
 python3 -B scripts/test_android_release.py
+python3 -B scripts/test_github_android_release.py
+ruby .github/scripts/test_ci_workflow.rb
 ```

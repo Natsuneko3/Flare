@@ -24,13 +24,11 @@ import dev.dimension.flare.ui.model.UiInstanceMetadata
 import dev.dimension.flare.ui.model.UiStrings
 import dev.dimension.flare.ui.model.mapper.render
 import dev.dimension.flare.ui.route.DeeplinkRoute
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 public data object MisskeyLoginProvider : LoginPlatformProvider {
@@ -140,8 +138,6 @@ private class MisskeyOAuthLoginHandler(
                 platformId = MISSKEY_PLATFORM_ID,
                 host = pendingOAuth.host,
             )
-            // Preserve the existing iOS NavigationPath workaround.
-            delay(2.seconds)
             context.onSuccess()
         }.onFailure {
             _state.value = misskeyOAuthState(error = it.message)

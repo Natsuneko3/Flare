@@ -19,7 +19,7 @@ actions for existing accounts. A build with
 [timeline processing](sdk/skill/flare-plugin/ABI.md#timeline-post-processing)
 lets the assistant create widgets for matching posts. A settings-only plugin can
 provide just its page and metadata. Settings pages and Plugin tasks are available
-on Android and iOS. The assistant can submit packaged HTML, JS/MJS, CSS and JSON text
+on Android. The assistant can submit packaged HTML, JS/MJS, CSS and JSON text
 files with the settings SDK. See the [v2 developer contract](sdk/skill/flare-plugin/references/storage-and-settings.md)
 and [Flare and SDK versions](sdk/skill/flare-plugin/README.md#match-flare-and-the-sdk).
 
@@ -76,7 +76,7 @@ again to finish removal; installation and updates cannot reactivate it while
 removal is incomplete. If only unused package-file cleanup fails after deletion
 finishes, retry the management cleanup action.
 
-Android uses Compose settings components and iOS uses SwiftUI. Both use the same authoring references, validation,
+Android uses Compose settings components, authoring references, validation,
 platform JavaScript runtime, version checks and permission rules. No data migration or legacy
 chat compatibility layer is included for the development-only previous workflow.
 

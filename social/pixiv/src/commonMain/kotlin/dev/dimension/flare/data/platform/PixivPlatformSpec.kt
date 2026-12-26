@@ -25,11 +25,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 internal const val PIXIV_PLATFORM_ID: String = "Pixiv"
 
-@HiddenFromObjC
 public data object PixivPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by PixivLoginProvider {
@@ -261,7 +259,6 @@ private data class PixivUserDeepLink(
     val id: String,
 )
 
-@HiddenFromObjC
 public const val PIXIV_HOST: String = "pixiv.net"
 
 private const val PIXIV_FOLLOWING: String = "pixiv.following"

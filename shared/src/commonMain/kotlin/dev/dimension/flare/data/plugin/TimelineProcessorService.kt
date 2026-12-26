@@ -8,9 +8,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface TimelineProcessorService {
     /** Loaded posts need processing again after a grant, plugin configuration, or retry changes. */
     public val processingRevision: StateFlow<Long>
@@ -41,7 +39,6 @@ public interface TimelineProcessorService {
     public fun clearFailureCooldowns() {}
 }
 
-@HiddenFromObjC
 public object NoopTimelineProcessorService : TimelineProcessorService {
     private val revision = MutableStateFlow(0L)
     override val processingRevision: StateFlow<Long> = revision

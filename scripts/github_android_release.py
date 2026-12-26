@@ -1,4 +1,4 @@
-"""Prepare and publish upgrade-compatible Android and iOS updates."""
+"""Prepare and publish upgrade-compatible Android updates."""
 import argparse
 import base64
 import json
@@ -16,7 +16,7 @@ def require_ci():
     env = os.environ
     if (env.get('GITHUB_ACTIONS') != 'true' or env.get('GITHUB_REPOSITORY') != publisher.REPO
             or env.get('GITHUB_REF') != 'refs/heads/master'
-            or env.get('GITHUB_EVENT_NAME') not in {'push', 'workflow_dispatch'}
+            or env.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
             or not re.fullmatch(r'[0-9a-f]{40}', env.get('GITHUB_SHA', ''))):
         raise ValueError('Signing/publishing requires the configured repository, workflow event and release ref')
     return env['GITHUB_SHA']
@@ -144,10 +144,10 @@ def plan():
     publisher.run(['git', 'checkout', '-B', 'ci-android-release', source])
     build_commit = commit_version(source, value)
     tag = 'android-v' + value['versionName']
-    # Reserve this version before parallel builds. Failed tags are skipped by future plans.
+    # Reserve this version before building the APK. Failed tags are skipped by future plans.
     publisher.run(['git', '-c', 'user.name=github-actions[bot]', '-c',
                    'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-                   'tag', '-a', tag, build_commit, '-m', 'Mobile ' + value['versionName']])
+                   'tag', '-a', tag, build_commit, '-m', 'Android ' + value['versionName']])
     publisher.run(['git', 'push', 'origin', 'refs/tags/' + tag], capture=False)
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
         output.write(f'version={value["versionName"]}\nversion_code={value["versionCode"]}\n'
@@ -228,17 +228,14 @@ def source_can_publish(source):
 
 
 def publish():
-    source, current = verify_build_source()
+    source, _ = verify_build_source()
     if not source_can_publish(source):
-        print('A newer master commit is queued; keeping the previous release until that build succeeds')
+        print('Master has advanced. Leave this build unpublished and manually prepare the latest source.')
         return
     value = publisher.load_properties(publisher.ROOT / 'android-release.properties')
     folder = publisher.ROOT / 'build/android-release' / ('android-v' + value['versionName'])
-    from github_ios_release import validate_artifacts
-    assets = validate_artifacts(publisher.ROOT / 'build/ios-release', value['versionName'],
-                                int(value['versionCode']), source, current)
     publisher.previous_remote_manifest = latest_manifest
-    publisher.publish(folder, value, push_source=False, extra_files=assets,
+    publisher.publish(folder, value, push_source=False,
                       can_publish=lambda: source_can_publish(source))
 
 

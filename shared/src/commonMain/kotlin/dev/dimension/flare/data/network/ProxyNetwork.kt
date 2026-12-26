@@ -225,13 +225,11 @@ internal expect fun createPlatformHttpClientEngine(
 
 internal expect val platformEngineCapabilities: Set<HttpClientEngineCapability<*>>
 
-@kotlin.native.HiddenFromObjC
 public fun proxyHttpClientEngine(
     proxy: ProxyRef,
     plugin: Boolean = false,
 ): HttpClientEngine = ProxyRoutingEngine(proxy, plugin)
 
-@kotlin.native.HiddenFromObjC
 public fun mediaHttpClient(proxy: ProxyRef): io.ktor.client.HttpClient =
     io.ktor.client.HttpClient(ProxyRoutingEngine(proxy, media = true)) {
         useDefaultTransformers = false
@@ -247,12 +245,10 @@ private val requestOrigin = io.ktor.util.AttributeKey<io.ktor.http.Url>("flare-r
 private val requestCrossedOrigin = io.ktor.util.AttributeKey<Boolean>("flare-request-crossed-origin")
 private val requestMediaHeaders = io.ktor.util.AttributeKey<Set<String>>("flare-media-header-names")
 
-@kotlin.native.HiddenFromObjC
 public fun io.ktor.client.request.HttpRequestBuilder.applyProxy(proxy: ProxyRef) {
     attributes.put(requestProxy, proxy)
 }
 
-@kotlin.native.HiddenFromObjC
 public fun io.ktor.client.request.HttpRequestBuilder.applyMedia(media: dev.dimension.flare.ui.model.UiMedia) {
     attributes.put(requestProxy, media.proxy)
     attributes.put(

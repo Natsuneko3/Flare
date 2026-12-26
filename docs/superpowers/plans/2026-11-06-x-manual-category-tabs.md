@@ -6,7 +6,7 @@
 
 **Goal:** Let users add X category timelines such as J-Pop, Business and Technology through the existing account tab picker, with visible loading and recoverable failures.
 
-**Architecture:** Reuse the existing X category catalog, `xqt.tag` timeline spec, account-scoped identifiers and tab persistence. Complete the catalog and timeline error handling and the existing Android/desktop picker states; do not add remote pinned-tab synchronization.
+**Architecture:** Reuse the existing X category catalog, `xqt.tag` timeline spec, account-scoped identifiers and tab persistence. Complete the catalog and timeline error handling and the existing Android picker states; do not add remote pinned-tab synchronization.
 
 **Tech Stack:** Kotlin Multiplatform, kotlinx.serialization, Ktorfit, AndroidX Paging, Compose.
 
@@ -37,7 +37,7 @@
 
 ## Task 2: Expose picker loading, empty and retry states
 
-**Files:** `desktopApp/src/main/kotlin/dev/dimension/flare/ui/screen/home/AddTabDialog.kt`, `app/src/main/java/dev/dimension/flare/ui/screen/settings/TabAddBottomSheet.kt`.
+**Files:** `app/src/main/java/dev/dimension/flare/ui/screen/settings/TabAddBottomSheet.kt`.
 
 - [x] Supply loading/error/empty content to the existing paging list and connect retry to the selected section.
 - [x] Reuse existing progress, error and empty-state components; retain current manual add/remove behavior.
@@ -57,12 +57,8 @@ Final review: no blocking static findings across the five source files. The revi
 
 The subsequent validation completed successfully on Windows on 2026-11-06:
 
-- Full JVM tests, Android Debug unit tests and desktop tests passed. The optional real GitHub lifecycle test remained skipped because its dedicated remote fixtures were not configured.
-- Android and desktop compilation, app/desktop ktlint, Android Debug lint, and Android device-test source compilation passed. No application package was produced and no device tests were installed or executed.
+- Full JVM tests and Android Debug unit tests passed. The optional real GitHub lifecycle test remained skipped because its dedicated remote fixtures were not configured.
+- Android compilation, app ktlint, Android Debug lint, and Android device-test source compilation passed. No application package was produced and no device tests were installed or executed.
 - The release tool's 29 tests and the CI workflow contract checks passed; AI and X network behavior was tested with mocked responses, without an API key or live account requests.
 - Validation fixed omission of the default null cursor in the actual X request serializer, a fast-refresh wait race, Windows test-fixture compatibility and Android test application isolation. Existing feature assertions were retained.
 - Temporary diagnostic code, downloaded validation tools and confirmed abandoned fixtures were removed. Existing regression tests and standard dependency caches were retained.
-
-Final Gradle command: `jvmTest :app:testDebugUnitTest :desktopApp:test :app:ktlintCheck :desktopApp:ktlintCheck :app:lintDebug :app:compileDebugAndroidTestKotlin :compose-ui:compileAndroidDeviceTest :shared:compileAndroidDeviceTest :feature:plugin:compileAndroidDeviceTest`.
-
-The validation commit uses `[skip ci]` to honor the user's instruction not to trigger application packaging on push.

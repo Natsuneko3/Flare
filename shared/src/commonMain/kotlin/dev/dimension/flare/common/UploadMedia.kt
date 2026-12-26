@@ -9,10 +9,8 @@ import okio.Buffer
 import okio.Source
 import okio.buffer
 import okio.use
-import kotlin.native.HiddenFromObjC
 
 /** A reopenable file. Every consumer owns its reader; retries never reuse an exhausted stream. */
-@HiddenFromObjC
 public class UploadMedia private constructor(
     public val name: String,
     public val mimeType: String,

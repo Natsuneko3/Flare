@@ -49,11 +49,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
 @Stable
 @Single
-@HiddenFromObjC
 public class SettingsRepository internal constructor(
     private val fileStorage: FileStorage,
     private val appDataStore: AppDataStore,

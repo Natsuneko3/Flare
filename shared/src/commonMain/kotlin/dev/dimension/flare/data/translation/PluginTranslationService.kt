@@ -4,7 +4,6 @@ import dev.dimension.flare.data.datastore.model.AppSettings
 import dev.dimension.flare.di.koinGet
 import dev.dimension.flare.ui.model.UiText
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.native.HiddenFromObjC
 
 public data class PluginTranslationProvider(
     val pluginId: String,
@@ -13,7 +12,6 @@ public data class PluginTranslationProvider(
 )
 
 /** Implemented by the optional plugin module; shared translation keeps its existing execution policy. */
-@HiddenFromObjC
 public interface PluginTranslationService {
     public val providers: StateFlow<List<PluginTranslationProvider>>
 

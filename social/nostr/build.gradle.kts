@@ -16,7 +16,6 @@ kotlin {
         platforms(
             FlarePlatform.ANDROID,
             FlarePlatform.JVM,
-            FlarePlatform.IOS,
         )
     }
 
@@ -62,11 +61,6 @@ kotlin {
                 implementation(dependencies.platform(libs.koin.bom))
                 implementation(libs.koin.android)
                 implementation(libs.koin.compose)
-            }
-        }
-        val appleMain by getting {
-            dependencies {
-                implementation(libs.ktor.client.darwin)
             }
         }
     }

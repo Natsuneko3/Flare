@@ -26,7 +26,6 @@ import okio.Buffer
 import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
 import okio.Path
-import kotlin.native.HiddenFromObjC
 
 @Serializable
 public data class PluginStorageSnapshotV1(
@@ -50,7 +49,6 @@ private data class StoredPluginData(
 )
 
 /** Namespace and key names are opaque strings, never filesystem paths. */
-@HiddenFromObjC
 public class PluginStorageV1(
     private val fileSystem: FileSystem,
     private val root: Path,
@@ -277,7 +275,6 @@ public class PluginStorageV1(
     }
 }
 
-@HiddenFromObjC
 public class PluginStorageAccessV1 internal constructor(
     private val storage: PluginStorageV1,
     private val pluginId: String,

@@ -92,11 +92,11 @@ class GithubReleaseTests(unittest.TestCase):
 
     def test_ci_guard_rejects_forks_pull_requests_and_non_master_refs(self):
         good = dict(GITHUB_ACTIONS='true', GITHUB_REPOSITORY='Natsuneko3/Flare',
-                    GITHUB_REF='refs/heads/master', GITHUB_EVENT_NAME='push', GITHUB_SHA='a' * 40)
+                    GITHUB_REF='refs/heads/master', GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_SHA='a' * 40)
         with patch.dict(os.environ, good, clear=True):
             self.assertEqual(self.ci.require_ci(), 'a' * 40)
         for key, value in [('GITHUB_ACTIONS','false'),('GITHUB_REPOSITORY','someone/Flare'),
-                           ('GITHUB_REF','refs/pull/1/merge'),('GITHUB_EVENT_NAME','pull_request'),('GITHUB_SHA','oops')]:
+                           ('GITHUB_REF','refs/pull/1/merge'),('GITHUB_EVENT_NAME','push'),('GITHUB_EVENT_NAME','pull_request'),('GITHUB_SHA','oops')]:
             with self.subTest(key=key), patch.dict(os.environ, {**good,key:value}, clear=True), self.assertRaises(ValueError):
                 self.ci.require_ci()
 
@@ -142,14 +142,13 @@ class GithubReleaseTests(unittest.TestCase):
                     self.assertRaises(ValueError):
                 self.ci.latest_manifest()
 
-    def _exercise_ci_publication(self, allow_publication):
+    def _exercise_ci_publication(self, allow_publication, draft_digest=None):
         release = self.ci.publisher
         config = self.config()
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             apk = folder / release.apk_filename(config['versionName'], ['arm64-v8a'])
             apk.write_bytes(b'fixture apk')
-            ios_package=folder/'Flare-ios.ipa';ios_package.write_bytes(b'fixture signed iphone package')
             metadata = dict(applicationId=config['applicationId'], versionCode=int(config['versionCode']),
                             versionName=config['versionName'], minSdk=26, abis=['arm64-v8a'])
             manifest = release.make_manifest(apk, metadata, 'notes')
@@ -173,9 +172,13 @@ class GithubReleaseTests(unittest.TestCase):
                     output = 'a'*40 + ' refs/tags/' + manifest['releaseTag']
                 elif args[:2] == ['gh','api']:
                     output = '[]'
+                    if draft_digest is not None:
+                        digest = release.sha256(apk) if draft_digest == 'matching' else draft_digest
+                        output = json.dumps([dict(tag_name=manifest['releaseTag'], draft=True, assets=[
+                            dict(name=apk.name, state='uploaded', digest='sha256:' + digest)])])
                 elif args[:3] == ['gh','release','download']:
                     destination = Path(args[args.index('--dir')+1])
-                    for item in [apk,folder/release.MANIFEST_NAME,ios_package]:
+                    for item in [apk,folder/release.MANIFEST_NAME]:
                         shutil.copy2(item,destination/item.name)
                 elif args[:3] == ['gh','release','edit']:
                     published = True
@@ -187,7 +190,7 @@ class GithubReleaseTests(unittest.TestCase):
                     patch.object(release,'inspect_apk',return_value=metadata), \
                     patch.object(release,'previous_remote_manifest',side_effect=lambda:manifest if published else None), \
                     patch('sys.stdout',new_callable=io.StringIO):
-                release.publish(folder,config,push_source=False,extra_files=[ios_package],can_publish=can_publish)
+                release.publish(folder,config,push_source=False,can_publish=can_publish)
             pushes = [command for command in commands if command[:2] == ['git','push']]
             self.assertEqual(pushes,[['git','push','origin','refs/tags/'+manifest['releaseTag']]])
             download = next(i for i,c in enumerate(commands) if c[:3] == ['gh','release','download'])
@@ -199,11 +202,22 @@ class GithubReleaseTests(unittest.TestCase):
             else:
                 self.assertFalse(published,'A push during upload must leave the release unpublished')
             upload=next(c for c in commands if c[:3]==['gh','release','upload'])
-            self.assertIn(str(ios_package),upload)
-            self.assertIn(ios_package.name,commands[download])
+            expected = [str(folder/release.MANIFEST_NAME)]
+            if draft_digest is None:
+                expected.insert(0, str(apk))
+            self.assertEqual(upload[4:upload.index('--repo')], expected)
+            self.assertNotIn('--clobber', upload)
+            self.assertEqual(commands[download][-4:], ['--pattern', apk.name, '--pattern', release.MANIFEST_NAME])
 
     def test_ci_publication_pushes_only_the_verified_tag_and_reads_assets_back(self):
         self._exercise_ci_publication(True)
+
+    def test_resume_only_uploads_the_missing_manifest(self):
+        self._exercise_ci_publication(True, draft_digest='matching')
+
+    def test_existing_different_apk_stops_publication(self):
+        with self.assertRaisesRegex(ValueError, 'refusing to overwrite'):
+            self._exercise_ci_publication(True, draft_digest='0' * 64)
 
     def test_push_during_asset_upload_leaves_the_release_as_a_draft(self):
         self._exercise_ci_publication(False)
@@ -220,10 +234,7 @@ class GithubReleaseTests(unittest.TestCase):
         self.assertIn(sdk + 'references/publishing.md', inputs)
         self.assertEqual(self.ci.BUNDLED_MARKDOWN, inputs)
         workflow = (root / '.github/workflows/android-apk-release.yml').read_text()
-        paths = workflow.split('    paths:\n', 1)[1].split('  workflow_dispatch:', 1)[0]
-        patterns = re.findall(r"^      - '([^']+)'$", paths, re.M)
-        self.assertEqual(patterns[:3], ['**', '!**/*.md', '!.github/ISSUE_TEMPLATE/**'])
-        self.assertEqual(set(patterns[3:]), inputs)
+        self.assertEqual(workflow.split('on:\n', 1)[1].split('\npermissions:', 1)[0].strip(), 'workflow_dispatch:')
         for path in inputs:
             self.assertFalse(self.ci.is_documentation(path), path)
         for path in ['README.md', 'docs/setup.md', '.github/ISSUE_TEMPLATE/bug.yml',

@@ -254,10 +254,8 @@ trimmed) when available; `userAgent` is always omitted in API v1. Each Cookie
 entry may include `attributes` with domain,
 hostOnly, path, expiresAt (epoch milliseconds), session, secure, httpOnly, and
 sameSite (`strict`/`lax`/`none`). Only reliable native fields are supplied. Android
-CookieManager exposes values without these attributes; Apple/Desktop expose
-some metadata but do not reliably know hostOnly. Missing expiry does not imply
-a session Cookie. Same-name values remain separate and more specific native
-Apple values are listed first; do not reduce them to a name-keyed map. API v1
+CookieManager exposes values without these attributes. Missing expiry does not imply
+a session Cookie. Keep same-name values separate. API v1
 keeps its original first-value selection.
 
 `check` can return `{type:"pending", pendingPayload: state}` with up to 64 KiB
@@ -368,7 +366,7 @@ satisfied headlessly by `flare.http.request`.
      message: { value: "Complete verification to continue" },
      challenge: {
        url: context.origin + "/challenge",
-       // Optional on iOS, macOS, and Android; Desktop fails closed when seedCookies is non-empty:
+       // Optional on Android:
        // seedCookies: [{ name: "session_hint", value: "abc" }],
      },
    });
@@ -376,16 +374,13 @@ satisfied headlessly by `flare.http.request`.
    `challenge.url` must be an approved HTTPS URL on `$accountOrigin` or
    `permissions.authOrigins` (no whitespace, control characters, or `#` fragment).
    Optional `seedCookies` supports up to `32` entries (`64 KiB` aggregate UTF-8
-   name+value bytes) on iOS, macOS, and Android, and is rejected on Desktop before
-   opening the WebView.
+   name+value bytes) on Android.
 4. **Completing the challenge**: The Host opens an interactive WebView to
    `challenge.url`, monitors `challengeProbes`, and calls
    `capabilities.sessionChallenge.complete(request, context)` with
    `{ challengeUrl, cookies, userAgent?, pendingPayload? }`.
    - **Proxy & `seedCookies` platform boundaries**:
-     - **iOS / macOS**: Routes the challenge WebView through the account's proxy and supports host-only `seedCookies`.
      - **Android**: Uses the account's proxy when it matches the global proxy and `PROXY_OVERRIDE` is supported, and seeds host-only `seedCookies`. Otherwise, it blocks initial navigation without loading until the user explicitly confirms continuing over the system network.
-     - **Desktop**: Cannot apply per-WebView custom proxies; when the account is not using the system proxy, it blocks initial navigation without loading until the user explicitly confirms continuing over the system network. Any non-empty `seedCookies` fails closed before mounting the WebView.
    - `cookies.cookies` contains only Cookies matching the declared `challengeProbes`.
    - `userAgent` carries the normalized WebView User-Agent (`1..1024` non-control chars) when available.
    - Return `{ type: "pending", pendingPayload? }` (up to `64 KiB` JSON; whole replacement,

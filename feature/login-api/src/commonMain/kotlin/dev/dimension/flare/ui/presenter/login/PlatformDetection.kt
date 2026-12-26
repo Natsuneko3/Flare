@@ -3,9 +3,7 @@ package dev.dimension.flare.ui.presenter.login
 import dev.dimension.flare.data.model.IconType
 import dev.dimension.flare.ui.model.UiIcon
 import dev.dimension.flare.ui.model.UiText
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public data class NodeDetection(
     public val host: String,
     public val software: String,
@@ -13,7 +11,6 @@ public data class NodeDetection(
     public val compatibleMode: Boolean,
 )
 
-@HiddenFromObjC
 public interface PlatformDetector {
     public val priority: Int
         get() = 0

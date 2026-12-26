@@ -2,10 +2,8 @@ package dev.dimension.flare.data.datasource.microblog.paging
 
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.model.UiTimelineV2
-import kotlin.native.HiddenFromObjC
 
 /** A response updates post contents independently of the surrounding list membership. */
-@HiddenFromObjC
 public data class ContextUpdate(
     val posts: List<UiTimelineV2>,
     val before: ContextPageUpdate? = null,
@@ -13,14 +11,12 @@ public data class ContextUpdate(
 )
 
 /** Null in [ContextUpdate] means untouched; an empty replacement means a confirmed empty side. */
-@HiddenFromObjC
 public data class ContextPageUpdate(
     val keys: List<MicroBlogKey>,
     val cursor: String?,
     val replace: Boolean,
 )
 
-@HiddenFromObjC
 public interface PostContextLoader : CacheableRemoteLoader<UiTimelineV2> {
     public val statusKey: MicroBlogKey
     public val accountKey: MicroBlogKey
@@ -37,7 +33,6 @@ public interface PostContextLoader : CacheableRemoteLoader<UiTimelineV2> {
     ): ContextUpdate = result.toContextUpdate(statusKey, request, initial)
 }
 
-@HiddenFromObjC
 public fun PagingResult<UiTimelineV2>.toContextUpdate(
     statusKey: MicroBlogKey,
     request: PagingRequest,

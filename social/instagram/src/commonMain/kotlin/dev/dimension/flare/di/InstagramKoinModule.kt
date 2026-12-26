@@ -5,9 +5,7 @@ import dev.dimension.flare.model.PlatformSpec
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 @Module
 @Configuration
 internal class InstagramKoinModule {

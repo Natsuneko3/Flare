@@ -3,19 +3,14 @@ package dev.dimension.flare.data.platform
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
 
-@HiddenFromObjC
 public const val PINTEREST_PLATFORM_ID: String = "Pinterest"
 
-@HiddenFromObjC
 public const val PINTEREST_HOST: String = "www.pinterest.com"
 
-@HiddenFromObjC
 public const val PINTEREST_APEX_HOST: String = "pinterest.com"
 
-@HiddenFromObjC
 public const val PINTEREST_SHORT_LINK_HOST: String = "pin.it"
 
 @Immutable

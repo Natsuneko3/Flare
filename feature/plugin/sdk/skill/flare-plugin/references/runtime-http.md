@@ -8,14 +8,13 @@ runtime. Offline pages use the [separate settings SDK and browser boundary](stor
 
 | Host target | JavaScript engine |
 | --- | --- |
-| Native iOS / macOS | System JavaScriptCore |
 | Android | AndroidX JavaScriptEngine, supplied by Android System WebView |
-| Compose Desktop (including macOS) | Bundled QuickJS |
+| JVM tests | Bundled QuickJS |
 
 Android requires a provider supporting message ports, Promise results, and
 evaluation beyond the Binder transaction limit. Update Android System WebView
 when the Host reports that JavaScript is unavailable; there is no QuickJS fallback.
-Engine versions on Apple and Android follow the OS/provider. Use portable
+Engine versions on Android follow the OS/provider. Use portable
 JavaScript and test on each target; newer syntax, `Intl` data, stack traces and
 engine-specific globals are not a cross-platform compatibility guarantee.
 
@@ -71,8 +70,7 @@ Other returned/awaited failures (including `throw null` or rejected
 
 Host deadlines and cancellation still stop waiting for a result, cancel invocation
 Host work, and retire the runtime. They do not guarantee interruption of executing
-JavaScript. In particular, public JavaScriptCore cannot stop a synchronous loop;
-its worker may retain CPU/memory until the script returns or the process exits.
+JavaScript.
 There is no uniform per-runtime heap/stack cap or heap-based pool eviction. The
 system/provider still imposes its own limits. Android isolates share a sandbox
 process: its death can invalidate multiple runtimes, which are recreated on later
@@ -198,7 +196,7 @@ API v1 responses hide sensitive headers, including Set-Cookie. API v2 returns
 source application headers, including Set-Cookie, Authorization, WWW-Authenticate,
 Location, and custom tokens. Proxy-* and hop-by-hop fields (including fields
 named by Connection) remain hidden. The Host never automatically persists or
-replays these headers. Native Apple folds some repeated headers into one value;
+replays these headers.
 Set-Cookie is split before new cookie-pairs, preserving Expires and quoted commas.
 This is application-level normalization, not a raw HTTP capture. A folded ordinary
 header cannot always be reconstructed into its original lines.
@@ -212,13 +210,11 @@ request independently rechecks the target and proxy. Follow mode returns only
 the final response and loses intermediate headers; use manual for session chains.
 
 Android/JVM plugin transports disable connection-failure retries, ambient
-Cookie/authentication storage, and native redirects. Native Apple Foundation
-can retry a received GET after a reset and can resend GET **or POST** on a Basic
-401 challenge, even without system credentials. There is no uniform single-attempt
+Cookie/authentication storage, and native redirects. There is no uniform single-attempt
 or exactly-once guarantee. Failed/ambiguous requests and local CAS conflicts do
 not authorize replaying writes; use the platform protocol's idempotency rules.
 No plugin-level retry is added by the Host. Native checks covered loopback
-HTTP/1.1 on JVM, Android emulator, macOS, and iOS simulator, not TLS/HTTP2 or devices.
+HTTP/1.1 on JVM and Android emulator, not TLS/HTTP2 or devices.
 
 ### Body recipes
 

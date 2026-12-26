@@ -26,7 +26,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
 public data object RssTimelineSpecs {
     public val rss: TimelineSpec<RssTimelineData> =
@@ -64,7 +63,6 @@ public data object RssTimelineSpecs {
                 },
         )
 
-    @HiddenFromObjC
     public fun candidate(
         url: String,
         type: SubscriptionType,
@@ -87,7 +85,6 @@ public data object RssTimelineSpecs {
         )
 }
 
-@HiddenFromObjC
 @Single
 public class AllRssTimelineLoaderFactory(
     private val subscriptionRepository: SubscriptionRepository,

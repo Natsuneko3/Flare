@@ -1,12 +1,9 @@
 package dev.dimension.flare.data.platform
 
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public const val INSTAGRAM_HOST: String = "instagram.com"
 
-@HiddenFromObjC
 public const val INSTAGRAM_WEB_HOST: String = "www.instagram.com"
 
 @Serializable

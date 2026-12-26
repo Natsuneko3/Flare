@@ -236,7 +236,7 @@ account's main timeline. Multiple defaults are supported; other static timelines
 and dynamic `tabCatalog.page` entries remain available for manual addition.
 
 Default tabs follow the same presentation convention as built-in platforms on
-Android, iOS, native macOS and Compose Desktop:
+Android:
 
 | Where the tab appears | Title | Icon |
 | --- | --- | --- |
@@ -372,7 +372,7 @@ in `plugin.js`. See [timeline post processing](../ABI.md#timeline-post-processin
 | `maxBatchSize` | `20` | Integer `1..50` controlling maximum posts sent per `processBatch` call |
 | `filter` | Omitted or `null` | Optional native pre-filter; when omitted, all posts are eligible |
 | `filter.containsAny` | `[]` | `0..32` non-blank case-insensitive substrings, each at most 256 UTF-8 bytes |
-| `filter.regex` | Omitted or `null` | Non-blank pattern up to 512 characters. Use portable literals, character classes, anchors, alternation and repetition. Shorthand classes and word boundaries use the ASCII rules below. Apple limits each match to 10 ms. |
+| `filter.regex` | Omitted or `null` | Non-blank pattern up to 512 characters. Use portable literals, character classes, anchors, alternation and repetition. Shorthand classes and word boundaries use the ASCII rules below. |
 | `filter.linkHosts` | `[]` | `0..32` canonical lowercase hostnames (no scheme, port, or leading/trailing dot); matches exact host or subdomains |
 | `filter.requireLinks` | `false` | When `true`, requires at least one HTTPS link on the post or preview card |
 | `cache.storageNamespaces` | `null` | Watch changes to `0..16` distinct storage namespaces, or all namespaces when `null`. Writes made by this plugin’s `processBatch` preserve its timeline cache. Settings and other invocation methods invalidate it when they change a watched namespace. |

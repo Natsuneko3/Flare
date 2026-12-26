@@ -19,8 +19,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import moe.tlaster.readability.Readability
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Instant
 
 internal class Readability(
@@ -126,8 +124,6 @@ public data class DocumentData(
         }
     }
 
-    @OptIn(ExperimentalObjCRefinement::class)
-    @HiddenFromObjC
     val element: Element by lazy {
         parseHtml(content)
     }

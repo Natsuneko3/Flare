@@ -23,10 +23,8 @@ import dev.dimension.flare.ui.model.mapper.xqtLike
 import dev.dimension.flare.ui.model.mapper.xqtRetweet
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 @Serializable
-@HiddenFromObjC
 public sealed interface PostEvent {
     public val postKey: MicroBlogKey
 
@@ -556,7 +554,6 @@ public enum class SemanticPostAction {
             }
 }
 
-@HiddenFromObjC
 public interface UpdatePostActionMenuEvent : PostEvent {
     public fun nextActionMenu(): ActionMenu.Item
 }

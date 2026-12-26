@@ -5,20 +5,17 @@
 [![Discord](https://img.shields.io/badge/-discord-blue?logo=discord&color=white)](https://discord.gg/De9NhXBryT)
 
 ![badge-Android](https://img.shields.io/badge/Android-8.0-3DDC84)
-![badge-iOS](https://img.shields.io/badge/iOS-17.0-black)
 
-Flare is an open-source, privacy-first social client that brings Mastodon, Misskey, Bluesky, X, Pixiv, Fanbox, Nostr, and RSS into one unified timeline. It supports cross-posting, lists, feeds, DMs, RSS management, and AI-powered features such as translation and agents. Built with Kotlin Multiplatform, Flare shares its core logic across Android and iOS, turning fragmented social feeds into a personal information hub.
+Flare is an open-source, privacy-first social client that brings Mastodon, Misskey, Bluesky, X, Pixiv, Fanbox, Nostr, and RSS into one unified timeline. It supports cross-posting, lists, feeds, DMs, RSS management, and AI-powered features such as translation and agents. This fork targets Android.
 
-<a href='https://apps.apple.com/us/app/flare-social-network-client/id6476077738'><img alt='Get it on the App Store' src='https://developer.apple.com/app-store/marketing/guidelines/images/badge-example-preferred_2x.png' width=150/></a>
 <a href='https://play.google.com/store/apps/details?id=dev.dimension.flare&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='docs/GetItOnGooglePlay_Badge_Web_color_English.svg' width=170/></a>
 <a href='https://f-droid.org/packages/dev.dimension.flare'><img alt='Get it on F-Droid' src='https://f-droid.org/badge/get-it-on.svg' width=150/></a>
 
-[Download the fork's APK and IPA](https://github.com/Natsuneko3/Flare/releases/latest).
+[Download the fork's APK](https://github.com/Natsuneko3/Flare/releases/latest).
 
 ## Features
  - Unified social inbox: Flare brings Mastodon, Misskey, Bluesky, X, Pixiv, Fanbox, Nostr and RSS together in one place, so users can follow fragmented communities through a single timeline.
  - Mixed timeline experience: It merges content from multiple accounts and platforms into a coherent feed, reducing context switching between apps.
- - Cross-platform by design: Built with Kotlin Multiplatform, Flare shares core logic across Android and iOS.
  - Rich platform support: Beyond basic timelines, it supports features such as polls, lists, bookmarks/favorites, Misskey antennas, Bluesky feeds and DMs, and RSS management.
  - Cross-posting workflow: Users can publish to multiple platforms at once, making it practical for creators and heavy social media users.
  - Built in AI Agent: Configure OpenAI-compatible or on-device AI, enable summaries, or ask for post or profile insights, chat with Flare’s agent, and query local cache/history.
@@ -26,12 +23,12 @@ Flare is an open-source, privacy-first social client that brings Mastodon, Missk
 
 ## Plugins (Beta)
 
-Connect additional websites with social plugins on Android and iOS. Open
+Connect additional websites with social plugins on Android. Open
 **Settings → Plugins** to manage them.
 
 Flare builds with Plugin API v2 support text translation, plugin-owned storage
 and offline settings pages independently of social capabilities. Settings pages
-support Android and iOS. See the
+support Android. See the
 [v2 developer contract](feature/plugin/sdk/skill/flare-plugin/references/storage-and-settings.md)
 for storage and the webpage SDK.
 Existing-platform actions can use explicitly authorized built-in accounts and run

@@ -20,7 +20,6 @@ import org.jlleitschuh.gradle.ktlint.KtlintPlugin
 enum class FlarePlatform {
     ANDROID,
     JVM,
-    IOS,
 }
 
 class FlareMultiplatformLibraryPlugin : Plugin<Project> {
@@ -122,7 +121,6 @@ class FlareAndroidApplicationSpec internal constructor(
 
 private val commonOptIn = listOf(
     "kotlin.time.ExperimentalTime",
-    "kotlin.experimental.ExperimentalObjCRefinement",
 )
 
 private val freeArgs = listOf(
@@ -162,12 +160,6 @@ class FlareModuleSpec internal constructor(
         kotlin.applyDefaultHierarchyTemplate {
             common {
                 group("nonWeb") {
-                    group("native") {
-                        group("apple") {
-                            if (FlarePlatform.IOS in selectedPlatforms) withIos()
-                        }
-                    }
-
                     if (
                         FlarePlatform.ANDROID in selectedPlatforms &&
                         FlarePlatform.JVM in selectedPlatforms
@@ -206,10 +198,6 @@ class FlareModuleSpec internal constructor(
         }
         if (FlarePlatform.JVM in selectedPlatforms && !kotlin.hasTarget("jvm")) {
             kotlin.jvm()
-        }
-        if (FlarePlatform.IOS in selectedPlatforms) {
-            if (!kotlin.hasTarget("iosArm64")) kotlin.iosArm64()
-            if (!kotlin.hasTarget("iosSimulatorArm64")) kotlin.iosSimulatorArm64()
         }
 
         kotlin.compilerOptions {

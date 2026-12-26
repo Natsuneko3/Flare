@@ -20,12 +20,10 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 // The earlier installable plugin owns the case-insensitive platform ID "instagram".
 internal const val INSTAGRAM_PLATFORM_ID = "InstagramNative"
 
-@HiddenFromObjC
 public data object InstagramPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by InstagramLoginProvider {

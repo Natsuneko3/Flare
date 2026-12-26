@@ -22,9 +22,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicBoolean
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public class PagingItems<T : Any> internal constructor(cached: PagingData<T>?) {
     private var generation = 0L
     private var collecting = false
@@ -151,7 +149,6 @@ public class PagingItems<T : Any> internal constructor(cached: PagingData<T>?) {
 }
 
 @Composable
-@HiddenFromObjC
 public fun <T : Any> Flow<PagingData<T>>.collectAsPagingItems(): PagingItems<T> {
     val items = remember(this) { PagingItems((this as? SharedFlow<PagingData<T>>)?.replayCache?.firstOrNull()) }
     LaunchedEffect(items) { items.collect(this@collectAsPagingItems) }

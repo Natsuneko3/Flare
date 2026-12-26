@@ -5,12 +5,10 @@ import androidx.room3.Query
 import androidx.room3.Upsert
 import dev.dimension.flare.data.database.cache.model.DbPluginPostWidget
 import dev.dimension.flare.model.AccountType
-import kotlin.native.HiddenFromObjC
 
 private const val MAX_SQL_BIND_PARAMS = 500
 
 @Dao
-@HiddenFromObjC
 public interface PluginPostWidgetDao {
     @Query("SELECT * FROM DbPluginPostWidget WHERE postEntityKey IN (:postEntityKeys)")
     public suspend fun getByPostKeysChunk(postEntityKeys: List<String>): List<DbPluginPostWidget>

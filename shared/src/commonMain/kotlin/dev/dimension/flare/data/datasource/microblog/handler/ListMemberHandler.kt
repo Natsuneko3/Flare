@@ -31,10 +31,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlin.native.HiddenFromObjC
 
 @OptIn(ExperimentalPagingApi::class)
-@HiddenFromObjC
 public class ListMemberHandler(
     private val pagingKey: String,
     private val accountKey: MicroBlogKey,

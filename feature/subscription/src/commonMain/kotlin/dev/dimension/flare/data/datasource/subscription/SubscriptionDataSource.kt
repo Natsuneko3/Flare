@@ -18,9 +18,7 @@ import dev.dimension.flare.model.PlatformRegistry
 import dev.dimension.flare.ui.model.UiRssSource
 import dev.dimension.flare.ui.model.UiTimelineV2
 import kotlinx.coroutines.flow.first
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface SubscriptionDataSource {
     public suspend fun listSources(): List<UiRssSource>
 
@@ -43,24 +41,19 @@ public interface SubscriptionDataSource {
     ): DocumentData
 }
 
-@HiddenFromObjC
 public sealed interface SubscriptionSourceDetection {
-    @HiddenFromObjC
     public data object RssHub : SubscriptionSourceDetection
 
-    @HiddenFromObjC
     public data class RssFeed(
         val title: String,
         val url: String,
         val icon: String?,
     ) : SubscriptionSourceDetection
 
-    @HiddenFromObjC
     public data class RssSources(
         val sources: List<UiRssSource>,
     ) : SubscriptionSourceDetection
 
-    @HiddenFromObjC
     public data class SubscriptionInstance(
         val host: String,
         val instanceName: String?,
@@ -69,7 +62,6 @@ public sealed interface SubscriptionSourceDetection {
     ) : SubscriptionSourceDetection
 }
 
-@HiddenFromObjC
 public object KoinSubscriptionDataSource :
     SubscriptionDataSource {
     private val subscriptionRepository: SubscriptionRepository by koinInject()

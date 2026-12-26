@@ -1,9 +1,7 @@
 package dev.dimension.flare.data.datasource.microblog.paging
 
 import dev.dimension.flare.ui.model.UiTimelineV2
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface CacheableRemoteLoader<T : Any> : RemoteLoader<T> {
     public val pagingKey: String
 
@@ -18,12 +16,10 @@ public interface CacheableRemoteLoader<T : Any> : RemoteLoader<T> {
         get() = true
 }
 
-@HiddenFromObjC
 public interface ReportableRemoteLoader {
     public var reportError: ((Throwable) -> Unit)?
 }
 
-@HiddenFromObjC
 public interface ItemAccessObserver {
     public fun onItemAccessed(item: UiTimelineV2)
 }

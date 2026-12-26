@@ -27,11 +27,9 @@ import dev.dimension.flare.ui.route.DeeplinkRoute
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 internal const val MISSKEY_PLATFORM_ID: String = "Misskey"
 
-@HiddenFromObjC
 public data object MisskeyPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by MisskeyLoginProvider {

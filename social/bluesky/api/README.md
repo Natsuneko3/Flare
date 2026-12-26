@@ -27,6 +27,6 @@ Update the upstream Lexicon version when adding schemas unavailable in the curre
 artifact. A changed subset can alter generated names for formerly ambiguous API
 methods; adjust callers when necessary.
 
-Keep this module as an `implementation` dependency of `:social:bluesky` and out of
-the Apple framework's export list, so unused generated declarations can be removed.
+Keep this module as an `implementation` dependency of `:social:bluesky`
+so unused generated declarations can be removed.
 OAuth and the Ozone runtime libraries remain separate dependencies.

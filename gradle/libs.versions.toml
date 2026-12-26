@@ -3,14 +3,12 @@ haze = "2.0.1"
 collection = "1.7.0"
 compileSdk = "37"
 composemediaplayer = "0.11.4"
-crashkios = "0.10.1"
 cryptographyProviderOptimal = "0.6.0"
 jna = "5.19.1"
 lifecycleViewmodelComposeVersion = "2.11.0"
 minSdk = "26"
 java = "25"
 agp = "9.5.3"
-# shortcut: SKIE supports Kotlin through 2.4.20; upgrade after SKIE adds support for newer versions.
 kotlin = "2.4.21"
 core-ktx = "1.19.1"
 junit = "4.13.2"
@@ -41,7 +39,6 @@ ktlintPlugin = "14.2.0"
 apng-android = "3.0.5"
 ktlint = "1.8.0"
 okio = "3.18.2"
-skie = "0.10.16"
 ksoup = "0.2.6"
 versionUpdate = "0.67.0"
 bluesky = "0.3.4-SNAPSHOT"
@@ -77,7 +74,6 @@ haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 androidx-collection = { module = "androidx.collection:collection", version.ref = "collection" }
 bluesky-lexicons = { module = "sh.christian.ozone:lexicons", version.ref = "blueskyLexicons" }
 bluesky-oauth = { module = "moe.tlaster.ozone:oauth", version.ref = "bluesky" }
-crashkios-crashlytics = { module = "co.touchlab.crashkios:crashlytics", version.ref = "crashkios" }
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
 cryptography-provider-optimal = { module = "dev.whyoleg.cryptography:cryptography-provider-optimal", version.ref = "cryptographyProviderOptimal" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -178,7 +174,6 @@ ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serializatio
 ktor-serialization-kotlinx-xml = { group = "io.ktor", name = "ktor-serialization-kotlinx-xml", version.ref = "ktor" }
 ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
 ktor-client-websockets = { group = "io.ktor", name = "ktor-client-websockets", version.ref = "ktor" }
-ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.ref = "ktor" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
 
@@ -259,7 +254,6 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 ktorfit = { id = "de.jensklingenberg.ktorfit", version.ref = "ktorfit" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }
-skie = { id = "co.touchlab.skie", version.ref = "skie" }
 ben-manes-versions = { id = "com.github.ben-manes.versions", version.ref = "versionUpdate" }
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics" }

@@ -38,11 +38,11 @@ class AgentFailureTest {
         }
 
     @Test
-    fun darwinTransportErrorsUseTheSharedNetworkDescription() {
-        assertEquals(AgentFailureKind.Network, DarwinHttpRequestException().toAgentFailure().kind)
+    fun socketErrorsUseTheSharedNetworkDescription() {
+        assertEquals(AgentFailureKind.Network, SocketException().toAgentFailure().kind)
     }
 
-    private class DarwinHttpRequestException : Exception("NSURLErrorDomain Code=-1009")
+    private class SocketException : Exception("Connection reset")
 
     @Test
     fun classifiesKnownProviderFailuresWithoutAssumingEvery429IsQuota() {

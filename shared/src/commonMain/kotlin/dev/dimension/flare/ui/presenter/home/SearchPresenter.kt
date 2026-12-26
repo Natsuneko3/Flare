@@ -60,9 +60,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 @Composable
 public fun rememberDiscoverSearchState(discover: DiscoverState): SearchState {
     var committedQuery by remember { mutableStateOf("") }

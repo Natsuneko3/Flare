@@ -10,7 +10,6 @@ import dev.dimension.flare.ui.model.UiMangaPage
 import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiTimelineV2
 import kotlinx.collections.immutable.ImmutableList
-import kotlin.native.HiddenFromObjC
 
 public enum class MangaPageImageResolveReason {
     Initial,
@@ -27,7 +26,6 @@ public data class MangaPagesChunk(
     val endReached: Boolean = true,
 )
 
-@HiddenFromObjC
 public interface MangaDataSource {
     public fun mangaDetail(mangaKey: MicroBlogKey): Cacheable<UiMangaDetail>
 

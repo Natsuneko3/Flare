@@ -29,7 +29,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
-import kotlin.native.HiddenFromObjC
 
 public data class PluginDevelopmentStateV1(
     val directory: String? = null,
@@ -50,7 +49,6 @@ public data class PluginDevelopmentStateV1(
 )
 
 /** Owns one in-process development override; the installed index is never modified. */
-@HiddenFromObjC
 public class PluginDevelopmentSessionV1 internal constructor(
     private val subsystem: PluginSubsystemV1,
     private val registry: PlatformRegistry,

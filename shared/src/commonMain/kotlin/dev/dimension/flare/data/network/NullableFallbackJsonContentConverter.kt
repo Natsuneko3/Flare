@@ -17,11 +17,7 @@ import io.ktor.utils.io.readBuffer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.json.Json
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
 public fun Configuration.nullableFallbackJson(
     json: Json = JSON,
     contentType: ContentType = ContentType.Application.Json,

@@ -21,7 +21,6 @@ internal data class TabSettings(
 @Immutable
 @Serializable
 internal sealed class TabItem {
-    // for iOS
     internal val id: String by lazy {
         key
     }

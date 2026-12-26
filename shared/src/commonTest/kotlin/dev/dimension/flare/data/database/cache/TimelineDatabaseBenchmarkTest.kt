@@ -64,7 +64,7 @@ import kotlin.time.Instant
 import kotlin.time.measureTime
 
 /**
- * Cross-platform baseline for the database path seen in the iOS Instruments trace.
+ * Database baseline for the timeline read path.
  *
  * Run explicitly with:
  * ./gradlew :shared:<target>Test -PrunDatabaseBenchmark=true --tests '*TimelineDatabaseBenchmarkTest*'

@@ -9,9 +9,7 @@ import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.model.UiTimelineV2
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface MicroblogDataSource {
     public fun homeTimeline(): RemoteLoader<UiTimelineV2>
 

@@ -77,7 +77,6 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -729,10 +728,8 @@ private fun DbAccount.toUi(platformRegistry: PlatformRegistry): UiAccount {
     )
 }
 
-@HiddenFromObjC
 public data object NoActiveAccountException : Exception("No active account.")
 
-@HiddenFromObjC
 public class NoAvailableAccountException(
     public val platformIds: List<String>,
 ) : Exception("No available account. Unregistered platforms: ${platformIds.joinToString()}")

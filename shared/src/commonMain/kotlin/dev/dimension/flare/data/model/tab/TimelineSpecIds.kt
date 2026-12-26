@@ -1,11 +1,9 @@
 package dev.dimension.flare.data.model.tab
 
-import kotlin.native.HiddenFromObjC
 
 // This file is limited to shared/common timeline specs and IDs emitted by the
 // v1 TabSettings migration. Platform-only timeline IDs belong in their owning
 // platform module, not here.
-@HiddenFromObjC
 public object TimelineSpecIds {
     public const val COMMON_HOME: String = "common.home"
     public const val COMMON_GUEST_HOME: String = "common.guest_home"

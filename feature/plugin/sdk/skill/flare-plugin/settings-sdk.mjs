@@ -11,9 +11,7 @@ async function connect() {
   const pending = new Map();
   let nextId = 0;
   let closed = false;
-  const android = page.__flareNative;
-  const apple = page.webkit?.messageHandlers?.flareSettings;
-  const transport = android ?? apple;
+  const transport = page.__flareNative;
   if (!transport?.postMessage) throw new Error("Flare settings bridge is unavailable");
 
   function receive(input) {
@@ -25,8 +23,7 @@ async function connect() {
     if (response.ok === true) task.resolve(response.value);
     else task.reject(Object.assign(new Error(response.error?.message ?? "Host request failed"), { code: response.error?.code ?? "bridge.failed" }));
   }
-  Object.defineProperty(page, "__flareSettingsReceive", { value: receive, configurable: false, writable: false });
-  if (android) android.onmessage = event => receive(event.data);
+  transport.onmessage = event => receive(event.data);
   page.addEventListener("pagehide", () => {
     closed = true;
     for (const task of pending.values()) {

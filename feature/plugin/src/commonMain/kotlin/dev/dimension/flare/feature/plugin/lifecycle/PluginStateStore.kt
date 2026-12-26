@@ -23,9 +23,7 @@ import okio.FileSystem
 import okio.Path
 import okio.buffer
 import okio.use
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public class PluginStateStore private constructor(
     private val fileSystem: FileSystem,
     internal val paths: PluginStoragePaths,

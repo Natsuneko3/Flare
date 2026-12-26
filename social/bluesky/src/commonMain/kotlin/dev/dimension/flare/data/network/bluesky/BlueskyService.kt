@@ -28,7 +28,6 @@ import sh.christian.ozone.oauth.OAuthCodeChallengeMethod
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 
-// compatibility support for darwin (iOS, macOS) since Ktor's SHA-256 implementation is not available there
 // see: https://github.com/ktorio/ktor/blob/477d76409fec6c2d71683817c6060f1b2afdcbb2/ktor-utils/posix/src/io/ktor/util/CryptoNative.kt#L25C57-L25C92
 internal data object OAuthCodeChallengeMethodS256 : OAuthCodeChallengeMethod("S256") {
     override suspend fun provideCodeChallenge(codeVerifier: String): String {

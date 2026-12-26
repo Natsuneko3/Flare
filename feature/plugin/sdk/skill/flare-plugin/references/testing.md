@@ -47,42 +47,6 @@ browser/Node globals. Keep manifest/Host validation even when the
 type checker passes: TypeScript optional service properties do not express all
 capability requirements, and optionality does not make every null value valid.
 
-## Develop locally in Desktop
-
-This section applies to upstream Flare desktop builds. Use GitHub plugin installation to test on this fork’s Android and iOS apps.
-
-In Settings > Plugins, open the overflow menu and choose **Plugin development**.
-Choose the runtime directory containing the manifest, icon, background script
-when declared, and packaged settings resources.
-Click **Start development** and review access to your existing accounts. Both Compose Desktop and native macOS support this flow.
-
-For the TS starter, run `npm run dev` and edit `src/plugin.ts` or its local modules.
-The watcher rebuilds the root `plugin.js`; syntax/build failures preserve the last
-script through atomic replacement. Watch mode does not type-check; use editor
-diagnostics or `npm run check` separately. Changes to the built script,
-`manifest.json`, `assets/icon.<extension>`, `locales/*.json`, or `settings/` resources are automatically
-validated by Flare; click **Reload plugin** to apply the validated
-snapshot to this plugin's accounts and open pages. An invalid edit keeps the last
-working version running. Keep the starter project root selected. Other build
-layouts must select their runtime output directory; Flare does not execute build scripts.
-
-Only one development directory can be active. Reload is refused while publishing,
-uploading, deleting, sending or protected storage writes are in progress; retry after the operation finishes.
-Reload clears this plugin's derived account caches and restarts its login flows;
-drafts, credentials, routes, and other plugins are retained. Changing the plugin ID
-requires stopping first. Social declarations may be removed or restored, but an
-already owned platform ID cannot be replaced, including after stopping. A plugin
-without previous platform ownership may preview its first platform. A credential
-schema change may require logging in again. Settings UI is available on native
-macOS, iOS and Android; Compose Desktop development does not render that page.
-
-**Stop development** restores the version that was running before development.
-Restarting the app loads its installed plugins normally; the last directory is
-remembered but never mounted automatically. Development uses real accounts and
-data: changes made by the plugin are not rolled back. Stop development before
-installing, updating, or uninstalling the same plugin. Recent-call
-diagnostics show method names and outcomes only, never request/response payloads.
-
 ## Checks with a Flare source checkout
 
 Run from the Flare repository root:
@@ -146,7 +110,7 @@ its settings page from plugin management. No social account is required. Check:
   blocked navigation, frames and direct network access cannot reach the Host.
 - Settings-only packages omit `plugin.js`, and GitHub page-resource edits alone
   are detected as updates. Installed updates and development reloads revoke old pages.
-- Exercise Android and iOS separately. The demo verifies the contract;
+- Exercise the Android settings page. The demo verifies the contract;
   it does not establish a real translation provider's correctness.
 
 Focused Host regressions include PluginStorageV1Test, PluginTranslationIntegrationTest,
@@ -169,7 +133,7 @@ After an adapter has real endpoints and authorized credentials:
    test accounts/content authorized for those actions.
 4. For updates, test a new version without restarting, including credential compatibility
    and removed permissions/capabilities that affect cached content.
-5. Record Android and iOS evidence separately.
+5. Record Android device and WebView details.
    Simulator/compilation results do not establish physical-device UI behavior.
 
 For temporary pages, enter from both a post and a quote, open a deeper reply,
@@ -234,15 +198,13 @@ The same engine contract suite runs against actual backends. From the Flare repo
 ```sh
 ./gradlew :feature:plugin:jvmTest
 ./gradlew :feature:plugin:connectedAndroidDeviceTest
-./gradlew :feature:plugin:macosArm64Test :feature:plugin:iosSimulatorArm64Test
 ```
 
-Android needs a connected supported device/emulator and its current WebView provider;
-Apple tests need macOS/Xcode and an available iOS simulator. These check string/JSON
+Android needs a connected supported device/emulator and its current WebView provider. These check string/JSON
 and Unicode transport, Host reply correlation, task draining, awaited versus detached
 errors, isolation, policy enforcement, and close/cancellation. The existing JVM
-package/proxy/account/lifecycle suite still runs against QuickJS. A Desktop fixture
-run does not prove Android or Apple behavior; record OS/provider versions and actual
+package/proxy/account/lifecycle suite still runs against QuickJS. A JVM fixture
+run does not prove Android behavior; record OS/provider versions and actual
 executed counts. Test UI/account/login flows separately on each shipping target.
 
 Do not assert uniform heap/stack quotas or interruption of infinite loops. Test

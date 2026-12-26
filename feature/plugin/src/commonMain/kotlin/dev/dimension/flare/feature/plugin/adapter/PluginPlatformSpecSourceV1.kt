@@ -119,10 +119,8 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.encoding.encodeStructure
-import kotlin.native.HiddenFromObjC
 
 /** Captures the immutable process snapshot; [load] does no I/O and executes no JavaScript. */
-@HiddenFromObjC
 public class PluginPlatformSpecSourceV1(
     private val running: PluginRunningSnapshotV1,
     private val runtimePool: PluginRuntimePool,

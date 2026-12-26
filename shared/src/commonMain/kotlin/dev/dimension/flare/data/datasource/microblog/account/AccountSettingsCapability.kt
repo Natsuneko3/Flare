@@ -9,9 +9,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface AccountSettingsDataSource {
     public val accountSettingsCapability: AccountSettingsCapability
 }
@@ -25,7 +23,6 @@ public data class AccountSettingsAvailability(
         get() = canEditProfile || hasAccountSettings
 }
 
-@HiddenFromObjC
 public interface AccountSettingsCapability {
     /** Synchronous/in-memory availability flow; must not trigger network calls or boot plugin JS engines. */
     public val availability: Flow<AccountSettingsAvailability>
@@ -39,7 +36,6 @@ public interface AccountSettingsCapability {
         get() = null
 }
 
-@HiddenFromObjC
 public interface AccountProfileEditor {
     /** Loads the raw editable profile draft (not rendered cached UI state). */
     public suspend fun loadDraft(): AccountProfileDraft

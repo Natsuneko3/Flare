@@ -14,7 +14,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -24,9 +23,6 @@ import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toOkioPath
 import okio.Path.Companion.toPath
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 import java.nio.file.Files
 import java.util.UUID
 import kotlin.test.AfterTest
@@ -90,21 +86,11 @@ class PluginManagementPresenterV1Test {
     }
 
     @Test
-    fun unusedAppleFacadesStartNoObserversAndTheRetainedFacadeDisposesItsObserver() =
+    fun presenterStartsOneObserverAndDisposesItOnClose() =
         runTest {
             val subsystem = subsystem()
             val appScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-            startKoin {
-                modules(
-                    module {
-                        single { subsystem }
-                        single<CoroutineScope> { appScope }
-                    },
-                )
-            }
             try {
-                val retained = PluginAppleFacadeV1()
-                repeat(5) { PluginAppleFacadeV1() }
                 runCurrent()
                 assertEquals(
                     0,
@@ -112,14 +98,14 @@ class PluginManagementPresenterV1Test {
                         .count(),
                 )
 
-                val collection = backgroundScope.launch { retained.moleculeFlow.collect() }
+                val presenter = PluginManagementPresenterV1(subsystem, appScope)
                 runCurrent()
                 assertEquals(
                     1,
                     appScope.coroutineContext.job.children
                         .count(),
                 )
-                collection.cancelAndJoin()
+                presenter.close()
                 runCurrent()
                 assertEquals(
                     0,
@@ -128,68 +114,59 @@ class PluginManagementPresenterV1Test {
                 )
             } finally {
                 appScope.cancel()
-                stopKoin()
                 subsystem.runtimePool.close()
             }
         }
 
     @Test
-    fun appleUpdateChecksPreserveErrorsWhileSuccessfulActionsClearThem() =
+    fun updateChecksPreserveErrorsWhileSuccessfulActionsClearThem() =
         runTest {
             val subsystem = subsystem()
             val appScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-            startKoin {
-                modules(
-                    module {
-                        single { subsystem }
-                        single<CoroutineScope> { appScope }
-                    },
-                )
-            }
-            val facade = PluginAppleFacadeV1()
+            val presenter = PluginManagementPresenterV1(subsystem, appScope)
             val states = mutableListOf<PluginManagementStateV1>()
-            val collection = backgroundScope.launch { facade.moleculeFlow.collect { states += it } }
+            val collection = backgroundScope.launch { presenter.state.collect { states += it } }
             try {
                 runCurrent()
-                facade.reportOperationFailure()
+                presenter.reportOperationFailure()
                 runCurrent()
                 val error = assertNotNull(states.last().error)
 
-                facade.checkUpdates(forceRefresh = false)
+                presenter.checkUpdates(forceRefresh = false)
                 runCurrent()
                 assertEquals(error, states.last().error)
                 assertFalse(states.last().busy)
 
-                facade.openGitHubInstall()
-                assertFails { facade.inspectGitHub("invalid repository") }
+                presenter.openGitHubInstall()
+                assertFails { presenter.inspectGitHub("invalid repository") }
                 runCurrent()
                 assertEquals(error, states.last().error)
                 assertNotNull(states.last().gitHubInstall?.error)
                 assertFalse(states.last().busy)
-                facade.cancelInstall()
+                presenter.cancelInstall()
                 runCurrent()
                 assertNull(states.last().gitHubInstall)
                 assertEquals(error, states.last().error)
 
-                assertFails { facade.inspect((root / "missing.fpp").toString()) }
+                assertFails { presenter.inspect((root / "missing.fpp").toString()) }
                 runCurrent()
                 assertNotNull(states.last().error)
 
                 val plugin = subsystem.authoring.create(UUID.randomUUID().toString())
-                facade.cancelPluginUpdate(plugin.id)
+                presenter.cancelPluginUpdate(plugin.id)
                 runCurrent()
                 assertNull(states.last().error)
                 assertEquals(1, states.last().authoredPlugins.size)
 
-                facade.reportOperationFailure()
-                facade.inspect(packagePath.toString())
+                presenter.reportOperationFailure()
+                presenter.inspect(packagePath.toString())
                 runCurrent()
                 assertNull(states.last().error)
                 assertNotNull(states.last().pendingInstall)
             } finally {
                 collection.cancelAndJoin()
+                presenter.close()
                 appScope.cancel()
-                stopKoin()
                 subsystem.runtimePool.close()
             }
         }

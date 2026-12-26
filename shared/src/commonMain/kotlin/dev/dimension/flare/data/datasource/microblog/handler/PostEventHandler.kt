@@ -20,9 +20,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public class PostEventHandler(
     private val accountType: AccountType,
     private val handler: Handler,

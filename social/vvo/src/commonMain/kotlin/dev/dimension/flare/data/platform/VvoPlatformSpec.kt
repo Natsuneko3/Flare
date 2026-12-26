@@ -23,14 +23,12 @@ import dev.dimension.flare.ui.presenter.login.LoginPlatformProvider
 import dev.dimension.flare.ui.presenter.login.VVOLoginProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlin.native.HiddenFromObjC
 
 internal const val VVO_PLATFORM_ID: String = "VVo"
 private const val VVO_GROUP_TIMELINE_SPEC_ID: String = "vvo.group"
 private const val VVO_CIRCLE_TIMELINE_SPEC_ID: String = "vvo.circle"
 private const val VVO_PRIVATE_TIMELINE_SPEC_ID: String = "vvo.private"
 
-@HiddenFromObjC
 public data object VvoPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by VVOLoginProvider {

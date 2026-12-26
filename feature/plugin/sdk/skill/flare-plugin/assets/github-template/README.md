@@ -48,7 +48,7 @@ authenticated profile returned at login supplies the saved account identity.
 
 ## 2. Develop and debug locally
 
-For Android and iOS, use the [GitHub installation steps](#3-publish-and-install-through-github-recommended) to test your build. The local directory workflow below applies to upstream Flare desktop builds.
+For Android, use the [GitHub installation steps](#3-publish-and-install-through-github-recommended) to test your build.
 
 The root contains a prebuilt, installable `plugin.js`, alongside TS source and
 development tools. With Node 22 or newer, run from this project directory:
@@ -71,33 +71,7 @@ The SDK is not imported at runtime; plugin code has no Node or browser globals.
 Flare supplies the `defineFlareSocialPlugin` and `flare` globals and performs the actual
 manifest, registration, and runtime checks. Use a Flare build with Plugins in Settings.
 
-1. In Compose Desktop or native macOS, open **Settings → Plugins → More → Plugin
-   development**. Choose this directory, click **Start development**, and confirm
-   the access review.
-2. Add an account, explicitly select this plugin platform, and enter your website's
-   HTTPS API origin. Import a real access token. After adapting the endpoints,
-   verify the account identity, Home refresh, older/empty/end pages, and link clicks.
-3. Run `npm run dev` and edit `src/plugin.ts` or its local modules. Watch mode
-   rebuilds `plugin.js`, preserving the previous script on syntax/build errors.
-   It does not check types; use editor diagnostics or `npm run check` separately.
-   Flare automatically validates the built script, manifest, icon and translations;
-   click **Reload plugin** to apply the validated version. Invalid changes leave
-   the previous working version running.
-4. Check validation errors and recent-call diagnostics in the development panel.
-   Recent calls show method names and outcomes, without HTTP request/response
-   payloads. Reproduce authentication, HTTP, response-mapping, and paging failures
-   against your website's documented API.
-5. Click **Stop development** before installing or updating this plugin. Stopping
-   restores the version that was running before development; app restarts do not
-   automatically mount this directory. Development uses real accounts and data,
-   and remote writes are not rolled back.
-
-Keep the plugin directory selected in Flare. Edit TS source, not the generated
-`plugin.js`; `npm run build` checks types before rebuilding it. Commit that built
-script at the plugin directory root, even when that directory is nested in a
-larger repository, so GitHub installation works without running npm on the device.
-See [development and testing details](https://github.com/flaresocialapp/Flare/blob/master/feature/plugin/sdk/skill/flare-plugin/references/testing.md#develop-locally-in-desktop)
-for reload restrictions, credential changes, and platform acceptance checks.
+Test the packaged plugin on Android with the accounts and permissions it requires.
 
 ## 3. Publish and install through GitHub (recommended)
 

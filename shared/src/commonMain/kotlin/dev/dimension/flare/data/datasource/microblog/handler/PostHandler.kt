@@ -26,9 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public class PostHandler(
     public val accountType: AccountType,
     public val loader: PostLoader,
@@ -114,7 +112,6 @@ public class PostHandler(
         }
 }
 
-@HiddenFromObjC
 public enum class PostTranslationDisplay {
     UserSettings,
     Original,

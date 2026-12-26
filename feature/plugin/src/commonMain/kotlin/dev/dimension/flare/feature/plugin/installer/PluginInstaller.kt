@@ -29,10 +29,8 @@ import okio.Path
 import okio.Source
 import okio.buffer
 import okio.use
-import kotlin.native.HiddenFromObjC
 import kotlin.random.Random
 
-@HiddenFromObjC
 public class PluginInstaller(
     private val fileSystem: FileSystem,
     private val stateStore: PluginStateStore,

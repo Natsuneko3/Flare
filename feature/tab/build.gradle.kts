@@ -15,7 +15,6 @@ kotlin {
         platforms(
             FlarePlatform.ANDROID,
             FlarePlatform.JVM,
-            FlarePlatform.IOS,
         )
     }
 

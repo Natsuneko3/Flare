@@ -25,7 +25,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 internal const val PINTEREST_HOME_TIMELINE_SPEC_ID: String = "pinterest.home"
 internal const val PINTEREST_FOLLOWING_TIMELINE_SPEC_ID: String = "pinterest.following"
@@ -39,7 +38,6 @@ internal data class PinterestBoardTimelineData(
     val boardUrl: String? = null,
 ) : TimelineSpec.AccountData
 
-@HiddenFromObjC
 public data object PinterestPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by PinterestLoginProvider {

@@ -6,10 +6,8 @@ import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.asTimelinePostItem
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlin.native.HiddenFromObjC
 
 /** Keeps the detail source's order while exposing each reply independently. */
-@HiddenFromObjC
 public class ShareRepliesLoader(
     private val source: RemoteLoader<UiTimelineV2>,
     private val statusKey: MicroBlogKey,

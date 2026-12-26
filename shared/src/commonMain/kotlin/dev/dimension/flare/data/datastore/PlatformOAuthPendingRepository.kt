@@ -4,9 +4,7 @@ import androidx.datastore.core.DataStore
 import dev.dimension.flare.data.datastore.model.PlatformOAuthPendingData
 import kotlinx.coroutines.flow.first
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public data class PlatformOAuthPending(
     val platformId: String,
     val host: String,
@@ -20,7 +18,6 @@ public data class PlatformOAuthPending(
 }
 
 @Single
-@HiddenFromObjC
 public class PlatformOAuthPendingRepository internal constructor(
     appDataStore: AppDataStore,
 ) {

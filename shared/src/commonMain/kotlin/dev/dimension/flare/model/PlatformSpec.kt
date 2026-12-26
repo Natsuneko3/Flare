@@ -23,9 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.KSerializer
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface PlatformSpec {
     public val platformId: String
     public val metadata: PlatformMetadata
@@ -68,7 +66,6 @@ public interface PlatformSpec {
     ): MicroblogDataSource
 }
 
-@HiddenFromObjC
 public interface SubscriptionTimelineSpec {
     public val type: SubscriptionType
 
@@ -83,7 +80,6 @@ public interface SubscriptionTimelineSpec {
     ): CacheableRemoteLoader<UiTimelineV2>
 }
 
-@HiddenFromObjC
 public interface PlatformDataSourceContext {
     public val accountKey: MicroBlogKey
 
@@ -109,7 +105,6 @@ public interface PlatformDataSourceContext {
     public suspend fun invalidateDataSource() {}
 }
 
-@HiddenFromObjC
 public data class PlatformDeepLink<T>(
     public val uriPattern: String,
     public val serializer: KSerializer<T>,
@@ -118,20 +113,17 @@ public data class PlatformDeepLink<T>(
 )
 
 /** Resolves a short URL to one handled by the same platform's deep link rules. */
-@HiddenFromObjC
 public data class PlatformShortLink(
     public val host: String,
     public val resolve: suspend (String) -> String?,
 )
 
-@HiddenFromObjC
 public data class RecommendedInstance(
     public val instance: UiInstance,
     public val priority: Int = 0,
 )
 
 @Provided
-@HiddenFromObjC
 public class PlatformRuntimeData(
     platformSpecs: List<PlatformSpec>,
     public val extraTimelineSpecs: List<TimelineSpec<out TimelineSpec.Data>>,
@@ -182,7 +174,6 @@ internal class PlatformSnapshot(
     }
 }
 
-@HiddenFromObjC
 public interface PlatformSpecSource {
     public fun load(occupiedPlatformIds: Set<String>): List<PlatformSpec>
 }
@@ -213,7 +204,6 @@ private class NonDefaultGuestPlatformSpec(
 }
 
 @Single
-@HiddenFromObjC
 public class PlatformRegistry(
     private val data: PlatformRuntimeData,
 ) {
@@ -265,13 +255,11 @@ public class PlatformRegistry(
         getSubscriptionTimelineSpec(type) ?: throw UnsupportedSubscriptionTimelineException(type)
 }
 
-@HiddenFromObjC
 public class UnsupportedPlatformException(
     public val platformId: String,
     public val accountKey: MicroBlogKey? = null,
 ) : IllegalArgumentException("Platform is not registered: $platformId")
 
-@HiddenFromObjC
 public class UnsupportedSubscriptionTimelineException(
     public val type: SubscriptionType,
 ) : IllegalArgumentException("Subscription timeline is not registered: $type")

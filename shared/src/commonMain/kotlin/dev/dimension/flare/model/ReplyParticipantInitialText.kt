@@ -3,9 +3,7 @@ package dev.dimension.flare.model
 import dev.dimension.flare.data.datasource.microblog.ComposeType
 import dev.dimension.flare.ui.render.RenderContent
 import dev.dimension.flare.ui.render.RenderRun
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public fun ComposeInitialTextContext.resolveReplyParticipantInitialText(): InitialText? {
     if (composeType != ComposeType.Reply) return null
 

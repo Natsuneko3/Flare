@@ -86,7 +86,7 @@ does not refresh JavaScript variables managed by the plugin.
 
 ## Offline settings page
 
-On iOS, Android and native macOS, open the plugin item's **More → Settings** menu
+On Android, open the plugin item's **More → Settings** menu
 to show its packaged page. Plugins without a page have no Settings menu item.
 
 ```json
@@ -114,6 +114,6 @@ result with the page. The social starter copies already-built `settings/` files;
 it does not compile page TypeScript. Bind forms with JavaScript event listeners
 and prevent their default navigation before saving through the SDK.
 
-Load scripts from package files; inline script, eval, remote resource loading, WebRTC, frames, workers, form navigation and filesystem access are unavailable. Native containers apply a Host-controlled CSP and sandbox with an opaque origin. The bridge authenticates the main document and its unique per-page URL; child frames have no Host access. Native document-start scripts disable WebRTC, including legacy constructor aliases. Browser storage is unavailable; use the plugin storage API. Use `sdk.http.request` for remote requests, and inspect response status yourself. Save behavior belongs to the page: only a completed write persists data. Closing or replacing the page revokes its session and cancels pending requests. Android requires WebView message-listener, document-start script and multi-profile support; its dedicated settings profile keeps browsing data separate from login WebViews. Native support is iOS, Android and macOS; Compose Desktop and Web have no settings page integration.
+Load scripts from package files; inline script, eval, remote resource loading, WebRTC, frames, workers, form navigation and filesystem access are unavailable. Native containers apply a Host-controlled CSP and sandbox with an opaque origin. The bridge authenticates the main document and its unique per-page URL; child frames have no Host access. Native document-start scripts disable WebRTC, including legacy constructor aliases. Browser storage is unavailable; use the plugin storage API. Use `sdk.http.request` for remote requests, and inspect response status yourself. Save behavior belongs to the page: only a completed write persists data. Closing or replacing the page revokes its session and cancels pending requests. Android requires WebView message-listener, document-start script and multi-profile support; its dedicated settings profile keeps browsing data separate from login WebViews.
 
 See [the translation/settings example](../examples/translation-settings/README.md) for a complete offline package and JSON transformation demo. It demonstrates the interface rather than a real translation provider.

@@ -356,7 +356,7 @@ class TimelineIndexRestorationTest {
                         ?.takeIf { it.statusKey == savedPost.statusKey }
                         ?.stableItemKey,
                 )
-            // Simulate iOS: read items with peek() only, without calling listState[index].
+            // Read items with peek() only, without calling listState[index].
             withContext(Dispatchers.Main) { ready.reading?.restorationFinished() }
             withTimeout(5_000) { models.filterNotNull().first { it.reading?.restorePosition == null } }
             if (!launchRefresh) {

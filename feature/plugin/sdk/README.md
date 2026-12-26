@@ -2,7 +2,7 @@
 
 `flare-plugin-sdk` contains a project initializer, editor types, a local package command,
 templates, examples, and a portable AI authoring skill for Flare Plugin API v1/v2.
-This fork provides the plugin runtime on Android and iOS. Select a matching Flare build, SDK and skill using the
+This fork provides the plugin runtime on Android. Select a matching Flare build, SDK and skill using the
 [version guide](skill/flare-plugin/README.md#match-flare-and-the-sdk).
 
 For text translation, plugin-owned storage and offline settings pages, use Host
@@ -71,8 +71,7 @@ for authentication, Host APIs, capabilities, and Wire data mapping.
 
 ## Develop and debug in Flare
 
-To test on Android or iOS, [publish a test version through GitHub](#publish-and-install-through-github-recommended).
-The local directory workflow below applies to upstream Flare desktop builds.
+To test on Android, [publish a test version through GitHub](#publish-and-install-through-github-recommended).
 
 1. From `my-plugin`, run:
 
@@ -86,31 +85,7 @@ The local directory workflow below applies to upstream Flare desktop builds.
    checks types and bundles local TS modules into one ES2020 IIFE at root.
    Actual execution and manifest/registration validation happen in Flare. The
    Host supplies `flare` and the [background registration entrypoints](skill/flare-plugin/ABI.md#registration).
-2. In Compose Desktop or native macOS, open **Settings → Plugins → More → Plugin
-   development**. Choose the `my-plugin` directory, click **Start development**,
-   and confirm the access review.
-3. For social adapters, add an account in Flare. Select your plugin platform explicitly, enter the
-   website's HTTPS API origin, and import a real access token using the starter's
-   login form. Adapt this step if you change the login method. Test login,
-   timeline refresh, older pages, end-of-list behavior, and website link clicks.
-   For a v2 translation plugin, select it in translation settings on Android or iOS and test text translation. Open its packaged settings page from plugin management on Android or iOS; no social account is needed for those features.
-4. Run `npm run dev` in a terminal, then edit `src/plugin.ts` or its local modules.
-   Watch mode rebuilds `plugin.js`; syntax/build errors preserve the previous
-   script. It transpiles without type checking, so use editor diagnostics or run
-   `npm run check` separately. Flare automatically validates runtime-file changes;
-   click **Reload plugin** to apply them. Invalid edits keep the last working
-   version running. The development panel shows validation errors and recent-call
-   diagnostics; recent calls contain method names and outcomes, without HTTP
-   request/response payloads.
-5. Click **Stop development** before installing or updating the same plugin.
-   Development temporarily overrides the running version; stopping restores the
-   previous version. App restarts do not automatically mount the directory.
-   Development uses real accounts and data, and remote writes are not rolled back.
-
-Finish active writes before reloading; credential-schema changes may require
-logging in again. Keep Flare pointed at the project root, where the build writes
-`plugin.js`. Flare loads that classic script and does not execute TS or build tools.
-See [development and testing details](skill/flare-plugin/references/testing.md#develop-locally-in-desktop).
+2. Install the test version in Flare on Android. Check the [runtime and UI acceptance steps](skill/flare-plugin/references/testing.md).
 
 ## Publish and install through GitHub (recommended)
 

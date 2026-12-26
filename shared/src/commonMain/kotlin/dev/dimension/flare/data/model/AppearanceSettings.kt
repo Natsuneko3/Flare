@@ -40,7 +40,6 @@ internal data class AppearanceSettings(
     val timelineDisplayMode: TimelineDisplayMode = TimelineDisplayMode.Plain,
 ) {
     companion object {
-        // for iOS
         val Default: AppearanceSettings = AppearanceSettings()
     }
 }

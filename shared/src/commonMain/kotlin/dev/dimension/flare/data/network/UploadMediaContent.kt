@@ -12,9 +12,7 @@ import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.writeFully
 import io.ktor.utils.io.writer
 import kotlinx.coroutines.CoroutineScope
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public fun UploadMedia.asContent(): OutgoingContent.WriteChannelContent =
     object : OutgoingContent.WriteChannelContent() {
         override val contentType: ContentType = ContentType.parse(mimeType)
@@ -26,7 +24,6 @@ public fun UploadMedia.asContent(): OutgoingContent.WriteChannelContent =
     }
 
 /** The scope belongs to the upload call, so an HTTP failure also cancels its file reader. */
-@HiddenFromObjC
 public fun FormBuilder.appendMedia(
     key: String,
     media: UploadMedia,

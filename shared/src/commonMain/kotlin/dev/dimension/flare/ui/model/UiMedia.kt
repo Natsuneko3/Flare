@@ -7,7 +7,6 @@ import dev.dimension.flare.model.MicroBlogKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import okio.ByteString.Companion.encodeUtf8
-import kotlin.native.HiddenFromObjC
 
 @Serializable
 @Immutable
@@ -164,7 +163,6 @@ public sealed interface UiMedia {
     ) : UiMedia
 }
 
-@HiddenFromObjC
 public fun String?.toUiImage(
     customHeaders: SerializableImmutableMap<String, String>? = null,
     proxy: ProxyRef = ProxyRef.Unbound,

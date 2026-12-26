@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.mp.KoinPlatformTools
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration.Companion.seconds
 
 public class PluginMarketplacePresenter internal constructor(
@@ -221,7 +220,6 @@ public class PluginMarketplacePresenter internal constructor(
                 ?.addGuestPluginDefaultTabs(platformId)
         }
 
-        @HiddenFromObjC
         public fun create(
             subsystem: PluginSubsystemV1,
             appScope: CoroutineScope,

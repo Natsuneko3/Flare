@@ -136,6 +136,4 @@ the website and negotiated composer commonly impose much smaller limits.
 Repeated HTTP requests do not reset an invocation deadline. See
 [runtime/HTTP](runtime-http.md) before choosing a timeout or upload strategy.
 Deadlines retire a runtime and cancel its Host work; they do not guarantee that
-busy JavaScript stops. A JavaScriptCore loop can require an app restart to release
-its worker. Avoid recursion/large allocations and test bounded computation on all
-three engines.
+busy JavaScript stops. Avoid recursion and large allocations. Test bounded computation on Android.

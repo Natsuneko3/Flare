@@ -14,11 +14,9 @@ import dev.dimension.flare.ui.presenter.login.LoginPlatformProvider
 import dev.dimension.flare.ui.presenter.login.NostrLoginProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlin.native.HiddenFromObjC
 
 internal const val NOSTR_PLATFORM_ID: String = "Nostr"
 
-@HiddenFromObjC
 public data object NostrPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by NostrLoginProvider {

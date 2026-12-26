@@ -5,13 +5,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public enum class AiImageFailure { RetryWithBytes, Unsupported }
 
 /** One recovery sequence per request; reuse the instance to retain the mode within an Agent run. */
-@HiddenFromObjC
 public class AiImageFallback(
     private val allowTextFallback: Boolean,
     initialMode: Mode = Mode.Url,
@@ -71,7 +68,6 @@ public class AiImageFallback(
     }
 }
 
-@HiddenFromObjC
 public fun classifyAiImageFailure(
     statusCode: Int?,
     body: String,

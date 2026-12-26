@@ -23,8 +23,6 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
 private val json =
     Json {
@@ -38,27 +36,18 @@ private val jsonWithEncodeDefault =
         encodeDefaults = true
     }
 
-@HiddenFromObjC
 public val JSON: Json get() = json
 
-@HiddenFromObjC
 public val JSON_WITH_ENCODE_DEFAULT: Json get() = jsonWithEncodeDefault
 
-@HiddenFromObjC
 public inline fun <reified T> T.encodeJson(): String = JSON.encodeToString(this)
 
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
 public fun <T> T.encodeJson(serializer: KSerializer<T>): String = JSON.encodeToString(serializer, this)
 
-@HiddenFromObjC
 public inline fun <reified T> String.decodeJson(): T = JSON.decodeFromString(this)
 
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
 public fun <T> String.decodeJson(serializer: KSerializer<T>): T = JSON.decodeFromString(serializer, this)
 
-@HiddenFromObjC
 public val JsonElement.jsonObjectOrNull: JsonObject?
     get() = if (this is JsonObject) this else null
 
@@ -292,7 +281,6 @@ private fun SerialDescriptor.isPrimitiveCompatibleWith(element: JsonElement): Bo
 }
 
 @OptIn(ExperimentalSerializationApi::class)
-@HiddenFromObjC
 public class SafePolymorphicSerializer<T : Any>(
     private val baseSerializer: KSerializer<T>,
     private val discriminator: String,

@@ -28,10 +28,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
-import kotlin.native.HiddenFromObjC
 
 @OptIn(ExperimentalPagingApi::class)
-@HiddenFromObjC
 public class ListHandler<T : UiList>(
     private val pagingKey: String,
     private val accountKey: MicroBlogKey,

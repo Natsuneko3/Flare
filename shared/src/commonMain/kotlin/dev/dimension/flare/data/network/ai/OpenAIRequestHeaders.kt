@@ -4,9 +4,7 @@ import dev.dimension.flare.data.datastore.model.AiRequestHeader
 import dev.dimension.flare.data.datastore.model.areValidAiRequestHeaders
 import io.ktor.http.HttpHeaders
 import kotlinx.serialization.json.JsonPrimitive
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public fun openAIRequestHeaders(
     apiKey: String,
     customHeaders: List<AiRequestHeader>,
@@ -20,7 +18,6 @@ public fun openAIRequestHeaders(
     }
 }
 
-@HiddenFromObjC
 public fun String.redactAiHeaderValues(headers: List<AiRequestHeader>): String =
     headers
         .map { it.value.trim(' ', '\t') }

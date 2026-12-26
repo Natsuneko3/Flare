@@ -26,7 +26,6 @@ kotlin {
         platforms(
             FlarePlatform.ANDROID,
             FlarePlatform.JVM,
-            FlarePlatform.IOS,
         )
         ksp(
             libs.ktorfit.ksp,
@@ -122,11 +121,6 @@ kotlin {
             dependencies {
                 implementation(libs.commons.lang3)
                 implementation(libs.prettytime)
-            }
-        }
-        val appleMain by getting {
-            dependencies {
-                implementation(libs.ktor.client.darwin)
             }
         }
     }

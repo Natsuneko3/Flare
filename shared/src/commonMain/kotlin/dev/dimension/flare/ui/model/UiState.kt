@@ -16,8 +16,6 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
 @Immutable
 public sealed class UiState<T : Any> {
@@ -35,7 +33,6 @@ public sealed class UiState<T : Any> {
     public class Loading<T : Any> : UiState<T>()
 }
 
-@HiddenFromObjC
 public inline fun <T : Any, R : Any> UiState<T>.map(transform: (T) -> R): UiState<R> =
     when (this) {
         is UiState.Success -> {
@@ -55,7 +52,6 @@ public inline fun <T : Any, R : Any> UiState<T>.map(transform: (T) -> R): UiStat
         }
     }
 
-@HiddenFromObjC
 public inline fun <T : Any, R : Any> UiState<T>.mapNotNull(transform: (T) -> R?): UiState<R> =
     when (this) {
         is UiState.Success -> transform(data)?.let { UiState.Success(it) } ?: UiState.Error(IllegalStateException())
@@ -63,7 +59,6 @@ public inline fun <T : Any, R : Any> UiState<T>.mapNotNull(transform: (T) -> R?)
         is UiState.Loading -> UiState.Loading()
     }
 
-@HiddenFromObjC
 public inline fun <T : Any, R : Any> UiState<T>.flatMap(
     onError: (Throwable) -> UiState<R> = { UiState.Error(it) },
     transform: (T) -> UiState<R>,
@@ -86,7 +81,6 @@ public inline fun <T : Any, R : Any> UiState<T>.flatMap(
         }
     }
 
-@HiddenFromObjC
 public inline fun <T1 : Any, T2 : Any, R : Any> zipState(
     a: UiState<T1>,
     b: UiState<T2>,
@@ -119,7 +113,6 @@ public inline fun <T1 : Any, T2 : Any, R : Any> zipState(
         }
     }
 
-@HiddenFromObjC
 public fun <T : Any> List<UiState<T>>.merge(requireAllSuccess: Boolean = true): UiState<List<T>> {
     val success = filterIsInstance<UiState.Success<T>>().map { it.data }
     val error = filterIsInstance<UiState.Error<T>>().map { it.throwable }
@@ -144,7 +137,6 @@ public fun <T : Any> List<UiState<T>>.merge(requireAllSuccess: Boolean = true): 
     }
 }
 
-@HiddenFromObjC
 public inline fun <T : Any> UiState<T>.onSuccess(action: (T) -> Unit): UiState<T> =
     apply {
         if (this is UiState.Success) {
@@ -152,7 +144,6 @@ public inline fun <T : Any> UiState<T>.onSuccess(action: (T) -> Unit): UiState<T
         }
     }
 
-@HiddenFromObjC
 public inline fun <T : Any> UiState<T>.onError(action: (Throwable) -> Unit): UiState<T> =
     apply {
         if (this is UiState.Error) {
@@ -160,7 +151,6 @@ public inline fun <T : Any> UiState<T>.onError(action: (Throwable) -> Unit): UiS
         }
     }
 
-@HiddenFromObjC
 public inline fun <T : Any> UiState<T>.onLoading(action: () -> Unit): UiState<T> =
     apply {
         if (this is UiState.Loading) {
@@ -168,19 +158,14 @@ public inline fun <T : Any> UiState<T>.onLoading(action: () -> Unit): UiState<T>
         }
     }
 
-@HiddenFromObjC
 public fun <T : Any> UiState<T>.takeSuccess(): T? = (this as? UiState.Success)?.data
 
-@HiddenFromObjC
 public fun <T : Any> UiState<T>.takeSuccessOr(value: T): T = (this as? UiState.Success)?.data ?: value
 
-@HiddenFromObjC
 public val <T : Any> UiState<T>.isSuccess: Boolean get() = this is UiState.Success
 
-@HiddenFromObjC
 public val <T : Any> UiState<T>.isError: Boolean get() = this is UiState.Error
 
-@HiddenFromObjC
 public val <T : Any> UiState<T>.isLoading: Boolean get() = this is UiState.Loading
 
 // Keep observing replacement services after a removed capability or failed request.
@@ -192,9 +177,7 @@ internal fun <T, R : Any> Flow<T>.flatMapLatestUiState(transform: suspend (T) ->
             .catch { emit(UiState.Error(it)) }
     }
 
-@OptIn(ExperimentalObjCRefinement::class)
 @Composable
-@HiddenFromObjC
 public fun <T : Any> Flow<T>.collectAsUiState(initial: UiState<T> = UiState.Loading()): State<UiState<T>> =
     produceState(initial, this) {
         onStart {
@@ -206,9 +189,7 @@ public fun <T : Any> Flow<T>.collectAsUiState(initial: UiState<T> = UiState.Load
         }
     }
 
-@OptIn(ExperimentalObjCRefinement::class)
 @Composable
-@HiddenFromObjC
 public fun <T : Any> Flow<UiState<T>>.flattenUiState(initial: UiState<T> = UiState.Loading()): State<UiState<T>> =
     produceState(initial, this) {
         onStart {

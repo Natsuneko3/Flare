@@ -400,7 +400,7 @@ def prepare(args, config):
     return folder
 
 
-def publish(folder, config, *, push_source=True, extra_files=(), can_publish=None):
+def publish(folder, config, *, push_source=True, can_publish=None):
     validate_config(config)
     commit, source_hash = source_state()
     with (folder / MANIFEST_NAME).open("rb") as stream:
@@ -448,15 +448,24 @@ def publish(folder, config, *, push_source=True, extra_files=(), can_publish=Non
     if not existing_release:
         run(["gh", "release", "create", tag, "--repo", REPO, "--verify-tag", "--draft",
              "--title", f"Flare {config['versionName']}", "--notes-file", notes])
-    assets = [apk, folder / MANIFEST_NAME, *map(Path, extra_files)]
+    assets = [apk, folder / MANIFEST_NAME]
     if len({asset.name for asset in assets}) != len(assets):
         raise ValueError("Release asset filenames must be unique")
     for asset in assets:
         validate_path_segment(asset.name, "release asset")
         if not asset.is_file() or not 0 < asset.stat().st_size < 2 * 1024 ** 3:
             raise ValueError("Release asset is missing, empty or exceeds GitHub's file limit")
-    print("Uploading verified packages to a draft release…", flush=True)
-    run(["gh", "release", "upload", tag, *assets, "--repo", REPO, "--clobber"])
+    # Resume a partial upload only when existing assets are identical.
+    existing_assets = (existing_release or {}).get("assets", [])
+    expected = {asset.name: asset for asset in assets}
+    for item in existing_assets:
+        local = expected.pop(item["name"], None)
+        if (local is None or item.get("state") != "uploaded"
+                or item.get("digest") != "sha256:" + sha256(local)):
+            raise ValueError("Draft contains an unexpected or mismatched asset; refusing to overwrite it")
+    if expected:
+        print("Uploading verified APK and manifest to a draft release…", flush=True)
+        run(["gh", "release", "upload", tag, *expected.values(), "--repo", REPO])
     # Read assets back before exposing the update through releases/latest.
     with tempfile.TemporaryDirectory(prefix="flare-release-verify-") as temp:
         patterns = [value for asset in assets for value in ("--pattern", asset.name)]
@@ -467,7 +476,7 @@ def publish(folder, config, *, push_source=True, extra_files=(), can_publish=Non
     if source_state() != (commit, source_hash):
         raise ValueError("Source changed during upload; release remains a draft")
     if can_publish is not None and not can_publish():
-        print("A newer application commit is queued; keeping this release as a draft", flush=True)
+        print("Master has advanced. Keep this release as a draft and manually prepare the latest source.", flush=True)
         return
     run(["gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest",
          "--notes-file", notes, "--verify-tag"])

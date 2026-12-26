@@ -43,10 +43,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
 
-@HiddenFromObjC
 public class PluginSessionChallengeCoordinatorV1(
     private val runtimePool: PluginRuntimePool,
     private val runningPlugin: ((pluginId: String) -> RunningPluginV1?)? = null,

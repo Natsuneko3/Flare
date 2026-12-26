@@ -9,9 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface AccountService {
     public suspend fun invalidatePlatform(platformId: String) {}
 
@@ -52,7 +50,6 @@ public interface AccountService {
     ): Job
 }
 
-@HiddenFromObjC
 public data class AccountMicroblogDataSource(
     public val accountKey: MicroBlogKey,
     public val platformId: String,
@@ -60,7 +57,6 @@ public data class AccountMicroblogDataSource(
     public val sessionId: String = "",
 )
 
-@HiddenFromObjC
 public suspend inline fun <reified T : Any> AccountService.addAccount(
     account: UiAccount,
     credential: T,
@@ -71,14 +67,12 @@ public suspend inline fun <reified T : Any> AccountService.addAccount(
         serializer = serializer(),
     )
 
-@HiddenFromObjC
 public inline fun <reified T : Any> AccountService.credentialFlow(accountKey: MicroBlogKey): Flow<T> =
     credentialFlow(
         accountKey = accountKey,
         serializer = serializer(),
     )
 
-@HiddenFromObjC
 public inline fun <reified T : Any> AccountService.updateCredential(
     accountKey: MicroBlogKey,
     credential: T,

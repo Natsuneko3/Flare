@@ -20,9 +20,7 @@ import dev.dimension.flare.ui.model.onClicked
 import dev.dimension.flare.ui.render.UiDateTime
 import dev.dimension.flare.ui.render.UiRichText
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public interface GalleryDataSource {
     public fun galleryDetail(statusKey: MicroBlogKey): Cacheable<GalleryDetail>
 

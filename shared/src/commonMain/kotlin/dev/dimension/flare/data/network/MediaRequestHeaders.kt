@@ -6,7 +6,6 @@ import dev.dimension.flare.data.repository.AccountRepository
 import dev.dimension.flare.di.koinGet
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
-import kotlin.native.HiddenFromObjC
 
 public object MediaRequestHeaders {
     @Throws(Exception::class)
@@ -28,7 +27,6 @@ public object MediaRequestHeaders {
     private val publicHeaders = setOf("accept", "accept-language", "origin", "referer", "user-agent")
 }
 
-@HiddenFromObjC
 public fun Url.isWeiboDirectMessageAttachment(): Boolean =
     protocol == URLProtocol.HTTPS && host == "attachment.api.weibo.com" && port == 443 && user == null && password == null &&
         (encodedPath == "/2/mss/msget" || encodedPath == "/2/mss/msget_thumbnail")

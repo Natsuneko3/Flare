@@ -15,7 +15,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import okio.ByteString.Companion.encodeUtf8
-import kotlin.native.HiddenFromObjC
 
 @Serializable
 @Immutable
@@ -600,7 +599,6 @@ private fun UiRichText.collectSafeHttpsLinksInto(target: MutableSet<String>) {
     }
 }
 
-@HiddenFromObjC
 public fun String.normalizeSafePluginHttpsUrlOrNull(): String? {
     val trimmed = trim()
     if (!trimmed.startsWith("https://", ignoreCase = true)) {

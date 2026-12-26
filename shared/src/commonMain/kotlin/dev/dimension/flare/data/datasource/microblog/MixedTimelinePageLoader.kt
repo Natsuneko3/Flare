@@ -14,7 +14,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.atomics.AtomicReference
-import kotlin.native.HiddenFromObjC
 
 /** Self-contained mixed continuations: at most one pending remote page per source. */
 internal class MixedTimelinePageLoader(
@@ -513,7 +512,6 @@ internal class MixedTimelinePageLoader(
         }
 }
 
-@HiddenFromObjC
 public fun createMixedTimelinePageLoader(
     sources: List<CacheableRemoteLoader<UiTimelineV2>>,
     policy: TimelineMergePolicy,

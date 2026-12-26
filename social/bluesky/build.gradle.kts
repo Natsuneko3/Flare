@@ -18,7 +18,6 @@ kotlin {
         platforms(
             FlarePlatform.ANDROID,
             FlarePlatform.JVM,
-            FlarePlatform.IOS,
         )
         ksp(libs.ktorfit.ksp)
     }
@@ -66,11 +65,6 @@ kotlin {
         val androidJvmMain by getting {
             dependencies {
                 implementation(libs.ktor.client.okhttp)
-            }
-        }
-        val appleMain by getting {
-            dependencies {
-                implementation(libs.ktor.client.darwin)
             }
         }
     }

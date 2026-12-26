@@ -108,7 +108,6 @@ internal fun Throwable.toAgentFailure(userInput: String? = null): AgentFailure {
                             "UnresolvedAddressException",
                             "ConnectException",
                             "SocketException",
-                            "DarwinHttpRequestException",
                             "SSLException",
                             "SSLHandshakeException",
                         )

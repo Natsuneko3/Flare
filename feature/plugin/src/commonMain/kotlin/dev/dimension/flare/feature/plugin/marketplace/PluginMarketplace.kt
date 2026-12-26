@@ -40,7 +40,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okio.ByteString.Companion.encodeUtf8
 import okio.Path
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -124,7 +123,6 @@ public data class PluginMarketplaceCatalogV1(
     val plugins: List<PluginMarketplaceEntryV1>,
 )
 
-@HiddenFromObjC
 public class PluginMarketplace(
     private val appFiles: AppFileStore,
     engine: HttpClientEngine = proxyHttpClientEngine(ProxyRef.Global),

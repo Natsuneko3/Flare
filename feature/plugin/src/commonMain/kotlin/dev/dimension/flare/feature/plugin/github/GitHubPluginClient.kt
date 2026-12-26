@@ -39,7 +39,6 @@ import okio.Path
 import okio.blackholeSink
 import okio.buffer
 import okio.use
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -74,7 +73,6 @@ public data class GitHubPluginCatalogV1(
 
 internal class GitHubRepositorySizeConfirmationRequired : IllegalStateException("Repository download exceeds 20 MiB")
 
-@HiddenFromObjC
 public class GitHubPluginClient(
     engine: HttpClientEngine = proxyHttpClientEngine(ProxyRef.Global),
 ) {

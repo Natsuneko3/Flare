@@ -6,8 +6,8 @@ import { build } from "esbuild";
 import ts from "typescript";
 import test from "node:test";
 
-for (const platform of ["android", "apple"]) {
-  test(`settings SDK ${platform} handshake, opaque storage and restricted HTTP`, async t => {
+for (const entry of ["settings-sdk.mjs", "examples/translation-settings/settings/sdk.mjs"]) {
+  test(`Android settings ${entry} handshake, opaque storage and restricted HTTP`, async t => {
     const calls = [];
     const listeners = new Map();
     const page = { addEventListener: (name, listener) => listeners.set(name, listener) };
@@ -20,13 +20,12 @@ for (const platform of ["android", "apple"]) {
         : request.operation === "storage.write" ? { revision: "new" }
         : { status: 200, headers: {}, body: "models", url: request.arguments.url };
       const response = { id: request.id, ok: true, value };
-      queueMicrotask(() => platform === "android" ? transport.onmessage({ data: JSON.stringify(response) }) : page.__flareSettingsReceive(response));
+      queueMicrotask(() => transport.onmessage({ data: JSON.stringify(response) }));
     } };
-    if (platform === "android") page.__flareNative = transport;
-    else page.webkit = { messageHandlers: { flareSettings: transport } };
+    page.__flareNative = transport;
     globalThis.window = page;
     t.after(() => { delete globalThis.window; });
-    const { connectSettings } = await import(`../skill/flare-plugin/settings-sdk.mjs?${platform}`);
+    const { connectSettings } = await import(`../skill/flare-plugin/${entry}`);
     const sdk = await connectSettings();
     assert.equal(await connectSettings(), sdk);
     const store = sdk.storage.open("plugin-owned/name");

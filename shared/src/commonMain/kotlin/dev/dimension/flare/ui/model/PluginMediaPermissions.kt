@@ -13,10 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlin.native.HiddenFromObjC
 
 /** Process-owned grants, checked again after cached content and translations are restored. */
-@HiddenFromObjC
 public object PluginMediaPermissions {
     private val grants = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 

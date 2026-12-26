@@ -9,7 +9,6 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ktorfit) apply false
-    alias(libs.plugins.skie) apply false
     alias(libs.plugins.ben.manes.versions)
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.room) apply false

@@ -14,11 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
 
 @Immutable
-@HiddenFromObjC
 public data class MangaProgressSnapshot(
     public val lastChapterId: String? = null,
     public val lastPageIndex: Int = 0,
@@ -28,7 +26,6 @@ public data class MangaProgressSnapshot(
     public val chapters: Map<String, ChapterProgress> = emptyMap(),
 ) {
     @Immutable
-    @HiddenFromObjC
     public data class ChapterProgress(
         public val chapterId: String,
         public val lastPageIndex: Int,
@@ -41,7 +38,6 @@ public typealias ChapterProgress = MangaProgressSnapshot.ChapterProgress
 
 @Stable
 @Single
-@HiddenFromObjC
 public class MangaProgressRepository internal constructor(
     private val cacheDatabase: CacheDatabase,
     private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },

@@ -20,10 +20,7 @@ import dev.dimension.flare.ui.model.UiAccount
 import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.route.DeeplinkRoute
-import kotlinx.coroutines.delay
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 public class MisskeyCallbackPresenter(
@@ -54,8 +51,6 @@ public class MisskeyCallbackPresenter(
                     platformId = MISSKEY_PLATFORM_ID,
                     host = pendingOAuth.host,
                 )
-                // TODO: delay to workaround iOS NavigationPath.append not working
-                delay(2.seconds)
                 toHome.invoke()
             }.onFailure {
                 error = it
@@ -102,7 +97,6 @@ public class MisskeyCallbackPresenter(
     }
 }
 
-@HiddenFromObjC
 public suspend fun misskeyLoginUseCase(
     host: String,
     launchOAuth: (String) -> Unit,

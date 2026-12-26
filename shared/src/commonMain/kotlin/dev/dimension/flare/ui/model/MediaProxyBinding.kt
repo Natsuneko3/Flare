@@ -6,7 +6,6 @@ import dev.dimension.flare.ui.render.RenderRun
 import dev.dimension.flare.ui.render.UiRichText
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
-import kotlin.native.HiddenFromObjC
 
 public fun UiMedia.withProxy(proxy: ProxyRef): UiMedia =
     when (this) {
@@ -17,7 +16,6 @@ public fun UiMedia.withProxy(proxy: ProxyRef): UiMedia =
         is UiMedia.Ugoira -> copy(proxy = proxy)
     }
 
-@HiddenFromObjC
 public fun UiRichText.withProxy(proxy: ProxyRef): UiRichText =
     copy(
         renderRuns = renderRuns.map { it.withProxy(proxy) }.toImmutableList(),
@@ -50,7 +48,6 @@ private fun RenderContent.withProxy(proxy: ProxyRef): RenderContent =
         }
     }
 
-@HiddenFromObjC
 public fun UiProfile.withProxy(proxy: ProxyRef): UiProfile = filterPluginMedia(pluginId).bindProfileProxy(proxy)
 
 private fun UiProfile.bindProfileProxy(proxy: ProxyRef): UiProfile =
@@ -86,7 +83,6 @@ private fun UiTranslatableText.withProxy(proxy: ProxyRef): UiTranslatableText =
     )
 
 // Apply after cache/translation hydration as well as mapping. Viewer identity never enters shared cache bytes.
-@HiddenFromObjC
 @Suppress("UNCHECKED_CAST")
 public fun <T : UiTimelineV2> T.bindMediaProxy(): T {
     val proxy = ProxyRef.forAccountType(accountType)
@@ -151,7 +147,6 @@ public fun <T : UiTimelineV2> T.bindMediaProxy(): T {
     } as T
 }
 
-@HiddenFromObjC
 public fun UiList.withProxy(proxy: ProxyRef): UiList =
     when (this) {
         is UiList.List -> {
@@ -175,7 +170,6 @@ public fun UiList.withProxy(proxy: ProxyRef): UiList =
         }
     }
 
-@HiddenFromObjC
 public fun UiArticle.withProxy(proxy: ProxyRef): UiArticle =
     copy(
         cover = cover?.takeIf { it.allowedForPlugin(pluginId) }?.copy(proxy = proxy),
@@ -253,7 +247,6 @@ public fun UiArticle.withProxy(proxy: ProxyRef): UiArticle =
             ),
     )
 
-@HiddenFromObjC
 public fun UiDMItem.withProxy(proxy: ProxyRef): UiDMItem = filterPluginMedia(pluginId).bindDMProxy(proxy)
 
 private fun UiDMItem.bindDMProxy(proxy: ProxyRef): UiDMItem =
@@ -268,7 +261,6 @@ private fun UiDMItem.bindDMProxy(proxy: ProxyRef): UiDMItem =
             },
     )
 
-@HiddenFromObjC
 public fun UiDMRoom.withProxy(proxy: ProxyRef): UiDMRoom =
     copy(
         users = users.map { it.filterPluginMedia(pluginId).withProxy(proxy) }.toImmutableList(),

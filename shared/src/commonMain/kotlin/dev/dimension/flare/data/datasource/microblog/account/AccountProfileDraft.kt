@@ -9,7 +9,6 @@ import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlin.native.HiddenFromObjC
 
 @Immutable
 public enum class TextLengthMode {
@@ -152,7 +151,6 @@ public data class AccountProfileDraft(
     public val sections: ImmutableList<AccountEditSection> = persistentListOf(),
     public val dynamicSettingEntries: ImmutableList<AccountSettingEntry> = persistentListOf(),
     public val revision: String? = null,
-    @HiddenFromObjC
     public val opaqueState: Any? = null,
 )
 

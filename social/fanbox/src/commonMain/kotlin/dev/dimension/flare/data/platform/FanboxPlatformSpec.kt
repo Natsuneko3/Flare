@@ -22,12 +22,10 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 internal const val FANBOX_PLATFORM_ID: String = "Fanbox"
 private const val FANBOX_SUPPORTED_TIMELINE_SPEC_ID: String = "fanbox.supported"
 
-@HiddenFromObjC
 public data object FanboxPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by FanboxLoginProvider {

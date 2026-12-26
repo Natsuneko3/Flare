@@ -48,10 +48,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlin.native.HiddenFromObjC
 
 @OptIn(ExperimentalPagingApi::class)
-@HiddenFromObjC
 public class DirectMessageHandler(
     private val accountKey: MicroBlogKey,
     private val loader: DirectMessageLoader,

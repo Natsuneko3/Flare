@@ -35,7 +35,7 @@ must be recognized by the Host. Every action requires `plugin.js` and its matchi
 
 ## Authorization and HTTP
 
-On native iOS, Android and macOS, **More → Plugin tasks** lists compatible
+On Android, **More → Plugin tasks** lists compatible
 accounts. Users grant each account explicitly and independently enable each daily
 action. A platform must explicitly supply the account HTTP capability. Initially
 the built-in Weibo `VVo` supports `https://m.weibo.cn` and `https://weibo.com`.
@@ -202,7 +202,6 @@ The existing runtime timeout applies; at most 64 HTTP Host calls are allowed per
 action, including unauthenticated requests. Leaving the foreground cancels work.
 Disabling/removing the plugin, revoking a grant or retiring its runtime also
 invalidates execution. Uninstall removes Host grants/history and plugin storage
-without deleting the built-in account. There is no OS background scheduler,
-Compose Desktop integration or Web support for this capability.
+without deleting the built-in account. There is no OS background scheduler for this capability.
 
 See the [read-only Weibo example](../examples/platform-extension/README.md).

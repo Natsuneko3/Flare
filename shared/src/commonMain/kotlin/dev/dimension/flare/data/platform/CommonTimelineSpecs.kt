@@ -19,9 +19,7 @@ import dev.dimension.flare.ui.model.UiText
 import dev.dimension.flare.ui.model.asType
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public object CommonTimelineSpecs {
     public val home: TimelineSpec<TimelineSpec.AccountBasedData> =
         TimelineSpec(
@@ -86,7 +84,6 @@ public object CommonTimelineSpecs {
     ) : TimelineSpec.Data
 }
 
-@HiddenFromObjC
 public fun UiList.List.toTimelineCandidate(accountKey: MicroBlogKey): TimelineCandidate<*> =
     CommonTimelineSpecs.list
         .candidate(

@@ -16,7 +16,6 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
 public enum class LoginMethodType {
     OAuth,
@@ -270,7 +269,6 @@ public interface LoginMethodHandler : AutoCloseable {
 }
 
 @Single
-@HiddenFromObjC
 public class LoginPlatformRegistry(
     @Provided private val platformRegistry: PlatformRegistry,
 ) {
@@ -334,7 +332,6 @@ public class LoginPlatformRegistry(
             .lowercase()
 }
 
-@HiddenFromObjC
 public class UnsupportedLoginPlatformException(
     public val platformId: String,
 ) : IllegalArgumentException("Login platform is not registered: $platformId")

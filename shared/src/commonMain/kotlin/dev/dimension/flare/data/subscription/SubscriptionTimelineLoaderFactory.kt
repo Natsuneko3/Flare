@@ -5,10 +5,8 @@ import dev.dimension.flare.data.datasource.microblog.MixedRemoteMediator
 import dev.dimension.flare.data.datasource.microblog.paging.CacheableRemoteLoader
 import dev.dimension.flare.ui.model.UiTimelineV2
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
 @Single
-@HiddenFromObjC
 public class SubscriptionTimelineLoaderFactory internal constructor(
     private val database: CacheDatabase,
 ) {

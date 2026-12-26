@@ -22,7 +22,6 @@ import dev.dimension.flare.ui.model.UiState
 import dev.dimension.flare.ui.presenter.PresenterBase
 import dev.dimension.flare.ui.route.DeeplinkRoute
 import io.ktor.http.Url
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Clock
 
 public class MastodonCallbackPresenter(
@@ -106,7 +105,6 @@ public class MastodonCallbackPresenter(
     }
 }
 
-@HiddenFromObjC
 public suspend fun mastodonLoginUseCase(
     domain: String,
     launchOAuth: (String) -> Unit,

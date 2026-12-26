@@ -15,9 +15,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.serialization.json.Json
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public class ProfileTabsHandler(
     private val accountType: AccountType,
     private val profile: ProfileCapability,

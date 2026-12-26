@@ -25,9 +25,7 @@ import dev.dimension.flare.ui.model.withProxy
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public data class DataSourceCapabilitySet(
     public val timeline: TimelineCapability? = null,
     public val search: SearchCapability? = null,
@@ -47,7 +45,6 @@ public data class DataSourceCapabilitySet(
     public val accountSettings: AccountSettingsCapability? = null,
 )
 
-@HiddenFromObjC
 public interface DataSourceCapabilityProvider {
     public val capabilitySet: DataSourceCapabilitySet
 
@@ -67,7 +64,6 @@ public val MicroblogDataSource.accountKeyOrNull: MicroBlogKey?
             ?: (this as? AuthenticatedMicroblogDataSource)?.accountKey
 
 // An account identity does not imply support for arbitrary profile lookups.
-@HiddenFromObjC
 public fun MicroblogDataSource.accountProfileFlow(): Flow<UiState<UiProfile>>? {
     val accountKey = accountKeyOrNull ?: return null
     capabilities.profile?.let { return it.userHandler.userById(accountKey.id).toUi() }
@@ -78,14 +74,12 @@ public fun MicroblogDataSource.accountProfileFlow(): Flow<UiState<UiProfile>>? {
     return flowOf(UiState.Success(profile.copy(key = accountKey).withProxy(ProxyRef.Account(accountKey))))
 }
 
-@HiddenFromObjC
 public class TimelineCapability(
     private val delegate: MicroblogDataSource,
 ) {
     public fun homeTimeline(): RemoteLoader<UiTimelineV2> = delegate.homeTimeline()
 }
 
-@HiddenFromObjC
 public enum class SearchOperation {
     Posts,
     Profiles,
@@ -94,7 +88,6 @@ public enum class SearchOperation {
     DiscoverHashtags,
 }
 
-@HiddenFromObjC
 public class SearchCapability(
     private val delegate: MicroblogDataSource,
 ) {
@@ -114,7 +107,6 @@ public class SearchCapability(
     public fun discoverHashtags(): RemoteLoader<UiHashtag> = delegate.discoverHashtags()
 }
 
-@HiddenFromObjC
 public class ProfileCapability(
     private val delegate: MicroblogDataSource,
     userDataSource: UserDataSource,
@@ -139,7 +131,6 @@ public class ProfileCapability(
     ): ImmutableList<ProfileTab>? = delegate.restoreProfileTabs(userKey, cached)
 }
 
-@HiddenFromObjC
 public class PostCapability(
     private val delegate: MicroblogDataSource,
     postDataSource: PostDataSource,
@@ -147,13 +138,11 @@ public class PostCapability(
     public fun context(statusKey: MicroBlogKey): RemoteLoader<UiTimelineV2> = delegate.context(statusKey)
 }
 
-@HiddenFromObjC
 public data class NotificationCapability(
     public val timeline: NotificationTimelineDataSource?,
     public val events: NotificationDataSource?,
 )
 
-@HiddenFromObjC
 public data class TabCatalogCapability(
     public val configuration: TimelineTabConfigurationDataSource?,
     public val pinnable: PinnableTimelineTabDataSource?,

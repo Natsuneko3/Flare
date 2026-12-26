@@ -9,7 +9,6 @@ import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
-import kotlin.native.HiddenFromObjC
 import kotlin.uuid.Uuid
 
 internal interface FileStorage {
@@ -44,7 +43,6 @@ internal interface FileStorage {
 }
 
 /** A narrow, plugin-agnostic way for feature modules to allocate app-owned files. */
-@HiddenFromObjC
 public interface AppFileStore {
     public val fileSystem: FileSystem
 

@@ -23,7 +23,6 @@ For those able & willing to help fix issues and/or implement features ...
 
 Make sure you have
  - JDK 25
- - Xcode 27 if you're building for iOS
 
 ### Code guidelines
 Flare uses [ktlint](https://github.com/pinterest/ktlint) to check the code style for Kotlin, so make sure run `./gradlew ktlintFormat` and fix the errors before you submit any PR.
@@ -34,13 +33,6 @@ Flare uses [ktlint](https://github.com/pinterest/ktlint) to check the code style
  - Run `./gradlew installDebug` to build and install the debug version of the app
  - You can open the project in Android Studio or IntelliJ IDEA if you want
 
-### iOS
- - Make sure you have JDK 25 installed
- - Make sure you have a Mac with Xcode 27 installed
- - run `xcodegen generate --spec ./appleApp/project.yml`
- - open `appleApp/Flare.xcodeproj` in Xcode
- - Select the iOS scheme and build and run the app
-
 ### CI and releases
 
 App builds share the [Android CI workflow](.github/workflows/android.yml). Its
@@ -49,24 +41,14 @@ Android run counter.
 
 | Target | Builds and checks |
 | --- | --- |
-| `all` | Android, F-Droid and iOS |
+| `all` | Android and F-Droid |
 | `android` | Android build, shared JVM and Android host tests, lint and emulator regressions |
-| `ios` | Kotlin/Native simulator tests, Swift build and iOS simulator regressions |
 | `fdroid` | Android F-Droid variant with Temurin |
 | `google-play` | Manual internal-track upload in the official repository |
 
-Android and F-Droid run on Ubuntu. The iOS job uses the macOS-based Xcode 27
-runner. Fork PRs build and test both clients without production signing
-credentials. F-Droid uses `fdroid.properties` for its version.
+Android and F-Droid run on Ubuntu. The official Google Play jobs are restricted to the upstream repository. This fork uses [local signed APK releases](docs/releasing-android.md). Its separate APK workflow requires manual dispatch.
 
-The official repository publishes Android to the Google Play internal track on
-app tags or explicit dispatches. The fork uses its separate
-[Mobile Release workflow](docs/releasing-android.md) for signed APK and IPA releases.
-
-When merging upstream, keep the Android and iOS target list, Xcode schemes,
-and release jobs in place. Run `ruby .github/scripts/test_ci_workflow.rb`,
-inspect the Gradle task list and run both PR builds before pushing a sync to the
-fork’s master branch. A push to master queues a Mobile Release.
+When integrating upstream, preserve Android behavior, local data migrations and the signing identity. Keep the JVM targets for host testing and tooling. Run `ruby .github/scripts/test_ci_workflow.rb` and check the Gradle task list before publishing.
 
 SDK tags (`plugin-sdk-v*`) use the separate
 [Plugin SDK workflow](.github/workflows/plugin-sdk.yml), whose filename is kept
@@ -76,16 +58,13 @@ separate automatic workflows.
 ### Project structure
 The main client modules are:
  - `shared`: Shared business logic and host tests.
- - `apple-shared`: The Kotlin framework exposed to Swift.
  - `compose-ui`: Compose UI components for Android and their JVM-hosted regression tests.
  - `app`: The Android app.
- - `appleApp`: The iOS app, its extension, Swift UI and simulator tests.
 
-Most of the business logic is in `shared`, and the platform specific code and UI is in `app` and `appleApp`.
-Flare uses [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) to share code between platforms, [Jetpack Compose](https://developer.android.com/jetpack/compose) for the UI on Android, [SwiftUI](https://developer.apple.com/xcode/swiftui/) for the UI on iOS.
+Flare uses [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) for the Android and host test source sets and [Jetpack Compose](https://developer.android.com/jetpack/compose) for Android UI.
 
 ### Business logic
 Flare leverages [Molecule](https://github.com/cashapp/molecule) to implement business logic, with most presenters extending from `PresenterBase`. Additionally, Flare employs the concept of a "single source of truth" to ensure consistency in its business logic implementation.
 
 ### UI
-Since Flare uses Jetpack Compose and SwiftUI, both of which are declarative UI frameworks, ensure that the UI contains no business logic and is solely responsible for rendering the state provided by the presenter.
+Flare uses Jetpack Compose. Ensure that the UI contains no business logic and is solely responsible for rendering the state provided by the presenter.

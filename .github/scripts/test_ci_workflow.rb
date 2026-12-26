@@ -6,7 +6,6 @@ require 'tmpdir'
 root = ARGV.fetch(0, File.expand_path('../..', __dir__))
 load_yaml = YAML.respond_to?(:unsafe_load_file) ? YAML.method(:unsafe_load_file) : YAML.method(:load_file)
 workflow = load_yaml.call(File.join(root, '.github/workflows/android.yml'))
-project = load_yaml.call(File.join(root, 'appleApp/project.yml'))
 jobs = workflow.fetch('jobs')
 
 def check(condition, message)
@@ -18,7 +17,7 @@ def commands(job)
 end
 
 android_jobs = %w[build-android build-fdroid]
-builds = android_jobs + %w[build-ios]
+builds = android_jobs
 check(jobs.keys.to_set == (builds + %w[lint upload publish-google-play]).to_set, 'CI jobs changed without preserving the validation graph')
 builds.each do |id|
   check(Array(jobs.fetch(id).fetch('needs')) == ['lint'], "#{id} must start after the fast lint gate")
@@ -29,7 +28,6 @@ end
 dispatches = {
   'all' => builds,
   'android' => %w[build-android],
-  'ios' => %w[build-ios],
   'fdroid' => %w[build-fdroid],
   'google-play' => [],
 }
@@ -37,7 +35,7 @@ triggers = workflow['on'] || workflow[true]
 %w[push pull_request].each do |event|
   check(triggers.dig(event, 'branches') == %w[master release develop], "#{event} must automatically validate the maintained branches")
 end
-check(triggers.dig('push', 'tags') == ['**', '!plugin-sdk-v*'], 'App releases must retain tag builds without handling SDK tags')
+check(triggers.dig('push', 'tags') == ['**', '!plugin-sdk-v*', '!android-v*'], 'Skip SDK tags and locally published APK tags')
 check(triggers.dig('push', 'paths-ignore') == ['**.md', '**.yml'], 'Branch pushes must retain the existing documentation and YAML exclusions')
 check(triggers.dig('workflow_dispatch', 'inputs', 'target', 'options').to_set == dispatches.keys.to_set, 'Every supported dispatch target must be selectable')
 dispatches.each do |target, expected|
@@ -69,9 +67,6 @@ check(other_workflows.dig('dependabot', 'jobs', 'dependabot', 'if') == "github.e
 check(jobs.fetch('upload').fetch('needs').to_set == (builds + ['lint']).to_set, 'Publishing must wait for every validation job')
 official_repository = "github.repository == 'flaresocialapp/Flare'"
 check(jobs.fetch('upload').fetch('if') == "#{official_repository} && startsWith(github.ref, 'refs/tags/')", 'Official publishing must remain repository-restricted and tag-only')
-ios_job = jobs.fetch("build-ios")
-check(ios_job.fetch("runs-on") == "xcode-27", "iOS CI requires the Xcode 27 hosted runner")
-check(!ios_job.fetch("if").include?("github.repository"), "The iOS build must run for fork PRs without signing credentials")
 android_jobs.each do |id|
   steps = jobs.fetch(id).fetch('steps')
   release = steps.find { |step| step.fetch('run', '').include?(':app:assembleRelease') }
@@ -125,17 +120,6 @@ Dir.mktmpdir('flare-google-play-credentials') do |fixture|
     stdout, _, status = Open3.capture3(env.merge(name => ''), 'bash', '-e', '-c', credentials.fetch('run'), chdir: fixture)
     check(!status.success? && stdout.include?("#{name} is not set") && !File.exist?(marker), "Missing #{name} must fail before signing or building a fallback variant")
   end
-end
-
-{ 'build-ios' => 'iosSimulatorArm64' }.each do |id, target|
-  steps = jobs.fetch(id).fetch('steps')
-  test = steps.find { |step| step.fetch('run', '').include?("./gradlew #{target}Test ") }
-  check(test && test.fetch('run').include?('--no-daemon'), "#{target} tests must run in the app job with an independent JVM")
-  build = steps.index { |step| step.fetch('run', '').match?(/xcodebuild build-for-testing/) }
-  check(build && steps.index(test) < build, "#{target} tests must populate library outputs before the app build")
-  reports = steps.find { |step| step.dig('with', 'name') == "apple-#{target}-test-reports" }
-  check(reports && reports['if'] == 'always()', "#{target} reports must remain available after failures")
-  check(reports.dig('with', 'path').lines.map(&:strip).to_set == %w[**/build/test-results/** **/build/reports/tests/**].to_set, "#{target} reports must retain test results and HTML reports")
 end
 
 android_emulator_script = android_regressions.dig('with', 'script').to_s
@@ -220,75 +204,14 @@ end
 regression_reports = android_steps.find { |step| step.dig("with", "name") == "android-ui-regression-reports" }
 check(regression_reports && regression_reports["if"] == "failure() && steps.android-ui-regressions.outcome == 'failure'", "Android instrumentation reports must survive regression failures")
 
-ios = commands(jobs.fetch('build-ios'))
-expected_selectors = %w[
-  TimelineControllerTests/ProxyPlaybackLifecycleTests
-  TimelineControllerTests/ProxyImageLifecycleTests
-  TimelineControllerTests/WebViewProxyTests
-  TimelineControllerTests/LoginCookieSnapshotTests
-  TimelineControllerTests/UgoiraPlaybackTests
-  TimelineControllerTests/VideoControlViewTests
-  TimelineControllerTests/ProfileTimelinePagerTests
-  TimelineControllerTests/TimelineControllerIntegrationTests/testSingleMediaLimitUsesStableWindowAndEmbeddedViewportGeometry
-  TimelineControllerTests/TimelineControllerIntegrationTests/testViewportHeightChangeResizesSingleMediaAndPreservesReadingPosition
-  TimelineControllerTests/TimelineControllerIntegrationTests/testSingleMediaLimitSwitchKeepsReadingPosition
-  TimelineControllerTests/TimelineControllerIntegrationTests/testLongPostExpandsDownwardFromItsPreview
-  TimelineControllerTests/TimelineControllerIntegrationTests/testContentWarningRevealsTextDownward
-  TimelineControllerTests/TimelineControllerIntegrationTests/testLongPostExpansionKeepsTimelineColumns
-  TimelineControllerTests/TimelineControllerIntegrationTests/testReboundTimelineCellUsesTheMatchingCachedHeight
-  TimelineControllerTests/TimelineControllerIntegrationTests/testExpandedHeightCanLayOutTheCurrentRowWithoutBeingReusedByAnotherCell
-  TimelineControllerTests/TimelineControllerIntegrationTests/testDetailAccessoryReusesItsHostUntilTheSelectedFilterChanges
-  TimelineControllerTests/TimelineControllerIntegrationTests/testDetailTabsFollowThePostWhileCommentsAreLoading
-  TimelineControllerTests/TimelineControllerIntegrationTests/testSortingCommentsKeepsTheMeasuredHeightOfAStillLoadedComment
-  TimelineControllerTests/TimelineControllerIntegrationTests/testSortingCommentsDiscardsTheExpandedHeightOfAnOffscreenComment
-  TimelineControllerTests/RichTextUIViewTests/testPlainCommentReusesItsLabelWhenTheTextIsReplaced
-  TimelineControllerTests/TimelineRefreshAnimationTests
-  TimelineControllerTests/FlareTextColorTests
-  TimelineControllerTests/FlareTextColorIntegrationTests
-  TimelineControllerTests/DateTimeTextTests
-  TimelineControllerTests/StatusShareTests
-  TimelineControllerTests/TimelineMediaPreviewTests/testSwiftUIMediaKeepsItsInitialHeightWhenLazyRowsAppearAndReturn
-  TimelineControllerTests/TimelineMediaPreviewTests/testSwiftUIMediaIgnoresPlaybackViewportAndChromeInsetsButRespondsToResize
-  iOSTests/VideoPlaybackSessionTests
-  iOSTests/LivePhotoExportTests
-  iOSTests/MediaPlaybackMemoryTests
-  iOSTests/TimelinePlaybackCoordinatorTests
-  iOSTests/MediaTransferCancellationTests
-  iOSTests/ProfileTabSelectionTests
-  iOSTests/StateViewTests
-  iOSTests/FlareGlassButtonTests
-  iOSTests/TimelineCollectionViewTests/testRefreshCollapseAppliesAPendingPrependBookmarkBeforeAnimating
-  MediaViewerInteractionTests/TimelineMediaScrollTests
-  MediaViewerInteractionTests/MediaViewerInteractionTests/testVideoSummaryControlsStayBelowGrabberWithZeroHeightProposal
-  MediaViewerInteractionTests/MediaViewerInteractionTests/testTranslationErrorDetailsAreOnlyAccessibleFromFailureAlertWithPost
-  MediaViewerInteractionTests/MediaViewerInteractionTests/testTranslationErrorDetailsAreOnlyAccessibleFromFailureAlertWithoutPost
-]
-check(ios.scan(/-only-testing:([^\s]+)/).flatten.to_set == expected_selectors.to_set, 'iOS CI must select the expected regressions')
-check(ios.scan('xcodebuild build-for-testing').size == 1, 'iOS regression targets must be built once')
-check(ios.scan('xcodebuild test-without-building').size == 3 && !ios.match?(/xcodebuild test\s/), 'iOS regressions must reuse the built products')
-check(ios.scan('-scheme CI-iOS').size == 5, 'iOS builds and tests must use the same scheme')
-check(ios.scan('-derivedDataPath build/DerivedData').size == 5, 'iOS builds and tests must use the same products directory')
-check(ios.include?('xcodebuild -resolvePackageDependencies') && ios.include?('-disableAutomaticPackageResolution'), 'iOS builds must resolve Swift packages with retry before building')
+release = load_yaml.call(File.join(root, '.github/workflows/android-apk-release.yml'))
+check((release['on'] || release[true]).keys == ['workflow_dispatch'], 'APK publishing must require explicit dispatch')
+release_jobs = release.fetch('jobs')
+check(release_jobs.keys.to_set == %w[plan android publish].to_set, 'Only Android can be released')
+check(release_jobs.dig('plan', 'if') == "github.repository == 'Natsuneko3/Flare' && github.ref == 'refs/heads/master'", 'Only the fork master may plan a release')
+check(Array(release_jobs.dig('android', 'needs')) == ['plan'], 'Build the reserved Android version')
+check(release_jobs.dig('publish', 'needs').to_set == %w[plan android].to_set, 'Verify the APK before publication')
+downloads = release_jobs.dig('publish', 'steps').select { |step| step.fetch('uses', '').start_with?('actions/download-artifact@') }
+check(downloads.map { |step| step.dig('with', 'name') } == ['android-update'], 'Only publish the Android artifact')
 
-targets = project.fetch('targets')
-check(targets.values.all? { |target| target.fetch('platform') == 'iOS' }, 'Every Xcode target must build for iOS')
-owners = targets.select { |_, target| Array(target['preBuildScripts']).any? { |script| script['name'] == 'Compile Kotlin' } }.keys
-check(owners == ['FlareAppleCore'], 'FlareAppleCore must be the sole Kotlin framework build owner')
-%w[iOS FlareAppleUI iOSTests TimelineControllerTests MediaViewerInteractionTests].each do |name|
-  pending = [name]
-  visited = Set.new
-  until pending.empty?
-    current = pending.shift
-    next unless visited.add?(current)
-    pending.concat(Array(targets.fetch(current)['dependencies']).map { |dependency| dependency['target'] }.compact)
-  end
-  check(visited.include?('FlareAppleCore'), "#{name} must wait for the Kotlin framework owner")
-end
-controller_deps = Array(targets.dig('TimelineControllerTests', 'dependencies')).select { |d| %w[FlareAppleCore FlareAppleUI].include?(d['target']) }
-check(controller_deps.all? { |d| d['link'] == false && d['embed'] == false }, 'TimelineControllerTests must not duplicate static frameworks already linked by its Flare test host')
-schemes = project.fetch('schemes')
-check(schemes.dig('CI-iOS', 'test', 'targets').to_set == (schemes.dig('iOS', 'test', 'targets') + ['TimelineControllerTests']).to_set, 'The CI scheme must compile all original iOS test targets')
-check(!File.read(File.join(root, '.github/workflows/android.yml')).include?('enableReleaseBinaryCache=true'), 'Release binary caching must stay disabled')
-check(!File.read(File.join(root, 'apple-shared/build.gradle.kts')).include?('-Xauto-cache-from'), 'Release project auto-caching must stay disabled')
-
-puts 'CI contracts passed: automatic triggers, dispatch targets, release gates, regression coverage, and one Kotlin framework owner'
+puts 'Android CI and manual APK release contracts passed'

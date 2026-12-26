@@ -33,11 +33,9 @@ import dev.dimension.flare.ui.route.DeeplinkRoute
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 internal const val MASTODON_PLATFORM_ID: String = "Mastodon"
 
-@HiddenFromObjC
 public data object MastodonPlatformSpec :
     PlatformSpec,
     LoginPlatformProvider by MastodonLoginProvider {

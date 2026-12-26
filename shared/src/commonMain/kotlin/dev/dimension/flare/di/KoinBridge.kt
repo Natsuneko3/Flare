@@ -6,12 +6,10 @@ import org.koin.core.component.inject
 import org.koin.core.parameter.ParametersDefinition
 import org.koin.core.qualifier.Qualifier
 import org.koin.mp.KoinPlatformTools
-import kotlin.native.HiddenFromObjC
 
 @PublishedApi
 internal object KoinBridge : KoinComponent
 
-@HiddenFromObjC
 public inline fun <reified T : Any> koinInject(
     qualifier: Qualifier? = null,
     mode: LazyThreadSafetyMode = KoinPlatformTools.defaultLazyMode(),
@@ -23,7 +21,6 @@ public inline fun <reified T : Any> koinInject(
         parameters = parameters,
     )
 
-@HiddenFromObjC
 public inline fun <reified T : Any> koinGet(
     qualifier: Qualifier? = null,
     noinline parameters: ParametersDefinition? = null,

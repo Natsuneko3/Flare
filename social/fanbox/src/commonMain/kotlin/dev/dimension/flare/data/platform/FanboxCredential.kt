@@ -1,7 +1,6 @@
 package dev.dimension.flare.data.platform
 
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 @Serializable
 public data class FanboxStoredCookie(
@@ -32,8 +31,6 @@ public data class FanboxCredential(
     val popPrivateKeyJwk: String? = null,
 )
 
-@HiddenFromObjC
 public const val FANBOX_HOST: String = "fanbox.cc"
 
-@HiddenFromObjC
 public const val FANBOX_WEB_HOST: String = "www.fanbox.cc"

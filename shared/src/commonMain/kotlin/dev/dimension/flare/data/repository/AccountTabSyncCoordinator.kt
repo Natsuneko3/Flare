@@ -23,10 +23,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
-import kotlin.native.HiddenFromObjC
 
 @Single(createdAtStart = true)
-@HiddenFromObjC
 public class AccountTabSyncCoordinator internal constructor(
     private val accountRepository: AccountRepository,
     private val settingsRepository: SettingsRepository,

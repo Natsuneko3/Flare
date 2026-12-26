@@ -51,7 +51,6 @@ import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import okio.Source
 import org.koin.mp.KoinPlatformTools
-import kotlin.native.HiddenFromObjC
 
 public data class PluginManagementStateV1(
     val plugins: List<PluginManagementItemV1> = emptyList(),
@@ -133,7 +132,6 @@ public data class PluginInstallReviewV1(
 }
 
 /** The scope belongs to the application so installed platforms outlive the management screen. */
-@HiddenFromObjC
 public class PluginManagementPresenterV1(
     private val subsystem: PluginSubsystemV1,
     private val scope: CoroutineScope,
@@ -402,7 +400,6 @@ public class PluginManagementPresenterV1(
         return candidate.takeIf { fingerprint != subsystem.installer.packageFingerprint(installed) }
     }
 
-    @HiddenFromObjC
     public suspend fun inspect(source: Source): PluginInstallReviewV1 =
         runAction {
             clearPreview()

@@ -2,7 +2,6 @@ package dev.dimension.flare.data.model.appearance
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlin.native.HiddenFromObjC
 import dev.dimension.flare.data.datasource.microblog.PostActionLayoutConfig as AppearancePostActionLayoutConfig
 import dev.dimension.flare.data.model.AvatarShape as AppearanceAvatarShape
 import dev.dimension.flare.data.model.BottomBarBehavior as AppearanceBottomBarBehavior
@@ -14,7 +13,6 @@ import dev.dimension.flare.data.model.TimelineMediaLayout as AppearanceTimelineM
 import dev.dimension.flare.data.model.VideoAutoplay as AppearanceVideoAutoplay
 import dev.dimension.flare.data.model.appearance.PostLineSpacing as AppearancePostLineSpacing
 
-@HiddenFromObjC
 public object AppearanceKeys {
     public object Theme : Global<AppearanceTheme>("app.theme", AppearanceTheme.SYSTEM, AppearanceTheme.serializer())
 

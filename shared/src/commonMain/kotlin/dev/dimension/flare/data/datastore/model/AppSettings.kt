@@ -23,7 +23,6 @@ public data class AppSettings(
     val mangaReaderConfig: MangaReaderConfig = MangaReaderConfig(),
 ) {
     public companion object {
-        // for SwiftUI environment defaults
         public val default: AppSettings = AppSettings(version = "")
     }
 
@@ -136,7 +135,6 @@ public data class AppSettings(
                 } == true
 
         public companion object {
-            // for iOS
             public val default: AiConfig = AiConfig()
         }
 

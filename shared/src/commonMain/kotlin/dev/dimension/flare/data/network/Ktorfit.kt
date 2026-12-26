@@ -16,10 +16,7 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.encodedPath
 import kotlinx.serialization.json.Json
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public fun ktorfit(
     baseUrl: String,
     json: Json = JSON,
@@ -43,8 +40,6 @@ public fun ktorfit(
         )
     }
 
-@OptIn(ExperimentalObjCRefinement::class)
-@HiddenFromObjC
 public fun ktorClient(
     proxy: ProxyRef = ProxyRef.Global,
     protectRequestHeaders: Boolean = false,

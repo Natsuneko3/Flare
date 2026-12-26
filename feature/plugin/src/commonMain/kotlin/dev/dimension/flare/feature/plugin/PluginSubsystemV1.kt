@@ -50,10 +50,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.native.HiddenFromObjC
 
 /** Process-scoped plugin services and bounded, plugin-owned persistent storage. */
-@HiddenFromObjC
 public class PluginSubsystemV1 internal constructor(
     internal val appFiles: AppFileStore,
     pendingStore: PluginOAuthPendingStoreV1,

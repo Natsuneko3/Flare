@@ -14,7 +14,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 @Serializable
 @Immutable
@@ -190,7 +189,6 @@ public sealed class ActionMenu {
     }
 }
 
-@HiddenFromObjC
 public fun ImmutableList<ActionMenu>.applyPostActionLayout(config: PostActionLayoutConfig): ImmutableList<ActionMenu> {
     if (!config.enabled) return this
 
@@ -517,7 +515,6 @@ private fun ActionMenu.Item.isDisplayOnlyPostActionContainer(): Boolean =
         icon == UiIcon.More &&
         text == ActionMenu.Item.Text.Localized(ActionMenu.Item.Text.Localized.Type.More)
 
-@HiddenFromObjC
 public fun userActionsMenu(
     accountKey: MicroBlogKey?,
     userKey: MicroBlogKey,

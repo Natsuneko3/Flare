@@ -1,9 +1,7 @@
 package dev.dimension.flare.data.datasource.microblog
 
 import androidx.paging.PagingConfig
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public val pagingConfig: PagingConfig =
     PagingConfig(
         pageSize = 20,
@@ -11,7 +9,6 @@ public val pagingConfig: PagingConfig =
         initialLoadSize = 20,
     )
 
-@HiddenFromObjC
 public val offsetPagingConfig: PagingConfig
     get() =
         PagingConfig(

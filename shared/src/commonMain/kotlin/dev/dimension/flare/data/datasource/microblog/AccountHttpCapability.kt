@@ -1,10 +1,8 @@
 package dev.dimension.flare.data.datasource.microblog
 
 import kotlinx.serialization.Serializable
-import kotlin.native.HiddenFromObjC
 
 /** Authentication stays in the account's provider; callers inject the result only into approved requests. */
-@HiddenFromObjC
 public interface AccountHttpCapability {
     public val origins: Set<String>
 

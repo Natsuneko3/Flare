@@ -20,15 +20,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
 import okio.Buffer
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public data class PreparedAiImage(
     public val bytes: ByteArray,
     public val mimeType: String,
 )
 
-@HiddenFromObjC
 public class AiImagePreparer(
     private val compressor: ImageCompressor,
     private val clientFactory: (ProxyRef) -> HttpClient = ::mediaHttpClient,

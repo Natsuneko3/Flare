@@ -18,7 +18,6 @@ kotlin {
         platforms(
             FlarePlatform.ANDROID,
             FlarePlatform.JVM,
-            FlarePlatform.IOS,
         )
         ksp(
             libs.room.compiler,

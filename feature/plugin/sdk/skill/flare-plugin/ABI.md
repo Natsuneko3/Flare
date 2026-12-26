@@ -179,8 +179,7 @@ decide which controls to show.
 
 ## Invocation and state
 
-Native Apple targets use system JavaScriptCore, Android uses AndroidX JavaScriptEngine,
-and Compose Desktop uses QuickJS. Await/return required asynchronous work: the Host
+Android uses AndroidX JavaScriptEngine. JVM tests use QuickJS. Await/return required asynchronous work: the Host
 waits for started Host tasks before completing the invocation, but detached Promise
 rejections do not automatically fail it. Returned/awaited errors retain normal typed
 or fatal handling. Engine availability, version differences, cancellation, and resource
@@ -288,9 +287,7 @@ See [Host API requirements](references/manifest.md#host-api-versions).
 API v2 exposes headers only from requests the plugin explicitly makes to approved
 origins. It does not read browser traffic or maintain a Cookie jar. The plugin
 owns Cookie scope/deletion/expiry and any custom header/body token protocol.
-Native Apple can fold repeated headers; Set-Cookie is normalized into separate
-cookie-pair values, but raw header-line fidelity is unavailable. Native retries
-are platform dependent; see [HTTP behavior](references/runtime-http.md#http-request-and-response).
+For retry and header handling, see [HTTP behavior](references/runtime-http.md#http-request-and-response).
 
 ## Migrate an API v1 plugin
 

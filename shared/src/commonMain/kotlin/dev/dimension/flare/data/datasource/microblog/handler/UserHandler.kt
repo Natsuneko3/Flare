@@ -25,9 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
-import kotlin.native.HiddenFromObjC
 
-@HiddenFromObjC
 public class UserHandler(
     private val host: String,
     private val loader: UserLoader,
