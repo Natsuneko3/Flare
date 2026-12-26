@@ -7,6 +7,7 @@ import dev.dimension.flare.data.datasource.microblog.PostActionLayoutConfig
 import dev.dimension.flare.data.datastore.model.AppSettings
 import dev.dimension.flare.data.datastore.model.TimelineAutoRefreshInterval
 import dev.dimension.flare.data.model.AvatarShape
+import dev.dimension.flare.data.model.BottomBarBehavior
 import dev.dimension.flare.data.model.PostActionStyle
 import dev.dimension.flare.data.model.Theme
 import dev.dimension.flare.data.model.TimelineDisplayMode
@@ -102,6 +103,8 @@ public class SettingsPresenter : PresenterBase<SettingsPresenter.State>() {
 
             override fun updateShowBottomBarLabels(value: Boolean) = update(AppearanceKeys.ShowBottomBarLabels, value)
 
+            override fun updateBottomBarBehavior(value: BottomBarBehavior) = update(AppearanceKeys.BottomBarBehavior, value)
+
             override fun updateDeckMode(value: Boolean) = update(AppearanceKeys.DeckMode, value)
 
             override fun updateVideoAutoplay(value: VideoAutoplay) = update(AppearanceKeys.VideoAutoplay, value)
@@ -193,6 +196,8 @@ public class SettingsPresenter : PresenterBase<SettingsPresenter.State>() {
         public fun updateExpandContentWarning(value: Boolean)
 
         public fun updateShowBottomBarLabels(value: Boolean)
+
+        public fun updateBottomBarBehavior(value: BottomBarBehavior)
 
         public fun updateDeckMode(value: Boolean)
 

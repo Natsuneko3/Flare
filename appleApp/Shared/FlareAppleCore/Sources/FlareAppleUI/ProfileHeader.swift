@@ -7,6 +7,51 @@ public enum CommonProfileHeaderConstants {
     public static let avatarSize: CGFloat = 96
 }
 
+nonisolated public struct AccountSettingsMenuAction: Equatable, Sendable {
+    public let title: UiStrings
+    public let icon: UiIcon
+
+    public init(title: UiStrings, icon: UiIcon) {
+        self.title = title
+        self.icon = icon
+    }
+}
+
+nonisolated public enum AccountEditEntryPolicy {
+    public static func profileHeaderButtonTitle(
+        isMe: UiState<KotlinBoolean>,
+        availability: AccountSettingsAvailability
+    ) -> UiStrings? {
+        guard case .success(let isMeState) = onEnum(of: isMe),
+              isMeState.data.boolValue else {
+            return nil
+        }
+        if availability.canEditProfile {
+            return .accountEditProfile
+        }
+        if availability.hasAccountSettings {
+            return .accountSettingsTitle
+        }
+        return nil
+    }
+
+    public static func accountManagementMenuAction(
+        item: AccountsStateAccountItem
+    ) -> AccountSettingsMenuAction? {
+        guard item.account.platformAvailable else {
+            return nil
+        }
+        let availability = item.accountSettingsAvailability
+        if availability.canEditProfile {
+            return AccountSettingsMenuAction(title: .accountEditTitle, icon: .edit)
+        }
+        if availability.hasAccountSettings {
+            return AccountSettingsMenuAction(title: .accountSettingsTitle, icon: .settings)
+        }
+        return nil
+    }
+}
+
 private extension FollowButtonState {
     var titleKey: LocalizedStringKey {
         switch onEnum(of: self) {
@@ -39,6 +84,8 @@ public struct CommonProfileHeader: View {
     private let isMe: UiState<KotlinBoolean>
     private let bannerTopInset: CGFloat
     private let showsFollowButton: Bool
+    private let accountSettingsAvailability: AccountSettingsAvailability
+    private let onEditAccountClick: (() -> Void)?
     private let onFollowClick: (FollowButtonState) -> Void
     private let onFollowingClick: () -> Void
     private let onFansClick: () -> Void
@@ -50,6 +97,8 @@ public struct CommonProfileHeader: View {
         isMe: UiState<KotlinBoolean>,
         bannerTopInset: CGFloat = 0,
         showsFollowButton: Bool = true,
+        accountSettingsAvailability: AccountSettingsAvailability = AccountSettingsAvailability(canEditProfile: false, hasAccountSettings: false),
+        onEditAccountClick: (() -> Void)? = nil,
         onFollowClick: @escaping (FollowButtonState) -> Void,
         onFollowingClick: @escaping () -> Void,
         onFansClick: @escaping () -> Void
@@ -60,6 +109,8 @@ public struct CommonProfileHeader: View {
         self.isMe = isMe
         self.bannerTopInset = bannerTopInset
         self.showsFollowButton = showsFollowButton
+        self.accountSettingsAvailability = accountSettingsAvailability
+        self.onEditAccountClick = onEditAccountClick
         self.onFollowClick = onFollowClick
         self.onFollowingClick = onFollowingClick
         self.onFansClick = onFansClick
@@ -146,7 +197,16 @@ public struct CommonProfileHeader: View {
                     VStack {
                         Spacer()
                             .frame(height: headerHeight)
-                        if showsFollowButton, case .success(let data) = onEnum(of: isMe), !data.data.boolValue {
+                        if let onEditAccountClick,
+                           let buttonTitle = AccountEditEntryPolicy.profileHeaderButtonTitle(
+                               isMe: isMe,
+                               availability: accountSettingsAvailability
+                           ) {
+                            Button(action: onEditAccountClick) {
+                                Text(buttonTitle.text)
+                            }
+                            .flareGlassButton()
+                        } else if showsFollowButton, case .success(let data) = onEnum(of: isMe), !data.data.boolValue {
                             switch onEnum(of: followButtonState) {
                             case .success(let buttonState):
                                 VStack(spacing: 4) {
@@ -320,6 +380,8 @@ public struct ProfileHeader: View {
     private let followButtonState: UiState<FollowButtonState>
     private let isMe: UiState<KotlinBoolean>
     private let bannerTopInset: CGFloat
+    private let accountSettingsAvailability: AccountSettingsAvailability
+    private let onEditAccountClick: (() -> Void)?
     private let onFollowClick: (UiProfile, FollowButtonState) -> Void
     private let onFollowingClick: (MicroBlogKey) -> Void
     private let onFansClick: (MicroBlogKey) -> Void
@@ -330,6 +392,8 @@ public struct ProfileHeader: View {
         followButtonState: UiState<FollowButtonState>,
         isMe: UiState<KotlinBoolean>,
         bannerTopInset: CGFloat = 0,
+        accountSettingsAvailability: AccountSettingsAvailability = AccountSettingsAvailability(canEditProfile: false, hasAccountSettings: false),
+        onEditAccountClick: (() -> Void)? = nil,
         onFollowClick: @escaping (UiProfile, FollowButtonState) -> Void,
         onFollowingClick: @escaping (MicroBlogKey) -> Void,
         onFansClick: @escaping (MicroBlogKey) -> Void
@@ -339,6 +403,8 @@ public struct ProfileHeader: View {
         self.followButtonState = followButtonState
         self.isMe = isMe
         self.bannerTopInset = bannerTopInset
+        self.accountSettingsAvailability = accountSettingsAvailability
+        self.onEditAccountClick = onEditAccountClick
         self.onFollowClick = onFollowClick
         self.onFollowingClick = onFollowingClick
         self.onFansClick = onFansClick
@@ -359,6 +425,8 @@ public struct ProfileHeader: View {
                 followButtonState: followButtonState,
                 isMe: isMe,
                 bannerTopInset: bannerTopInset,
+                accountSettingsAvailability: accountSettingsAvailability,
+                onEditAccountClick: onEditAccountClick,
                 onFollowClick: { followButtonState in onFollowClick(data.data, followButtonState) },
                 onFollowingClick: onFollowingClick,
                 onFansClick: onFansClick
@@ -373,6 +441,8 @@ public struct ProfileHeaderSuccess: View {
     private let followButtonState: UiState<FollowButtonState>
     private let isMe: UiState<KotlinBoolean>
     private let bannerTopInset: CGFloat
+    private let accountSettingsAvailability: AccountSettingsAvailability
+    private let onEditAccountClick: (() -> Void)?
     private let onFollowClick: (FollowButtonState) -> Void
     private let onFollowingClick: (MicroBlogKey) -> Void
     private let onFansClick: (MicroBlogKey) -> Void
@@ -383,6 +453,8 @@ public struct ProfileHeaderSuccess: View {
         followButtonState: UiState<FollowButtonState>,
         isMe: UiState<KotlinBoolean>,
         bannerTopInset: CGFloat = 0,
+        accountSettingsAvailability: AccountSettingsAvailability = AccountSettingsAvailability(canEditProfile: false, hasAccountSettings: false),
+        onEditAccountClick: (() -> Void)? = nil,
         onFollowClick: @escaping (FollowButtonState) -> Void,
         onFollowingClick: @escaping (MicroBlogKey) -> Void,
         onFansClick: @escaping (MicroBlogKey) -> Void
@@ -392,6 +464,8 @@ public struct ProfileHeaderSuccess: View {
         self.followButtonState = followButtonState
         self.isMe = isMe
         self.bannerTopInset = bannerTopInset
+        self.accountSettingsAvailability = accountSettingsAvailability
+        self.onEditAccountClick = onEditAccountClick
         self.onFollowClick = onFollowClick
         self.onFollowingClick = onFollowingClick
         self.onFansClick = onFansClick
@@ -404,6 +478,8 @@ public struct ProfileHeaderSuccess: View {
             followButtonState: followButtonState,
             isMe: isMe,
             bannerTopInset: bannerTopInset,
+            accountSettingsAvailability: accountSettingsAvailability,
+            onEditAccountClick: onEditAccountClick,
             onFollowClick: onFollowClick,
             onFollowingClick: {
                 onFollowingClick(user.key)

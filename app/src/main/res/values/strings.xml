@@ -58,6 +58,8 @@
     <string name="compose_select_accounts">Select posting accounts</string>
     <string name="compose_select_accounts_current">Select posting accounts. Selected: %1$s</string>
     <string name="compose_add_media">Add image or video</string>
+    <string name="compose_media_picker_photos_and_videos">Photos &amp; videos</string>
+    <string name="compose_media_picker_files">Files</string>
     <string name="compose_enable_poll">Add poll</string>
     <string name="compose_disable_poll">Remove poll</string>
     <string name="compose_add_poll_option">Add poll option</string>
@@ -76,6 +78,8 @@
     <string name="compose_queued">Post queued</string>
     <string name="compose_notification_success">Post sent</string>
     <string name="compose_notification_error">Failed to send post</string>
+    <string name="account_edit_notification_success">Profile updated</string>
+    <string name="account_edit_notification_error">Failed to update profile</string>
     <string name="compose_close_confirm_title">Save draft?</string>
     <string name="compose_close_confirm_message">You have unsaved changes. Save this as a draft before closing?</string>
     <string name="compose_save_draft">Save</string>
@@ -397,6 +401,7 @@
     <string name="settings_appearance_limit_single_media_height_description">Scale down tall single attachments when expanded to reduce screen space.</string>
     <string name="settings_appearance_media_layout">Media layout</string>
     <string name="settings_appearance_media_layout_description">Choose how multiple media items are arranged in timeline posts</string>
+    <string name="settings_appearance_media_layout_auto">Auto</string>
     <string name="settings_appearance_media_layout_grid">Grid</string>
     <string name="settings_appearance_media_layout_carousel">Carousel</string>
     <string name="settings_appearance_limit_media_grid_to_nine">Limit media grids to 9 items</string>
