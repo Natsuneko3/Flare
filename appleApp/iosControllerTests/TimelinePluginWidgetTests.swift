@@ -972,6 +972,7 @@ final class TimelinePluginWidgetTests: XCTestCase {
             pluginId: nil,
             authorSubtitleInternal: nil,
             communityNote: nil,
+            preferredMediaLayout: .grid,
             pluginWidgets: pluginWidgets
         )
     }

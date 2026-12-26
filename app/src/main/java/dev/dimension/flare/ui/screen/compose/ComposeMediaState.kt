@@ -57,7 +57,7 @@ internal class ComposeMediaState(
     val enabled get() = (config()?.maxCount ?: 0) > 0
     val enableAltText get() = altTextMaxLength > 0
     val altTextMaxLength get() = config()?.altTextMaxLength ?: 0
-    private val remaining get() = ((config()?.maxCount ?: 0) - entries.size).coerceAtLeast(0)
+    val remainingCount get() = ((config()?.maxCount ?: 0) - entries.size).coerceAtLeast(0)
 
     fun addMedia(uris: List<Uri>) {
         if (closed || !imagesAllowed()) return
@@ -65,7 +65,7 @@ internal class ComposeMediaState(
             uris
                 .distinct()
                 .filterNot { uri -> entries.any { it.media?.uri == uri } }
-                .take(remaining)
+                .take(remainingCount)
                 .map { Entry(createMedia(it)) }
     }
 
@@ -74,7 +74,7 @@ internal class ComposeMediaState(
         source: Any? = null,
     ) {
         if (closed || !imagesAllowed()) return
-        val accepted = uris.take(remaining)
+        val accepted = uris.take(remainingCount)
         if (accepted.isEmpty()) return
         if (pending.isEmpty()) importError = null
         accepted.forEach { uri ->

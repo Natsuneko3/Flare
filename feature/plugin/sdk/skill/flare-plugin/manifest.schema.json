@@ -360,6 +360,22 @@
           "type": "boolean",
           "default": true,
           "description": "Whether users may connect custom origins beyond recommendedOrigins (API v2 only when false; requires nonempty recommendedOrigins)."
+        },
+        "mediaLayout": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "grid",
+                "carousel"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default post media layout for this platform (API v2 only). Individual posts may override it via PostV1.preferredMediaLayout."
         }
       },
       "required": [
@@ -433,6 +449,42 @@
                 ],
                 "properties": {
                   "flare.datasource.timeline/v1": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "capabilities"
+            ],
+            "properties": {
+              "capabilities": {
+                "type": "object",
+                "properties": {
+                  "flare.datasource.account-edit/v1": true
+                },
+                "required": [
+                  "flare.datasource.account-edit/v1"
+                ]
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "capabilities"
+            ],
+            "properties": {
+              "capabilities": {
+                "type": "object",
+                "required": [
+                  "flare.datasource.profile/v1"
+                ],
+                "properties": {
+                  "flare.datasource.profile/v1": true
                 }
               }
             }
@@ -1990,6 +2042,9 @@
         "flare.datasource.account-capabilities/v1": {
           "$ref": "#/definitions/capability-account-capabilities"
         },
+        "flare.datasource.account-edit/v1": {
+          "$ref": "#/definitions/capability-account-edit"
+        },
         "flare.datasource.session-challenge/v1": {
           "$ref": "#/definitions/capability-session-challenge"
         }
@@ -2020,7 +2075,8 @@
         "Follow",
         "Block",
         "Mute",
-        "Info"
+        "Info",
+        "Settings"
       ]
     },
     "timelineDisplay": {
@@ -2838,6 +2894,52 @@
         }
       ]
     },
+    "capability-account-edit": {
+      "type": "object",
+      "description": "API v2 account-only profile editing. Requires flare.datasource.profile/v1; pair with flare.datasource.account-capabilities/v1 so existing accounts adopt it after upgrade without re-login.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/capability"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operations": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "load",
+                "update"
+              ],
+              "properties": {
+                "load": {
+                  "$ref": "#/definitions/operation"
+                },
+                "update": {
+                  "$ref": "#/definitions/operation"
+                }
+              }
+            },
+            "notificationFilters": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "relationActions": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "authOrigins": {
+              "type": "array",
+              "maxItems": 0
+            },
+            "challengeProbes": {
+              "type": "array",
+              "maxItems": 0
+            }
+          }
+        }
+      ]
+    },
     "capability-session-challenge": {
       "type": "object",
       "description": "API v2 account-only interactive WebView challenge recovery. Pair with flare.datasource.account-capabilities/v1 so existing accounts adopt it after upgrade without re-login.",
@@ -3122,6 +3224,9 @@
               "allowCustomOrigin": {
                 "const": true
               },
+              "mediaLayout": {
+                "type": "null"
+              },
               "loginMethods": {
                 "type": "array",
                 "items": {
@@ -3139,6 +3244,7 @@
                 "properties": {
                   "flare.datasource.timeline-page/v1": false,
                   "flare.datasource.account-http/v1": false,
+                  "flare.datasource.account-edit/v1": false,
                   "flare.datasource.session-challenge/v1": false,
                   "flare.datasource.manga/v1": false,
                   "flare.datasource.post/v1": {

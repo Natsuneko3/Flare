@@ -1262,7 +1262,7 @@ final class TimelineMediaPreviewTests: XCTestCase {
         host.view.addSubview(view)
         let items: [UiMedia] = (0..<4).map { fixture.media(path: "grid-\($0).png") }
 
-        func configure(_ layout: TimelineMediaLayout, sensitive: Bool = false, count: Int = 4) {
+        func configure(_ layout: PostMediaLayout, sensitive: Bool = false, count: Int = 4) {
             view.configure(data: Array(items.prefix(count)), sensitive: sensitive, cornerRadius: 16,
                            singleFollowsImageAspect: true, limitMediaGridToNine: true,
                            mediaLayout: layout, carouselLeadingPadding: 16, carouselTrailingPadding: 16)

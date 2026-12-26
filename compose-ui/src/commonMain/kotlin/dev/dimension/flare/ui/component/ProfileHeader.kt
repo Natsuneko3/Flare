@@ -35,6 +35,8 @@ import compose.icons.fontawesomeicons.solid.LocationDot
 import compose.icons.fontawesomeicons.solid.Lock
 import compose.icons.fontawesomeicons.solid.Robot
 import dev.dimension.flare.compose.ui.Res
+import dev.dimension.flare.compose.ui.account_edit_profile
+import dev.dimension.flare.compose.ui.account_settings_title
 import dev.dimension.flare.compose.ui.profile_field_location
 import dev.dimension.flare.compose.ui.profile_field_verified_link
 import dev.dimension.flare.compose.ui.profile_field_website
@@ -48,6 +50,7 @@ import dev.dimension.flare.compose.ui.profile_mark_bot
 import dev.dimension.flare.compose.ui.profile_mark_cat
 import dev.dimension.flare.compose.ui.profile_mark_locked
 import dev.dimension.flare.compose.ui.profile_mark_verified
+import dev.dimension.flare.data.datasource.microblog.account.AccountSettingsAvailability
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformErrorButton
@@ -81,6 +84,7 @@ public fun ProfileHeader(
     onFollowListClick: (userKey: MicroBlogKey) -> Unit,
     onFansListClick: (userKey: MicroBlogKey) -> Unit,
     modifier: Modifier = Modifier,
+    onEditAccountClick: () -> Unit = {},
 ) {
     val isBigScreen: Boolean = isBigScreen()
     ProfileHeader(
@@ -92,6 +96,7 @@ public fun ProfileHeader(
         onBannerClick = onBannerClick,
         onFollowListClick = onFollowListClick,
         onFansListClick = onFansListClick,
+        onEditAccountClick = onEditAccountClick,
     )
 }
 
@@ -107,6 +112,7 @@ public fun ProfileHeader(
     isBigScreen: Boolean = false,
     useCard: Boolean = !isBigScreen(),
     cardBelowBanner: Boolean = false,
+    onEditAccountClick: () -> Unit = {},
 ) {
     // Keep an open menu attached when the loaded header replaces its placeholder.
     val currentMenu by rememberUpdatedState(menu)
@@ -140,6 +146,7 @@ public fun ProfileHeader(
                 onFollowClick = state::follow,
                 onUnfollowClick = state::unfollow,
                 isMe = state.isMe,
+                accountSettingsAvailability = state.accountSettingsAvailability,
                 menu = headerMenu,
                 expandMatrices = isBigScreen,
                 useCard = useCard,
@@ -148,6 +155,7 @@ public fun ProfileHeader(
                 onBannerClick = onBannerClick,
                 onFollowListClick = onFollowListClick,
                 onFansListClick = onFansListClick,
+                onEditAccountClick = onEditAccountClick,
             )
         }
     }
@@ -164,9 +172,11 @@ private fun ProfileHeaderSuccess(
     onAvatarClick: () -> Unit,
     onBannerClick: () -> Unit,
     isMe: UiState<Boolean>,
+    accountSettingsAvailability: AccountSettingsAvailability,
     menu: @Composable RowScope.() -> Unit,
     onFollowListClick: (userKey: MicroBlogKey) -> Unit,
     onFansListClick: (userKey: MicroBlogKey) -> Unit,
+    onEditAccountClick: () -> Unit,
     useCard: Boolean,
     cardBelowBanner: Boolean,
     modifier: Modifier = Modifier,
@@ -251,6 +261,18 @@ private fun ProfileHeaderSuccess(
                                 }
                             }
                         }
+                    }
+                } else if (accountSettingsAvailability.isAvailable) {
+                    PlatformOutlinedButton(
+                        onClick = onEditAccountClick,
+                    ) {
+                        val labelRes =
+                            if (accountSettingsAvailability.canEditProfile) {
+                                Res.string.account_edit_profile
+                            } else {
+                                Res.string.account_settings_title
+                            }
+                        PlatformText(text = stringResource(labelRes))
                     }
                 }
             }

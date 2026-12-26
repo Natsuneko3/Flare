@@ -233,6 +233,14 @@ public fun PluginManifestV1.validate(methodTable: PluginMethodTableV1? = null): 
                 "Recommended origins and single-site origin restrictions require Host API v2",
             )
         }
+        if (platform.mediaLayout != null) {
+            check(
+                apiVersion >= 2,
+                "mediaLayout.version",
+                "platform.mediaLayout",
+                "Default media layout requires Host API v2",
+            )
+        }
         check(
             platform.recommendedOrigins.size <= 8,
             "recommendedOrigins.count",
@@ -308,6 +316,12 @@ public fun PluginManifestV1.validate(methodTable: PluginMethodTableV1? = null): 
                 "capability.version",
                 path,
                 "Session challenge requires plugin API v2",
+            )
+            check(
+                capabilityId != PluginAbiV1.Capabilities.ACCOUNT_EDIT || apiVersion >= 2,
+                "capability.version",
+                path,
+                "Account editing requires plugin API v2",
             )
             check(CAPABILITY_ID.matches(capabilityId), "capability.id", path, "Invalid capability ID")
             val knownOperations = PluginAbiV1.knownCapabilityOperations[capabilityId] ?: return@forEach
@@ -458,6 +472,15 @@ public fun PluginManifestV1.validate(methodTable: PluginMethodTableV1? = null): 
             )
         } else if (platform.hasOperation(PluginAbiV1.Capabilities.TIMELINE, "page")) {
             check(false, "timeline.missing", "platform.timelines", "Timeline capability requires a declared timeline")
+        }
+        if (PluginAbiV1.Capabilities.ACCOUNT_EDIT in platform.capabilities) {
+            check(
+                platform.hasOperation(PluginAbiV1.Capabilities.PROFILE, "byId") &&
+                    platform.hasOperation(PluginAbiV1.Capabilities.PROFILE, "byHandle"),
+                "accountEdit.profile",
+                "platform.capabilities.${PluginAbiV1.Capabilities.ACCOUNT_EDIT}",
+                "Account editing requires the profile capability",
+            )
         }
         if (platform.hasOperation(PluginAbiV1.Capabilities.TAB_CATALOG, "page")) {
             check(

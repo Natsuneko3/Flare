@@ -10,6 +10,7 @@ import dev.dimension.flare.data.datasource.microblog.ActionMenu
 import dev.dimension.flare.data.datasource.microblog.MicroblogDataSource
 import dev.dimension.flare.data.datasource.microblog.ProfileTab
 import dev.dimension.flare.data.datasource.microblog.UnavailableMicroblogDataSource
+import dev.dimension.flare.data.datasource.microblog.account.AccountSettingsAvailability
 import dev.dimension.flare.data.datasource.microblog.accountKeyOrNull
 import dev.dimension.flare.data.datasource.microblog.accountProfileFlow
 import dev.dimension.flare.data.datasource.microblog.capabilities
@@ -49,6 +50,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -183,6 +186,25 @@ public class ProfilePresenter(
             }
         val isMeBool = isMe.takeSuccess() == true
         val capabilities = currentService?.capabilities
+        val accountSettings = capabilities?.accountSettings
+        val accountSettingsAvailability =
+            if (isMeBool && currentService != null && currentService !== UnavailableMicroblogDataSource && accountSettings != null) {
+                key(currentService, accountSettings) {
+                    val initial =
+                        remember(accountSettings) {
+                            (accountSettings.availability as? StateFlow<AccountSettingsAvailability>)?.value
+                                ?: AccountSettingsAvailability()
+                        }
+                    produceState(initial) {
+                        accountSettings.availability
+                            .catch { emit(AccountSettingsAvailability()) }
+                            .distinctUntilChanged()
+                            .collect { value = it }
+                    }.value
+                }
+            } else {
+                AccountSettingsAvailability()
+            }
         val directMessage = capabilities?.directMessage
         val canSendMessage =
             if (!isMeBool && userKey != null && directMessage != null) {
@@ -251,6 +273,7 @@ public class ProfilePresenter(
             actions = profileMenus,
             myAccountKey = myAccountKey,
             tabs = tabs,
+            accountSettingsAvailability = accountSettingsAvailability,
         ) {
             override fun follow(userKey: MicroBlogKey) {
                 service.onSuccess { service ->
@@ -438,6 +461,7 @@ public abstract class ProfileState(
     public val actions: ImmutableList<ActionMenu>,
     public val myAccountKey: UiState<MicroBlogKey>,
     public val tabs: UiState<ImmutableList<Tab>>,
+    public val accountSettingsAvailability: AccountSettingsAvailability = AccountSettingsAvailability(),
 ) {
     public abstract fun follow(userKey: MicroBlogKey)
 

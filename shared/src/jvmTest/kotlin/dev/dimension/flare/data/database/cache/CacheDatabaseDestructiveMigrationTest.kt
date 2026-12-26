@@ -5,9 +5,13 @@ import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import dev.dimension.flare.data.database.buildCacheDatabase
+import dev.dimension.flare.data.database.cache.model.DbMangaChapterProgress
+import dev.dimension.flare.data.database.cache.model.DbMangaState
 import dev.dimension.flare.data.database.cache.model.DbPagingTimeline
 import dev.dimension.flare.model.AccountType
+import dev.dimension.flare.model.DbAccountType
 import dev.dimension.flare.model.MicroBlogKey
+import dev.dimension.flare.ui.model.MangaReadingDirection
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
@@ -15,6 +19,57 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CacheDatabaseDestructiveMigrationTest {
+    @Test
+    fun mangaStateAndChaptersSurviveV57MigrationAndV59Reopen() =
+        runTest {
+            val key = MicroBlogKey("same-series", "example.social")
+            val owners =
+                listOf<DbAccountType>(
+                    AccountType.Specific(MicroBlogKey("first", "example.social")),
+                    AccountType.Specific(MicroBlogKey("second", "example.social")),
+                    AccountType.GuestPlugin("reader", "example.social"),
+                )
+            val states =
+                owners.mapIndexed { index, owner ->
+                    DbMangaState(
+                        accountType = owner,
+                        mangaKey = key,
+                        lastChapterId = "chapter-$index",
+                        lastPageIndex = 3 + index,
+                        lastReadAt = 1000L + index,
+                        readerModeOverride = if (index == 0) MangaReadingDirection.Rtl else MangaReadingDirection.Webtoon,
+                        chapterSortDescending = index != 0,
+                    )
+                }
+            val chapters =
+                owners.mapIndexed { index, owner ->
+                    DbMangaChapterProgress(owner, key, "shared-chapter", index + 2, 12, index == 0, 2000L + index)
+                }
+            for (version in listOf(57, 59)) {
+                val file = Files.createTempFile("flare-manga-v$version", ".db")
+                val path = file.toAbsolutePath().toString()
+                try {
+                    withCache(path) { db ->
+                        states.forEach { db.mangaProgressDao().upsertState(it) }
+                        chapters.forEach { db.mangaProgressDao().upsertChapter(it) }
+                    }
+                    if (version == 57) {
+                        BundledSQLiteDriver().open(path).use { connection ->
+                            connection.execSQL("ALTER TABLE DbPagingTimeline DROP COLUMN replyPreview")
+                            connection.execSQL("PRAGMA user_version = 57")
+                        }
+                    }
+                    withCache(path) { db ->
+                        val dao = db.mangaProgressDao()
+                        states.forEach { assertEquals(it, dao.getState(it.accountType, key)) }
+                        chapters.forEach { assertEquals(it, dao.getChapter(it.accountType, key, it.chapterId)) }
+                    }
+                } finally {
+                    Files.deleteIfExists(file)
+                }
+            }
+        }
+
     @Test
     fun masterV56CacheWithoutMangaTablesIsSilentlyRebuiltAtCurrentVersion() =
         runTest {
