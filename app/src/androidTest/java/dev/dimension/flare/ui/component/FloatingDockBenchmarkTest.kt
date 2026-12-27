@@ -141,7 +141,7 @@ class FloatingDockBenchmarkTest {
                         repeat(3) { index ->
                             val material = Material.entries[(index + round) % 3]
                             val done = CountDownLatch(1)
-                            val frames = Frames()
+                            val frames = Frames(material)
                             scenario.onActivity { host ->
                                 host.window.addOnFrameMetricsAvailableListener(frames, handler)
                                 host.setContent {
@@ -273,7 +273,6 @@ class FloatingDockBenchmarkTest {
                         .size
                 check(frames.lanes == if (gallery) 3 else 1) { "Unexpected columns: " + frames.lanes }
             }
-            frames.path = if (material == Material.Original) "haze-internal-unknown" else material.name
             frames.start = System.nanoTime()
             val refresh =
                 launch {
@@ -353,12 +352,18 @@ class FloatingDockBenchmarkTest {
         }
     }
 
-    private class Frames :
+    private class Frames(
+        private val material: Material,
+    ) :
         Window.OnFrameMetricsAvailableListener,
         Player.Listener,
         AnalyticsListener {
         val rates = mutableSetOf<Float>()
-        var path = "pending"
+        // One instance per scene, material and round. A static dock can be replayed
+        // without another Compose draw after the preparation period.
+        private var setupLast: String? = null
+        private val setupPaths = linkedSetOf<String>()
+        private val windowPaths = linkedSetOf<String>()
         var lanes = 0
         var firstFrames = 0
         var switched = 0
@@ -374,8 +379,14 @@ class FloatingDockBenchmarkTest {
             renderer: String,
             recorded: Boolean,
         ) {
-            if (System.nanoTime() !in start until end) return
-            path = renderer
+            val now = System.nanoTime()
+            if (now < start) {
+                setupLast = renderer
+                setupPaths += renderer
+                return
+            }
+            if (now >= end) return
+            windowPaths += renderer
             draws++
             if (recorded) records++
             if (renderer != "lens") fallbacks++
@@ -442,7 +453,22 @@ class FloatingDockBenchmarkTest {
         @Synchronized
         fun report(): String {
             check(total.isNotEmpty())
-            check(path != "Portable" && path != "pending") { "Portable renderer did not draw" }
+            val source =
+                when {
+                    material != Material.Portable -> "configured"
+                    windowPaths.isNotEmpty() -> "window"
+                    setupLast != null -> "setup-only"
+                    else -> "unobserved"
+                }
+            check(source != "unobserved") { "Portable path=unknown pathSource=$source draws=$draws setupLast=none" }
+            val path =
+                when (material) {
+                    Material.Original -> "haze-internal-unknown"
+                    Material.Solid -> material.name
+                    Material.Portable -> windowPaths.singleOrNull() ?: if (draws == 0) "unknown" else "mixed"
+                }
+
+            fun Set<String>.paths() = if (isEmpty()) "none" else joinToString(",")
 
             fun List<Long>.ms(p: Double) = if (isEmpty()) null else sorted()[ceil(size * p).toInt() - 1] / 1e6
             return "n=${total.size} lost=$dropped invalid=$invalid submitHz=${total.size * 1e9 / (end - start)} " +
@@ -450,6 +476,7 @@ class FloatingDockBenchmarkTest {
                 "p50=${total.ms(.50)} p95=${total.ms(.95)} p99=${total.ms(.99)} " +
                 "gpuN=${gpu.size} gpu50=${gpu.ms(.50)} gpu95=${gpu.ms(.95)} gpu99=${gpu.ms(.99)} " +
                 "displayHz=$rates lanes=$lanes path=$path draws=$draws records=$records fallback=$fallbacks " +
+                "pathSource=$source setupLast=${setupLast ?: "none"} setupPaths=${setupPaths.paths()} windowPaths=${windowPaths.paths()} " +
                 "first=$firstFrames same=$reused switch=$switched videoDrops=$videoDrops"
         }
     }
