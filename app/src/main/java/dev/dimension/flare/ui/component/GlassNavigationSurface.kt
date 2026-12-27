@@ -17,6 +17,7 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 internal fun GlassNavigationSurface(
     hazeState: HazeState,
+    floating: Boolean,
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = RoundedCornerShape(50),
     tint: Color = MaterialTheme.colorScheme.surface,
@@ -27,18 +28,27 @@ internal fun GlassNavigationSurface(
     val border =
         BorderStroke(
             0.5.dp,
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.08f)),
-            ),
+            if (floating) {
+                Brush.linearGradient(
+                    0f to Color.White.copy(alpha = 0.58f),
+                    0.36f to Color.White.copy(alpha = 0.12f),
+                    0.7f to Color.Black.copy(alpha = 0.08f),
+                    1f to Color.White.copy(alpha = 0.35f),
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.08f)),
+                )
+            },
         )
     val glassContent: @Composable () -> Unit = {
         Box(
             modifier =
-                Modifier.navigationGlass(
-                    hazeState = hazeState,
-                    shape = shape,
-                    tint = tint,
-                ),
+                if (floating) {
+                    Modifier.portableDockGlass(hazeState, tint)
+                } else {
+                    Modifier.navigationGlass(hazeState, shape, tint)
+                },
             contentAlignment = Alignment.Center,
         ) {
             content()

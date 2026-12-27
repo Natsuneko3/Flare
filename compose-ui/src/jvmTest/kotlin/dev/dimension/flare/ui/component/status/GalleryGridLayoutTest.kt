@@ -93,6 +93,40 @@ class GalleryGridLayoutTest {
     }
 
     @Test
+    fun switchingBetweenThreeColumnGalleryAndCardsTracksTheCurrentFoldWidth() {
+        var width by mutableStateOf(360.dp)
+        var mode by mutableStateOf(TimelineDisplayMode.Gallery)
+        compose.setContent {
+            FluentTheme {
+                CompositionLocalProvider(
+                    LocalTimelineAppearance provides TimelineAppearance(timelineDisplayMode = mode),
+                    LocalDensity provides Density(1f),
+                ) {
+                    LazyStatusVerticalStaggeredGrid(
+                        modifier = Modifier.width(width).height(400.dp),
+                        allowGalleryMode = true,
+                        galleryStyle = TimelineGalleryStyle.PureImageThreeColumn,
+                    ) {
+                        testTiles()
+                    }
+                }
+            }
+        }
+
+        assertEquals(3, laneCount())
+        compose.runOnIdle { mode = TimelineDisplayMode.Card }
+        assertEquals(1, laneCount())
+        compose.runOnIdle { width = 750.dp }
+        assertEquals(2, laneCount())
+        compose.runOnIdle { mode = TimelineDisplayMode.Gallery }
+        assertEquals(4, laneCount())
+        compose.runOnIdle { mode = TimelineDisplayMode.Plain }
+        assertEquals(2, laneCount())
+        compose.runOnIdle { width = 360.dp }
+        assertEquals(1, laneCount())
+    }
+
+    @Test
     fun profileMediaGridStaysMultiColumnInSplitPaneWidths() {
         var width by mutableStateOf(380.dp)
         compose.setContent {

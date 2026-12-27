@@ -189,7 +189,7 @@ internal fun HomeTimelineScreen(
                 if (tabs.isEmpty()) {
                     item { HomeTabsEmpty(toTabSettings, Modifier.fillParentMaxSize().windowInsetsPadding(WindowInsets.systemBars)) }
                 }
-                items(tabs) { tab ->
+                items(tabs, key = { it.id }) { tab ->
                     val tabItemState by producePresenter("tabItemState_${tab.id}") {
                         val backStack =
                             remember {
@@ -626,7 +626,7 @@ internal fun TimelineItemContent(
         )
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
-    val currentSourceKey = item.id to item.contentSourceKey
+    val currentSourceKey = remember(item) { item.id to item.contentSourceKey }
     val scope = rememberCoroutineScope()
     val buttonRefreshCoordinator =
         remember(currentSourceKey) {
@@ -636,12 +636,15 @@ internal fun TimelineItemContent(
         rememberTimelineItemPresenterWithLazyListState(
             item = item,
             holdCurrentItems = buttonRefreshCoordinator.isRefreshing,
+            // This screen has no unread-count banner. Reading position is tracked separately.
+            trackNewPosts = false,
             isHomeTimeline = isHomeTimeline,
             isCurrentlyVisible = isCurrentlyVisible && lifecycleState == Lifecycle.State.RESUMED,
             lazyStaggeredGridState = lazyStaggeredGridState,
             leadingItemCount = if (changeLogState?.changeLog != null && changeLogState.shouldShowChangeLog.takeSuccessOr(false)) 1 else 0,
         )
     val latestState by rememberUpdatedState(state)
+    val displayedListState = state.displayedListState
     val latestVisibility by rememberUpdatedState(isCurrentlyVisible)
     val latestSourceKey by rememberUpdatedState(currentSourceKey)
     val expandBottomBar = LocalExpandBottomBar.current
@@ -795,11 +798,6 @@ internal fun TimelineItemContent(
             latestState.reading?.showLatest()
         },
     )
-    LaunchedEffect(state.newPostsCount) {
-        if (state.newPostsCount > 0) {
-            state.onNewTootsShown()
-        }
-    }
     DisposableEffect(lifecycleOwner, buttonRefreshCoordinator) {
         val observer =
             androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -850,7 +848,7 @@ internal fun TimelineItemContent(
                     triggerButtonRefresh()
                     return@RegisterTabCallback
                 }
-                val sourceKey = item.id to item.contentSourceKey
+                val sourceKey = currentSourceKey
                 buttonRefreshCoordinator.onExternalRefreshStarted()
                 refreshTopTracker.notifyRefreshRequested()
                 scope.launch {
@@ -880,7 +878,7 @@ internal fun TimelineItemContent(
             if (isRefreshBusy()) {
                 return@RefreshContainer
             }
-            val sourceKey = item.id to item.contentSourceKey
+            val sourceKey = currentSourceKey
             buttonRefreshCoordinator.onExternalRefreshStarted()
             refreshTopTracker.notifyRefreshRequested()
             scope.launch {
@@ -912,7 +910,7 @@ internal fun TimelineItemContent(
                 changeLogState?.shouldShowChangeLog?.onSuccess {
                     changeLogState.changeLog?.let { changelog ->
                         if (it) {
-                            item {
+                            item(contentType = "timeline_changelog") {
                                 Column {
                                     AdaptiveCard {
                                         Column(
@@ -953,7 +951,7 @@ internal fun TimelineItemContent(
                     }
                 }
 
-                status(state.displayedListState, onLoadGap = state::loadGap)
+                status(displayedListState, onLoadGap = { latestState.loadGap(it) })
             }
         },
     )

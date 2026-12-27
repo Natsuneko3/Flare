@@ -89,6 +89,9 @@ android {
 
     buildTypes {
         debug {
+            if (providers.gradleProperty("flare.isolatedDockTest").orNull == "true") {
+                applicationIdSuffix = ".docktest"
+            }
             if (hasSigningProps) {
                 signingConfig = signingConfigs.getByName("flare")
             }

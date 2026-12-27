@@ -794,6 +794,7 @@ private fun SharedTransitionScope.BottomBar(
 
     GlassNavigationSurface(
         hazeState = hazeState,
+        floating = isFloating,
         shape = containerShape,
         modifier =
             modifier
@@ -837,6 +838,7 @@ private fun SharedTransitionScope.BottomBar(
                         "Only default items are supported in the bottom bar. Found: ${it::class.simpleName}"
                     }
                     if (isExpanded || it.selected) {
+                        val interactions = it.interactionSource ?: remember { MutableInteractionSource() }
                         ShortNavigationBarItem(
                             modifier =
                                 it.modifier
@@ -850,6 +852,7 @@ private fun SharedTransitionScope.BottomBar(
                                 Box(
                                     modifier =
                                         Modifier
+                                            .dockIconPress(interactions)
                                             .sharedElement(
                                                 rememberSharedContentState(
                                                     "item_icon_$index",
@@ -865,7 +868,7 @@ private fun SharedTransitionScope.BottomBar(
                             },
                             enabled = it.enabled,
                             label = if (isExpanded && showBottomBarLabels) it.label else null,
-                            interactionSource = it.interactionSource,
+                            interactionSource = interactions,
                         )
                     }
                 }

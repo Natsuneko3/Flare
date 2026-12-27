@@ -17,7 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,10 +95,6 @@ public fun LazyStatusVerticalStaggeredGrid(
         }
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
-    val viewportWidthPx by remember(state) {
-        snapshotFlow { state.layoutInfo.viewportSize.width }
-            .distinctUntilChanged()
-    }.collectAsState(0)
     val effectiveColumns =
         when {
             isPureImageThreeColumn -> PinterestGalleryGridCells
@@ -111,19 +107,28 @@ public fun LazyStatusVerticalStaggeredGrid(
         } else {
             horizontalArrangement
         }
-    val columnCount =
-        with(density) {
-            with(effectiveColumns) {
-                val horizontalPadding =
-                    multiColumnPadding.calculateStartPadding(layoutDirection).roundToPx() +
-                        multiColumnPadding.calculateEndPadding(layoutDirection).roundToPx()
-                calculateCrossAxisCellSizes(
-                    (viewportWidthPx - horizontalPadding).coerceAtLeast(0),
-                    effectiveHorizontalArrangement.spacing.roundToPx(),
-                ).size
+    // Both gallery presets always have multiple lanes. The grid measures their exact
+    // count on resize, so only card/plain layouts need a separate width observer.
+    val multipleColumns =
+        if (isGallery) {
+            true
+        } else {
+            val viewportWidthPx by remember(state) {
+                derivedStateOf { state.layoutInfo.viewportSize.width }
+            }
+            with(density) {
+                with(effectiveColumns) {
+                    val horizontalPadding =
+                        multiColumnPadding.calculateStartPadding(layoutDirection).roundToPx() +
+                            multiColumnPadding.calculateEndPadding(layoutDirection).roundToPx()
+                    calculateCrossAxisCellSizes(
+                        (viewportWidthPx - horizontalPadding).coerceAtLeast(0),
+                        effectiveHorizontalArrangement.spacing.roundToPx(),
+                    ).size > 1
+                }
             }
         }
-    val bigScreen = !isGallery && columnCount > 1
+    val bigScreen = !isGallery && multipleColumns
     val plainTimeline = !bigScreen && effectiveMode == TimelineDisplayMode.Plain
     val padding =
         when {
@@ -140,7 +145,7 @@ public fun LazyStatusVerticalStaggeredGrid(
         }
     val playbackScope = rememberCoroutineScope()
     val playback = remember(state) { TimelinePlaybackCoordinator(playbackScope) }
-    SideEffect { playback.multipleColumns = columnCount > 1 }
+    SideEffect { playback.multipleColumns = multipleColumns }
     DisposableEffect(playback) { onDispose { playback.close() } }
     LaunchedEffect(state, playback) {
         snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().collect { scrolling ->

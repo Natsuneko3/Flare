@@ -19,7 +19,9 @@ import dev.dimension.flare.di.AndroidKoinApplication
 import dev.dimension.flare.di.koinGet
 import dev.dimension.flare.feature.plugin.PluginSubsystemV1
 import dev.dimension.flare.ui.component.proxyImageFetcherFactory
+import dev.dimension.flare.ui.component.trimMediaImageResources
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.plugin.module.dsl.startKoin
@@ -39,7 +41,9 @@ class App :
         // Android 13 and earlier can still report foreground memory pressure.
         @Suppress("DEPRECATION")
         if (level >= TRIM_MEMORY_RUNNING_LOW) {
-            koinGet<CoroutineScope>().launch {
+            val scope = koinGet<CoroutineScope>()
+            scope.launch(Dispatchers.IO) { trimMediaImageResources() }
+            scope.launch {
                 koinGet<PluginSubsystemV1>().onMemoryPressure()
             }
         }
@@ -62,9 +66,7 @@ class App :
                     add(SvgDecoder.Factory())
                     add(AnimatedWebPDecoder.Factory())
                     add(VideoFrameDecoder.Factory())
-                    add(
-                        proxyImageFetcherFactory(),
-                    )
+                    add(proxyImageFetcherFactory())
                 }.allowPartialImage(false)
                 .crossfade(true)
                 .build()

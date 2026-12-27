@@ -29,7 +29,10 @@ internal class AnimatedPngDecoder(
             imageLoader: ImageLoader,
         ): Decoder? {
             // Probe without consuming bytes or copying unrelated image streams to disk.
-            if (!result.source.source().rangeEquals(0, PNG_SIGNATURE)) return null
+            val source = result.source.source()
+            if (!source.rangeEquals(0, PNG_SIGNATURE)) return null
+            // APNG requires acTL before the first IDAT. The fixed-size IHDR ends at byte 33.
+            if (source.rangeEquals(8, IHDR_HEADER) && source.rangeEquals(37, IDAT)) return null
             return if (APNGParser.isAPNG(result.source.file().toString())) {
                 AnimatedPngDecoder(result.source)
             } else {
@@ -39,6 +42,8 @@ internal class AnimatedPngDecoder(
 
         private companion object {
             private val PNG_SIGNATURE = "89504e470d0a1a0a".decodeHex()
+            private val IHDR_HEADER = "0000000d49484452".decodeHex()
+            private val IDAT = "49444154".decodeHex()
         }
     }
 }

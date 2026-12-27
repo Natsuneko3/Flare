@@ -47,6 +47,16 @@ class AnimatedDecoderFactoryTest {
     }
 
     @Test
+    fun staticImageDataAfterTheHeaderDoesNotCreateATemporaryFile() {
+        val png = "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154".decodeHex()
+        assertRejectedWithoutMaterializing(AnimatedPngDecoder.Factory(), png.toByteArray())
+        for (chunk in listOf("VP8 ", "VP8L")) {
+            val webP = "524946461600000057454250".decodeHex().toByteArray() + chunk.toByteArray()
+            assertRejectedWithoutMaterializing(AnimatedWebPDecoder.Factory(), webP)
+        }
+    }
+
+    @Test
     fun unrelatedAndTruncatedSourcesRemainAvailableToOtherDecoders() {
         val sources =
             listOf(

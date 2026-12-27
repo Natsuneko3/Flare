@@ -17,13 +17,11 @@ import coil3.network.NetworkRequest
 import coil3.network.NetworkResponse
 import coil3.network.NetworkResponseBody
 import coil3.network.httpHeaders
-import coil3.network.ktor3.asNetworkClient
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.data.network.ProxyNetwork
 import dev.dimension.flare.data.network.ProxySnapshot
-import dev.dimension.flare.data.network.mediaHttpClient
 import dev.dimension.flare.ui.model.UiMedia
 import kotlinx.coroutines.CancellationException
 import okio.Buffer
@@ -51,16 +49,11 @@ public fun proxyImageFetcherFactory(): NetworkFetcher.Factory =
                     request: NetworkRequest,
                     block: suspend (NetworkResponse) -> T,
                 ): T =
-                    mediaHttpClient((request.extras[imageProxy] ?: ProxyRef.Unbound)).let { client ->
-                        try {
-                            val onProgress = request.extras[downloadProgressListener]
-                            onProgress?.invoke(null)
-                            client.asNetworkClient().executeRequest(request) { response ->
-                                block(if (onProgress == null) response else response.reportingProgress(onProgress))
-                            }
-                        } finally {
-                            client.close()
-                            client.engine.close()
+                    mediaImageClients.use(request.extras[imageProxy] ?: ProxyRef.Unbound) { client ->
+                        val onProgress = request.extras[downloadProgressListener]
+                        onProgress?.invoke(null)
+                        client.executeRequest(request) { response ->
+                            block(if (onProgress == null) response else response.reportingProgress(onProgress))
                         }
                     }
             }
@@ -115,9 +108,12 @@ public fun ImageRequest.Builder.media(
     apply {
         data(data.url)
         extras[imageProxy] = data.proxy
-        memoryCacheKey("${snapshot?.key.orEmpty()}|${data.cacheKey}")
-        placeholderMemoryCacheKey(data.preview?.let { "${snapshot?.key.orEmpty()}|${it.cacheKey}" })
-        diskCacheKey(data.cacheKey)
+        val cacheKey = data.cacheKey
+        val prefix = snapshot?.key.orEmpty() + "|"
+        val previewKey = data.preview?.let { if (it.url == data.url) cacheKey else it.cacheKey }
+        memoryCacheKey(prefix + cacheKey)
+        placeholderMemoryCacheKey(previewKey?.let { prefix + it })
+        diskCacheKey(cacheKey)
         httpHeaders(
             NetworkHeaders
                 .Builder()
@@ -131,11 +127,14 @@ public fun ImageRequest.Builder.media(
 public fun rememberMediaProxySnapshot(media: UiMedia?): Result<ProxySnapshot>? {
     if (media?.isRemote != true) return null
     val revision by ProxyNetwork.changes.collectAsState()
-    val route by key(media.proxy) {
-        produceState<Result<ProxySnapshot>?>(null, revision) {
+    val proxy = media.proxy
+    val cached = remember(proxy, revision) { mediaProxySnapshots.peek(proxy) }
+    if (cached != null && cached.isValid) return Result.success(cached)
+    val route by key(proxy, revision) {
+        produceState<Result<ProxySnapshot>?>(null) {
             value =
                 try {
-                    Result.success(ProxyNetwork.snapshot(media.proxy))
+                    Result.success(mediaProxySnapshots.resolve(proxy))
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {

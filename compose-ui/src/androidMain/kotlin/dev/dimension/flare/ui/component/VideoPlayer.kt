@@ -180,6 +180,11 @@ public fun VideoPlayer(
     var started by remember { mutableStateOf(false) }
     var resumed by remember { mutableStateOf(false) }
     val route = rememberMediaProxySnapshot(media)
+    // A temporary empty route would preempt the current player, then prepare the same URL again.
+    if (media.isRemote && route == null) {
+        Box(modifier = modifier, content = idlePlaceholder)
+        return
+    }
     val playback = rememberTimelinePlayback()
     val request =
         remember(media, route) {
@@ -444,6 +449,17 @@ internal data class VideoRequest(
     val routeKey: String,
 ) {
     val uri: String get() = media.url
+
+    // Presentation metadata can change between a timeline, mini-player and viewer.
+    // The download URL also matters because proxyCallFactory uses it for origin checks.
+    fun canReuseSource(previous: VideoRequest?): Boolean =
+        previous != null &&
+            routeKey == previous.routeKey &&
+            media::class == previous.media::class &&
+            uri == previous.uri &&
+            media.proxy == previous.media.proxy &&
+            media.customHeaders == previous.media.customHeaders &&
+            media.downloadUrl == previous.media.downloadUrl
 }
 
 @Stable
@@ -535,11 +551,13 @@ public class SurfaceBindingManager(
             private var isSurfaceVisible = false
 
             override fun setPlaybackSpeed(speed: Float) {
+                if (playbackSpeed == speed) return
                 playbackSpeed = speed
                 if (activeBinding === this) applyPlaybackSpeed()
             }
 
             override fun setMuted(muted: Boolean) {
+                if (isMuted == muted) return
                 isMuted = muted
                 if (activeBinding === this && isSurfaceVisible) {
                     player.volume = if (isMuted) 0f else 1f
@@ -568,16 +586,22 @@ public class SurfaceBindingManager(
                         return
                     }
                     if (activeBinding === this) return
-                    transferring = activeRequest == request
-                    activeBinding?.setActive(false)
-                    transferring = false
+                    val reuse = request.canReuseSource(activeRequest) && player.playerError == null
+                    transferring = reuse
+                    try {
+                        activeBinding?.setActive(false)
+                    } finally {
+                        transferring = false
+                    }
                     retentionJob?.cancel()
+                    retentionJob = null
                     handoffJob?.cancel()
+                    handoffJob = null
                     activeBinding = this
                     activeHandoff = handoff
                     requestOwner = playback
                     if (handoff != null && !handoff.playWhenReady) player.pause()
-                    if (activeRequest != request || player.playerError != null) {
+                    if (!reuse) {
                         player.clearVideoSurface()
                         val sessionId = videoSizeTracker.beginSession()
                         activeVideoSizeDp = null
@@ -589,13 +613,13 @@ public class SurfaceBindingManager(
                         player.setMediaSource(source, startMs)
                         dispatchSessionBarrier(player, sessionId)
                         player.prepare()
-                        activeRequest = request
                     } else {
                         if (handoff != null && player.currentPosition != handoff.positionMs) {
                             player.seekTo(handoff.positionMs)
                         }
                         activeVideoSizeDp = videoSizeTracker.onSameSourceAttached(player.videoSize.toSizeDpOrNull())
                     }
+                    activeRequest = request
                     applyPlaybackSpeed()
                     player.volume = 0f
                     player.setAudioAttributes(audioAttributes, false)
@@ -611,7 +635,7 @@ public class SurfaceBindingManager(
                     player.volume = 0f
                     if (!transferring && playback.handoffUri != request.uri) {
                         player.pause()
-                    } else {
+                    } else if (!transferring) {
                         handoffJob?.cancel()
                         handoffJob =
                             scope.launch {
@@ -622,6 +646,8 @@ public class SurfaceBindingManager(
                     activeBinding = null
                     activeHandoff = null
                     callback(null)
+                    // A synchronous transfer has no idle period or delayed cleanup to schedule.
+                    if (transferring) return
                     retentionJob?.cancel()
                     retentionJob =
                         scope.launch {

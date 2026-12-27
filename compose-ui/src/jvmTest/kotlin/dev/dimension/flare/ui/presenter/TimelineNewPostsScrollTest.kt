@@ -60,7 +60,12 @@ class TimelineNewPostsScrollTest {
     fun scrollingRenderedPostsExcludesTheLeadingHeader() = checkScrolling(leadingHeader = true)
 
     @Test
-    fun scrollingWithoutNewPostsDoesNotSearchFromTheStartOfThePage() {
+    fun scrollingWithoutNewPostsDoesNotSearchFromTheStartOfThePage() = checkPageLookups(trackNewPosts = true)
+
+    @Test
+    fun homeWithoutBannerOrReadingDoesNotInspectPostsOnPublicationOrScroll() = checkPageLookups(trackNewPosts = false)
+
+    private fun checkPageLookups(trackNewPosts: Boolean) {
         val posts = posts(0..199).toImmutableList()
         val lookups = mutableListOf<Int>()
         val countedPosts =
@@ -84,7 +89,7 @@ class TimelineNewPostsScrollTest {
 
                     override suspend fun refreshSuspend() = Unit
                 }
-            val timeline = rememberTimelineWithLazyListState(base, scroll)
+            val timeline = rememberTimelineWithLazyListState(base, scroll, trackNewPosts = trackNewPosts)
             SideEffect { state = timeline }
             LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(300.dp, 150.dp), state = scroll) {
                 items(posts.size, key = { posts[it].stableItemKey }) { Box(Modifier.fillMaxWidth().height(100.dp)) }
@@ -92,6 +97,9 @@ class TimelineNewPostsScrollTest {
         }
         composeRule.waitUntil { state.listState is PagingState.Success }
         composeRule.runOnIdle {
+            if (!trackNewPosts) {
+                assertTrue(lookups.isEmpty(), "Unused tracking scanned the published page: ${lookups.take(8)}")
+            }
             lookups.clear()
             scroll.requestScrollToItem(120)
         }
@@ -99,6 +107,9 @@ class TimelineNewPostsScrollTest {
             assertEquals(120, scroll.firstVisibleItemIndex)
             assertEquals(0, state.newPostsCount)
             assertTrue(lookups.none { it < 100 }, "Scrolling searched old positions: ${lookups.take(8)}")
+            if (!trackNewPosts) {
+                assertTrue(lookups.isEmpty(), "Unused tracking examined the viewport: ${lookups.take(8)}")
+            }
         }
     }
 
@@ -113,6 +124,10 @@ class TimelineNewPostsScrollTest {
 
     @Test
     fun refreshingADeepTwoColumnListKeepsTheReadingItemAfterPrepends() = checkPrepend(columns = 2)
+
+    @Test
+    fun threeColumnHomeWithoutBannerStillRecordsTheReadingItemAfterPrepends() =
+        checkPrepend(columns = 3, targetIndex = 159, prependCount = 12, trackNewPosts = false)
 
     @Test
     fun refreshingAtTheTopKeepsTheOldHeadAndRecordsItsNewIndex() = checkPrepend(columns = 1, targetIndex = 0, offset = 0.0)
@@ -254,6 +269,7 @@ class TimelineNewPostsScrollTest {
         targetIndex: Int = 160,
         offset: Double = -25.0,
         prependCount: Int = 10,
+        trackNewPosts: Boolean = true,
     ) {
         val pages = MutableStateFlow(page(0..199))
         val scroll = LazyStaggeredGridState()
@@ -271,7 +287,7 @@ class TimelineNewPostsScrollTest {
 
                     override suspend fun refreshSuspend() = Unit
                 }
-            val timeline = rememberTimelineWithLazyListState(base, scroll)
+            val timeline = rememberTimelineWithLazyListState(base, scroll, trackNewPosts = trackNewPosts)
             SideEffect { state = timeline }
             LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(columns), Modifier.size(300.dp, 150.dp), state = scroll) {
                 paging.onSuccess {
