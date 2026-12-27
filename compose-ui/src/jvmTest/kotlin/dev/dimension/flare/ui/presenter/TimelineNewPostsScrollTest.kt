@@ -186,6 +186,40 @@ class TimelineNewPostsScrollTest {
     }
 
     @Test
+    fun alreadyPendingRestorationCanGrowItsPrefixDuringRefresh() {
+        val pages = MutableStateFlow(page(0..19))
+        val scroll = LazyStaggeredGridState()
+        val reading = Reading(TimelineReadingPosition(220, -15.0))
+        lateinit var state: TimelineWithLazyListState
+        composeRule.setContent {
+            val paging = pages.collectAsPagingItems().toPagingState()
+            val base =
+                object : TimelineItemPresenter.State {
+                    override val listState = paging
+                    override val reading = reading
+                    override val isRefreshing = true
+
+                    override fun refreshSync() = Unit
+
+                    override suspend fun refreshSuspend() = Unit
+                }
+            val timeline = rememberTimelineWithLazyListState(base, scroll, holdCurrentItems = true)
+            SideEffect { state = timeline }
+            LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(300.dp, 200.dp), state = scroll) {
+                timeline.displayedListState.onSuccess {
+                    items(itemCount, key = itemKey { it.stableItemKey }) { Box(Modifier.fillMaxWidth().height(100.dp)) }
+                }
+            }
+        }
+        composeRule.waitUntil { (state.displayedListState as? PagingState.Success)?.itemCount == 20 }
+        composeRule.runOnIdle { pages.value = page(0..239) }
+        composeRule.waitUntil { reading.restorePosition == null }
+        composeRule.runOnIdle {
+            assertEquals(220 to 15, scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset)
+        }
+    }
+
+    @Test
     fun buttonRefreshKeepsReadingLiveUntilTheFirstReplacementFrame() {
         val pages = MutableStateFlow(page(0..1_199))
         val scroll = LazyStaggeredGridState()

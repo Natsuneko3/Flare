@@ -556,7 +556,7 @@ public open class TimelinePresenter : PresenterBase<TimelineState> {
                             )
                         }
                     if (recommendations.value !== context) return@async null
-                    if (outcome == RecommendationRefreshOutcome.Updated) viewport.value?.showLatest()
+                    // The replacement pager initializes at the head. Do not seek the still-visible old batch.
                     outcome
                 } catch (error: CancellationException) {
                     throw error

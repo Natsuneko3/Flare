@@ -107,7 +107,8 @@ internal fun rememberTimelineWithLazyListState(
     val incoming = baseState.listState
     // The mediator waits for bookmark restoration. Let its local prefix keep growing
     // until the requested item can be measured, even during a manual refresh.
-    val hold = holdCurrentItems && baseState.reading?.restorePosition == null
+    // Once captured, defer any replacement pager's own bookmark until the reveal.
+    val hold = holdCurrentItems && (retained != null || baseState.reading?.restorePosition == null)
     val keepReading = hold || incoming is PagingState.Error || incoming is PagingState.Loading
     val displayed = if (keepReading) retained ?: incoming else incoming
     SideEffect {
@@ -213,7 +214,7 @@ internal fun rememberTimelineWithLazyListState(
                 }
             }
         }
-        val reader = baseState.reading
+        val reader = baseState.reading.takeUnless { hold }
         val target = reader?.restorePosition
         // A replacement page can contain the target without changing itemCount.
         LaunchedEffect(target, this, lazyListState, leadingItemCount) {
