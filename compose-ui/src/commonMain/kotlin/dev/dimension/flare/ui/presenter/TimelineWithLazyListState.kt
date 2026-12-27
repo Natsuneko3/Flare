@@ -68,6 +68,7 @@ public fun rememberTimelineItemPresenterWithLazyListState(
     leadingItemCount: Int = 0,
     isCurrentlyVisible: Boolean = true,
     holdCurrentItems: Boolean = false,
+    trackNewPosts: Boolean = true,
 ): TimelineWithLazyListState {
     val baseState by producePresenter("timeline_${item.id}_${item.contentSourceKey}_$isHomeTimeline") {
         remember(item.id, item.contentSourceKey, isHomeTimeline) { TimelineItemPresenter(item, isHomeTimeline) }.invoke()
@@ -81,6 +82,7 @@ public fun rememberTimelineItemPresenterWithLazyListState(
             isCurrentlyVisible,
             item.id to item.contentSourceKey,
             holdCurrentItems,
+            trackNewPosts,
         )
     }
 }
@@ -94,6 +96,7 @@ internal fun rememberTimelineWithLazyListState(
     isCurrentlyVisible: Boolean = true,
     recommendationScopeKey: Any? = null,
     holdCurrentItems: Boolean = false,
+    trackNewPosts: Boolean = true,
 ): TimelineWithLazyListState {
     // Keep the grid, reading tracker and recommendation exposure on the same immutable
     // Paging snapshot. The caller still observes live load states through listState.
@@ -112,6 +115,7 @@ internal fun rememberTimelineWithLazyListState(
     val latestBaseState by rememberUpdatedState(baseState)
     val latestReading by rememberUpdatedState(baseState.reading)
     val currentLeadingItemCount by rememberUpdatedState(leadingItemCount)
+    val currentDensity by rememberUpdatedState(density)
     LaunchedEffect(lazyListState, baseState.supportsRecommendationRefresh, isCurrentlyVisible, recommendationScopeKey) {
         if (!baseState.supportsRecommendationRefresh || !isCurrentlyVisible) return@LaunchedEffect
         val clock = TimeSource.Monotonic.markNow()
@@ -149,7 +153,7 @@ internal fun rememberTimelineWithLazyListState(
     var scrollingByUser by remember { mutableStateOf(false) }
     var gapAnchor by remember { mutableStateOf<GapScrollAnchor?>(null) }
     var activatingGaps by remember { mutableStateOf(emptySet<Pair<String, Long>>()) }
-    var newPostCount by remember { mutableIntStateOf(0) }
+    var newPostCount by remember(trackNewPosts) { mutableIntStateOf(0) }
     val isAtTheTop by remember(lazyListState) {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 &&
@@ -232,6 +236,14 @@ internal fun rememberTimelineWithLazyListState(
                 restoring = false
             }
         }
+        fun readingPosition() =
+            lazyListState.layoutInfo.visibleItemsInfo
+                .filter { info ->
+                    val index = info.index - currentLeadingItemCount
+                    info.offset.y + info.size.height > 0 && index in 0 until currentPagingState.itemCount &&
+                        currentPagingState.peek(index)?.let { !it.isPaginationGap && it.stableItemKey == info.key } == true
+                }.minWithOrNull(compareBy({ it.offset.y }, { it.offset.x }))
+
         LaunchedEffect(lazyListState) {
             var userScrolled = false
             snapshotFlow { lazyListState.isScrollInProgress }.distinctUntilChanged().collect { scrolling ->
@@ -242,66 +254,52 @@ internal fun rememberTimelineWithLazyListState(
                     scrollingByUser = true
                     latestReading?.restorationFinished()
                 } else if (userScrolled) {
-                    lazyListState.layoutInfo.visibleItemsInfo
-                        .filter { info ->
-                            val index = info.index - currentLeadingItemCount
-                            info.offset.y + info.size.height > 0 && index in 0 until currentPagingState.itemCount &&
-                                currentPagingState.peek(index)?.let { !it.isPaginationGap && it.stableItemKey == info.key } == true
-                        }.minWithOrNull(compareBy({ it.offset.y }, { it.offset.x }))
-                        ?.let { visible ->
-                            latestReading?.positionChanged(
+                    latestReading?.let { reading ->
+                        readingPosition()?.let { visible ->
+                            reading.positionChanged(
                                 visible.index - currentLeadingItemCount,
-                                visible.offset.y.toDouble() / density,
+                                visible.offset.y.toDouble() / currentDensity,
                                 visible.key as? String,
                             )
                         }
+                    }
                     userScrolled = false
                     scrollingByUser = false
                 }
             }
         }
-        LaunchedEffect(lazyListState) {
+        LaunchedEffect(lazyListState, baseState.reading != null) {
+            if (latestReading == null) return@LaunchedEffect
             snapshotFlow {
-                lazyListState.layoutInfo.visibleItemsInfo
-                    .filter { info ->
-                        info.offset.y + info.size.height > 0 && (info.index - currentLeadingItemCount)
-                            .takeIf { it in 0 until currentPagingState.itemCount }
-                            ?.let {
-                                currentPagingState.peek(
-                                    it,
-                                )
-                            }?.let {
-                                !it.isPaginationGap && it.stableItemKey == info.key
-                            } == true
-                    }.minWithOrNull(compareBy({ it.offset.y }, { it.offset.x }))
-                    ?.let { Triple(it.index - currentLeadingItemCount, it.offset.y, it.key as? String) }
+                readingPosition()?.let { Triple(it.index - currentLeadingItemCount, it.offset.y, it.key as? String) }
             }.collect { position ->
                 if (!restoring && position != null) {
-                    latestReading?.viewportChanged(position.first, position.second.toDouble() / density, position.third)
+                    latestReading?.viewportChanged(position.first, position.second.toDouble() / currentDensity, position.third)
                 }
             }
         }
         DisposableEffect(lazyListState) {
             onDispose {
-                if (scrollingByUser && !restoring && latestReading?.restorePosition == null) {
+                val reading = latestReading ?: return@onDispose
+                if (scrollingByUser && !restoring && reading.restorePosition == null) {
                     lazyListState.layoutInfo.visibleItemsInfo
                         .firstOrNull { info ->
                             val index = info.index - currentLeadingItemCount
                             info.offset.y + info.size.height > 0 && index in 0 until currentPagingState.itemCount &&
                                 currentPagingState.peek(index)?.let { !it.isPaginationGap && it.stableItemKey == info.key } == true
                         }?.let {
-                            latestReading
-                                ?.positionChanged(
-                                    it.index - currentLeadingItemCount,
-                                    it.offset.y.toDouble() / density,
-                                    it.key as? String,
-                                )
+                            reading.positionChanged(
+                                it.index - currentLeadingItemCount,
+                                it.offset.y.toDouble() / currentDensity,
+                                it.key as? String,
+                            )
                         }
                 }
-                latestReading?.savePosition()
+                reading.savePosition()
             }
         }
-        LaunchedEffect(lazyListState) {
+        LaunchedEffect(lazyListState, trackNewPosts) {
+            if (!trackNewPosts) return@LaunchedEffect
             var previousKeys = emptySet<String>()
             snapshotFlow {
                 val pagingState = currentPagingState
@@ -317,7 +315,8 @@ internal fun rememberTimelineWithLazyListState(
                 }
             }
         }
-        LaunchedEffect(lazyListState) {
+        LaunchedEffect(lazyListState, trackNewPosts) {
+            if (!trackNewPosts) return@LaunchedEffect
             snapshotFlow {
                 val index = lazyListState.firstVisibleItemIndex
                 index to
@@ -344,8 +343,8 @@ internal fun rememberTimelineWithLazyListState(
                 }
         }
     }
-    LaunchedEffect(isAtTheTop) {
-        if (isAtTheTop) {
+    LaunchedEffect(trackNewPosts && isAtTheTop) {
+        if (trackNewPosts && isAtTheTop) {
             newPostCount = 0
         }
     }
