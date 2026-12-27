@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Only the Compose test host is needed. Do not compete for real links, shares or playback. -->
+    <application
+        android:allowBackup="false"
+        android:label="Flare Dock Test"
+        tools:replace="android:allowBackup,android:label">
+        <activity android:name="androidx.media3.session.BluetoothValidationActivity" tools:node="remove" />
+        <activity android:name="androidx.compose.ui.tooling.PreviewActivity" tools:node="remove" />
+        <activity android:name="dev.dimension.flare.MainActivity" tools:node="remove" />
+        <activity android:name="dev.dimension.flare.ui.screen.compose.ShortcutComposeActivity" tools:node="remove" />
+        <activity android:name="dev.dimension.flare.ui.screen.rss.AddRssSourceActivity" tools:node="remove" />
+        <service android:name="dev.dimension.flare.common.PlaybackService" tools:node="remove" />
+    </application>
+</manifest>

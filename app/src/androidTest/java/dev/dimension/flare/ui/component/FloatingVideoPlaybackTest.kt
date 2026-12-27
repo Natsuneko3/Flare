@@ -41,6 +41,10 @@ import java.util.concurrent.FutureTask
 @OptIn(ExperimentalComposeUiApi::class)
 @RunWith(AndroidJUnit4::class)
 class FloatingVideoPlaybackTest {
+    init {
+        requireDockTestTarget()
+    }
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private lateinit var activity: ComponentActivity
     private val stack = TopLevelBackStack<Route>(Route.Settings.About)
@@ -84,9 +88,14 @@ class FloatingVideoPlaybackTest {
         seekSlider(0.25f)
         minimize()
         waitForVideo(first, playing = true)
-        expand(first, playing = true, minimum = 6_000)
+        click(R.string.media_mute)
+        await("mute") { player.volume == 0f }
+        expand(first, playing = true, minimum = 6_000, muted = true)
 
         minimize()
+        await("preserved mute") { control(R.string.media_unmute) != null && player.volume == 0f }
+        click(R.string.media_unmute)
+        await("restored sound") { player.volume > 0f }
         click(R.string.media_pause)
         waitForVideo(first, playing = false)
         expand(first, playing = false, minimum = 6_000)
@@ -138,6 +147,7 @@ class FloatingVideoPlaybackTest {
         playing: Boolean,
         minimum: Long,
         seekMs: Long? = null,
+        muted: Boolean = false,
     ) {
         val originalPlayer = onMain { requireNotNull(manager.playerFor(video)) }
         val started = SystemClock.elapsedRealtime()
@@ -150,7 +160,7 @@ class FloatingVideoPlaybackTest {
                 position
             }
         await("viewer") { control(R.string.media_mini_player) != null }
-        waitForVideo(video, playing)
+        waitForVideo(video, playing, muted)
         onMain {
             val handoff = requireNotNull((stack.currentKey as Route.Media.RawMedia).videoHandoff)
             assertSame(originalPlayer, manager.playerFor(video))
@@ -159,6 +169,7 @@ class FloatingVideoPlaybackTest {
             val after = manager.player.currentPosition
             Log.i("FlareHandoff", "before=$before click=${handoff.positionMs} after=$after playing=${manager.player.playWhenReady}")
             assertEquals(playing, handoff.playWhenReady)
+            assertEquals(muted, handoff.muted)
             assertTrue(before >= minimum)
             assertTrue(handoff.positionMs in before..(before + 100))
             val elapsed = SystemClock.elapsedRealtime() - started
@@ -170,12 +181,13 @@ class FloatingVideoPlaybackTest {
     private fun waitForVideo(
         video: UiMedia.Video,
         playing: Boolean,
+        muted: Boolean = false,
     ) {
         await("ready video playing=$playing") {
             if (!::manager.isInitialized) return@await false
             val player = manager.playerFor(video)
             player != null && player.playbackState == Player.STATE_READY &&
-                player.playWhenReady == playing && player.isPlaying == playing && player.volume > 0f
+                player.playWhenReady == playing && player.isPlaying == playing && (player.volume == 0f) == muted
         }
     }
 
