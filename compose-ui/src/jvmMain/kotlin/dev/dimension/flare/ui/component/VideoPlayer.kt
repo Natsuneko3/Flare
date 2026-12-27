@@ -191,7 +191,7 @@ public fun VideoPlayer(
         }
         return
     }
-    val uri = media.cacheKey
+    val uri = media.url
     val playback = rememberTimelinePlayback()
     val binding = rememberSurfaceBinding(resolved, playback, muted)
     val playerState = binding.first

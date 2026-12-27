@@ -40,7 +40,7 @@ public actual object MediaProxy {
         if (!media.isRemote) return MediaPlaybackSource(media.url, media.url)
         val snapshot = ProxyNetwork.snapshot(media.proxy)
         if (!forceRelay && snapshot.connection.mode == ProxyMode.SYSTEM && media.customHeaders.isNullOrEmpty()) {
-            return MediaPlaybackSource(media.url, snapshot.key + "|" + media.cacheKey, media.cacheKey, snapshot)
+            return MediaPlaybackSource(media.url, snapshot.key + "|" + media.cacheKey, media.url, snapshot)
         }
         resolveMediaUrl(media.url, media.url)
         val resource = Resource(media.url, media.proxy, media.customHeaders.orEmpty().toMap(), null, snapshot.key)
@@ -53,7 +53,7 @@ public actual object MediaProxy {
             root.leases++
             root.failure = null
             val url = localUrl(relay, root.token, resource.url)
-            MediaPlaybackSource(url, url, media.cacheKey, snapshot)
+            MediaPlaybackSource(url, url, media.url, snapshot)
         }
     }
 

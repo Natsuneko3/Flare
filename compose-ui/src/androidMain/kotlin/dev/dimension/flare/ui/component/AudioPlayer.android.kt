@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,32 +18,14 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 internal actual fun rememberPlayerState(media: UiMedia): PlayerState {
-    var retry by remember(media) { mutableIntStateOf(0) }
-    val route = rememberMediaProxySnapshot(media, retry)
-    val snapshot = route?.getOrNull()
-    if (media.isRemote && snapshot?.isValid != true) {
-        return object : PlayerState {
-            override val playing = false
-            override val loading = route == null
-            override val duration = 0L
-            override val progress = 0f
-
-            override fun play() {
-                retry++
-            }
-
-            override fun pause() = Unit
-
-            override fun seekTo(position: Long) = Unit
-        }
-    }
+    val route = rememberMediaProxySnapshot(media)
     val cache: Media3VideoCacheManager = org.koin.compose.koinInject()
     val context = LocalContext.current
     val player =
         remember(media, route) {
             ExoPlayer
                 .Builder(context)
-                .setMediaSourceFactory(cache.mediaSourceFactory(media, snapshot))
+                .setMediaSourceFactory(cache.mediaSourceFactory(media))
                 .build()
                 .apply {
                     setMediaItem(MediaItem.fromUri(media.url))
@@ -105,7 +86,7 @@ private fun Player.observeState(): PlayerState {
             get() = position.toFloat() / maxDuration.toFloat()
 
         override fun play() {
-            if (this@observeState.playbackState == Player.STATE_IDLE) this@observeState.prepare()
+            this@observeState.prepare()
             this@observeState.play()
         }
 

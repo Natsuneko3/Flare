@@ -5,7 +5,6 @@ import androidx.compose.runtime.Stable
 import androidx.media3.common.C
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
@@ -14,15 +13,11 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import dev.dimension.flare.data.network.ProxyNetwork
-import dev.dimension.flare.data.network.ProxySnapshot
 import dev.dimension.flare.data.network.proxyCallFactory
 import dev.dimension.flare.ui.model.UiMedia
-import kotlinx.coroutines.runBlocking
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Single
 import java.io.File
-import java.io.IOException
 
 @Stable
 @Single
@@ -42,44 +37,9 @@ public class Media3VideoCacheManager(
         )
     }
 
-    public fun mediaSourceFactory(
-        media: UiMedia,
-        snapshot: ProxySnapshot? = null,
-    ): DefaultMediaSourceFactory =
-        DefaultMediaSourceFactory(
-            DataSource.Factory {
-                val source = dataSourceFactory(media).createDataSource()
-                if (media.isRemote) GuardedMediaSource(source, media, snapshot) else source
-            },
-        )
+    public fun mediaSourceFactory(media: UiMedia): DefaultMediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory(media = media))
 
-    // open/read execute on the Media3 loader. Podcasts may create a source without a UI snapshot.
-    private class GuardedMediaSource(
-        private val source: DataSource,
-        private val media: UiMedia,
-        private var route: ProxySnapshot?,
-    ) : DataSource by source {
-        override fun open(dataSpec: DataSpec): Long {
-            if (route == null) route = media.requireRoute()
-            requireValid()
-            return source.open(dataSpec)
-        }
-
-        override fun read(
-            buffer: ByteArray,
-            offset: Int,
-            length: Int,
-        ): Int {
-            requireValid()
-            return source.read(buffer, offset, length)
-        }
-
-        private fun requireValid() {
-            if (route?.isValid != true) throw IOException("Media route unavailable")
-        }
-    }
-
-    private fun dataSourceFactory(
+    public fun dataSourceFactory(
         media: UiMedia,
         allowNetwork: Boolean = true,
         writeToCache: Boolean = true,
@@ -101,28 +61,19 @@ public class Media3VideoCacheManager(
                 }
             }
 
-    public fun cacheOnlyDataSourceFactory(media: UiMedia): DataSource.Factory =
+    public fun cacheOnlyDataSourceFactory(media: UiMedia): CacheDataSource.Factory =
         dataSourceFactory(
             media = media,
             allowNetwork = false,
             writeToCache = false,
-        ).guard(media, downloading = false)
+        )
 
-    public fun downloadingDataSourceFactory(media: UiMedia): DataSource.Factory =
+    public fun downloadingDataSourceFactory(media: UiMedia): CacheDataSource.Factory =
         dataSourceFactory(
             media = media,
             allowNetwork = true,
             writeToCache = true,
-        ).guard(media, downloading = true)
-
-    private fun CacheDataSource.Factory.guard(
-        media: UiMedia,
-        downloading: Boolean,
-    ): DataSource.Factory =
-        DataSource.Factory {
-            val source = if (downloading) createDataSourceForDownloading() else createDataSource()
-            if (media.isRemote) GuardedMediaSource(source, media, null) else source
-        }
+        )
 
     public fun isFullyCached(media: UiMedia): Boolean {
         val key = mediaKey(media, media.urlForDownload)
@@ -148,10 +99,3 @@ public class Media3VideoCacheManager(
         private const val MAX_CACHE_SIZE_BYTES = 512L * 1024L * 1024L
     }
 }
-
-private fun UiMedia.requireRoute(): ProxySnapshot =
-    try {
-        runBlocking { ProxyNetwork.snapshot(proxy) }
-    } catch (failure: Exception) {
-        throw IOException("Media route unavailable", failure)
-    }

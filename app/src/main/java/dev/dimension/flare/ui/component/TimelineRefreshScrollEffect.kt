@@ -62,13 +62,12 @@ internal fun SnapTimelineToTopOnRefreshEffect(
     tracker: TimelineRefreshTopTracker,
     waitFrameForWaveCapture: Boolean = true,
     suppressSnap: Boolean = false,
-    refreshFailed: Boolean = false,
     topAppBarScrollBehavior: TopAppBarScrollBehavior? = null,
     onSnappedToTop: () -> Unit = {},
 ) {
     val expandBottomBar = LocalExpandBottomBar.current
     val latestHeadItemKey by rememberUpdatedState(headItemKey)
-    val latestSuppressSnap by rememberUpdatedState(suppressSnap || refreshFailed)
+    val latestSuppressSnap by rememberUpdatedState(suppressSnap)
     val latestOnSnappedToTop by rememberUpdatedState(onSnappedToTop)
     val latestExpandBottomBar by rememberUpdatedState(expandBottomBar)
     val latestScrollBehavior by rememberUpdatedState(topAppBarScrollBehavior)
@@ -105,35 +104,54 @@ internal fun SnapTimelineToTopOnRefreshEffect(
         }
     }
 
-    LaunchedEffect(isRefreshing, refreshFailed, suppressSnap) {
+    LaunchedEffect(isRefreshing) {
         if (latestSuppressSnap) {
             sawRefreshing = false
             awaitingPostRefreshHead = false
             preRefreshHeadKey = latestHeadItemKey
-        } else if (isRefreshing) {
-            if (!sawRefreshing && !awaitingPostRefreshHead) preRefreshHeadKey = latestHeadItemKey
+            return@LaunchedEffect
+        }
+        if (isRefreshing) {
+            if (!sawRefreshing) {
+                preRefreshHeadKey = latestHeadItemKey
+            }
             sawRefreshing = true
             awaitingPostRefreshHead = true
-        } else {
+        } else if (sawRefreshing) {
             sawRefreshing = false
+            val headChangedAlready = latestHeadItemKey != null && latestHeadItemKey != preRefreshHeadKey
+            awaitingPostRefreshHead = !headChangedAlready
+            if (headChangedAlready) {
+                preRefreshHeadKey = latestHeadItemKey
+            }
+            if (waitFrameForWaveCapture) {
+                // Let RefreshContainer freeze/rasterize the pre-completion frame before snapping to 0.
+                withFrameNanos { }
+            }
+            if (latestSuppressSnap) {
+                awaitingPostRefreshHead = false
+                return@LaunchedEffect
+            }
+            latestOnSnappedToTop()
+            expandNavigationChrome()
+            lazyListState.snapToTopInterruptingScroll()
         }
     }
 
     // Room's invalidated PagingSource can publish the prepended head items a few milliseconds
     // after mediator.refresh flips to NotLoading, which would otherwise anchor-shift index 0 down.
-    LaunchedEffect(headItemKey, isRefreshing, awaitingPostRefreshHead, suppressSnap, refreshFailed) {
-        if (suppressSnap || refreshFailed) {
+    LaunchedEffect(headItemKey, isRefreshing, awaitingPostRefreshHead, suppressSnap) {
+        if (suppressSnap) {
             awaitingPostRefreshHead = false
             preRefreshHeadKey = headItemKey
             return@LaunchedEffect
         }
         if (!isRefreshing && awaitingPostRefreshHead && headItemKey != null && headItemKey != preRefreshHeadKey) {
-            if (waitFrameForWaveCapture) withFrameNanos { }
-            if (latestSuppressSnap || latestHeadItemKey != headItemKey) return@LaunchedEffect
             awaitingPostRefreshHead = false
             preRefreshHeadKey = headItemKey
             latestOnSnappedToTop()
             expandNavigationChrome()
+            lazyListState.requestScrollToItem(0, 0)
             lazyListState.snapToTopInterruptingScroll()
         }
     }

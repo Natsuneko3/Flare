@@ -2,7 +2,6 @@ package dev.dimension.flare.ui.component
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.model.UiMedia
@@ -28,23 +27,6 @@ class FloatingVideoMiniPlayerTest {
         height = height,
         width = width,
     )
-
-    @Test
-    fun signedUrlDoesNotTransferMuteOrPositionToAnotherAccount() {
-        val controller = FloatingVideoController()
-        val alice = sampleVideo("https://example.org/a").copy(proxy = ProxyRef.Account(MicroBlogKey("alice", "example.org")))
-        val bob = alice.copy(proxy = ProxyRef.Account(MicroBlogKey("bob", "example.org")))
-        var expanded = false
-        controller.openMiniPlayer(alice, 2400L, muted = true, playWhenReady = false) { expanded = true }
-        val session = requireNotNull(controller.activeSession)
-        assertTrue(session.handoff.muted)
-        assertFalse(session.handoff.playWhenReady)
-        assertEquals(2400L, session.handoff.positionMs)
-        controller.expandToFullScreen(session, VideoPlaybackHandoff(bob.cacheKey, 1L, true))
-        assertFalse(expanded)
-        controller.expandToFullScreen(session, session.handoff)
-        assertTrue(expanded)
-    }
 
     @Test
     fun controllerManagesOpenToggleExpandAndDismissLifecycle() {
@@ -105,42 +87,6 @@ class FloatingVideoMiniPlayerTest {
         controller.openMiniPlayer(sampleVideo("video://other")) {}
         assertFalse(controller.isPaused)
         assertEquals(0L, controller.activeSession?.handoff?.positionMs)
-    }
-
-    @Test
-    fun immediateExpansionUsesTheMuteIntentBeforeTheBindingSideEffect() {
-        val video = sampleVideo()
-        val controller = FloatingVideoController()
-        var expanded: VideoPlaybackHandoff? = null
-        controller.openMiniPlayer(video, 1_000L) { expanded = it }
-        val session = requireNotNull(controller.activeSession)
-        controller.toggleMute()
-        controller.togglePlayPause()
-        val capture = VideoPlaybackHandoff(video.cacheKey, 19_250L, playWhenReady = false, muted = false, exactSeek = false)
-        controller.expandToFullScreen(session, capture)
-        val received = requireNotNull(expanded)
-        assertTrue(received.muted)
-        assertFalse(received.playWhenReady)
-        assertEquals(19_250L, received.positionMs)
-        assertEquals(video.cacheKey, received.uri)
-    }
-
-    @Test
-    fun unboundAccountVideoExpandsWithTheCurrentMuteOrUnmuteIntent() {
-        val video = sampleVideo("https://example.org/a").copy(proxy = ProxyRef.Account(MicroBlogKey("alice", "example.org")))
-        val controller = FloatingVideoController()
-        for (initial in listOf(false, true)) {
-            var expanded: VideoPlaybackHandoff? = null
-            controller.openMiniPlayer(video, 12_500L, muted = initial) { expanded = it }
-            val session = requireNotNull(controller.activeSession)
-            controller.toggleMute()
-            controller.expandToFullScreen(session, session.handoff)
-            val received = requireNotNull(expanded)
-            assertEquals(!initial, received.muted)
-            assertTrue(received.playWhenReady)
-            assertEquals(12_500L, received.positionMs)
-            assertEquals(video.cacheKey, received.uri)
-        }
     }
 
     @Test

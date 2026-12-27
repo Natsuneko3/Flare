@@ -3,7 +3,6 @@ package dev.dimension.flare.ui.component.status
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import compose.icons.FontAwesomeIcons
@@ -179,31 +177,24 @@ private fun PureImageGalleryLoadingSkeleton(modifier: Modifier = Modifier) {
             listOf(124.dp, 176.dp, 140.dp),
             listOf(156.dp, 136.dp, 164.dp),
         )
-    BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        val columns =
-            with(LocalDensity.current) {
-                with(PinterestGalleryGridCells) { calculateCrossAxisCellSizes(constraints.maxWidth, 6.dp.roundToPx()).size }
-            }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            repeat(columns) { column ->
-                val heights = columnHeights[column % columnHeights.size]
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    heights.forEach { tileHeight ->
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(tileHeight)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .placeholder(true),
-                        )
-                    }
+    Row(
+        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        columnHeights.forEach { heights ->
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                heights.forEach { tileHeight ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(tileHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .placeholder(true),
+                    )
                 }
             }
         }

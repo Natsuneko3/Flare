@@ -63,12 +63,9 @@ import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
-import compose.icons.fontawesomeicons.solid.ArrowRotateRight
 import compose.icons.fontawesomeicons.solid.CirclePlay
 import dev.dimension.flare.compose.ui.Res
 import dev.dimension.flare.compose.ui.media_play_video
-import dev.dimension.flare.compose.ui.status_loadmore_error_retry
-import dev.dimension.flare.data.network.ProxySnapshot
 import dev.dimension.flare.ui.model.UiMedia
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -179,33 +176,16 @@ public fun VideoPlayer(
         }
     },
 ) {
+    val uri = media.url
     var started by remember { mutableStateOf(false) }
     var resumed by remember { mutableStateOf(false) }
-    var retry by remember(media.proxy) { mutableIntStateOf(0) }
-    val route = rememberMediaProxySnapshot(media, retry)
-    val snapshot = route?.getOrNull()
-    if (media.isRemote && snapshot?.isValid != true) {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            idlePlaceholder()
-            if (route?.isFailure == true) {
-                MediaVideoBadge(Modifier, onClick = { retry++ }) {
-                    FAIcon(
-                        FontAwesomeIcons.Solid.ArrowRotateRight,
-                        contentDescription = stringResource(Res.string.status_loadmore_error_retry),
-                        modifier = Modifier.size(24.dp),
-                        tint = Color.White,
-                    )
-                }
-            }
-        }
-        return
-    }
+    val route = rememberMediaProxySnapshot(media)
     val playback = rememberTimelinePlayback()
     val request =
         remember(media, route) {
-            VideoRequest(media = media, routeKey = snapshot?.key.orEmpty(), snapshot = snapshot)
+            VideoRequest(media = media, routeKey = route?.getOrNull()?.key.orEmpty())
         }
-    val resolvedBinding = rememberSurfaceBinding(request, playback, muted, playbackSpeed, handoff?.takeIf { it.uri == request.identity })
+    val resolvedBinding = rememberSurfaceBinding(request, playback, muted, playbackSpeed, handoff?.takeIf { it.uri == uri })
     val player = resolvedBinding.player
     val binding = resolvedBinding.binding
 
@@ -224,7 +204,7 @@ public fun VideoPlayer(
         }
     }
     Box(
-        modifier = modifier.timelineVideoAutoplay(playback, binding, autoPlay && started, request.identity),
+        modifier = modifier.timelineVideoAutoplay(playback, binding, autoPlay && started, request.uri),
     ) {
         if (player == null) {
             idlePlaceholder()
@@ -452,40 +432,18 @@ public class VideoPlaybackHandoff(
     public val uri: String,
     positionMs: Long,
     playWhenReady: Boolean,
-    muted: Boolean = false,
-    private val exactSeek: Boolean = true,
 ) {
-    public var muted: Boolean = muted
-        internal set
     public var positionMs: Long = positionMs.coerceAtLeast(0L)
         internal set
     public var playWhenReady: Boolean = playWhenReady
         internal set
-
-    internal fun shouldSeek(currentPosition: Long): Boolean =
-        currentPosition != positionMs && (exactSeek || !playWhenReady || currentPosition < positionMs)
 }
 
 internal data class VideoRequest(
     val media: UiMedia,
     val routeKey: String,
-    val snapshot: ProxySnapshot? = null,
 ) {
-    val identity = media.cacheKey
     val uri: String get() = media.url
-
-    // Presentation metadata can change between a timeline, mini-player and viewer.
-    // The download URL also matters because proxyCallFactory uses it for origin checks.
-    fun canReuseSource(previous: VideoRequest?): Boolean =
-        previous != null &&
-            snapshot?.isValid != false &&
-            previous.snapshot?.isValid != false &&
-            routeKey == previous.routeKey &&
-            media::class == previous.media::class &&
-            uri == previous.uri &&
-            media.proxy == previous.media.proxy &&
-            media.customHeaders == previous.media.customHeaders &&
-            media.downloadUrl == previous.media.downloadUrl
 }
 
 @Stable
@@ -515,7 +473,6 @@ public class SurfaceBindingManager(
         }
     public val player: ExoPlayer by playerDelegate
     private var activeBinding: Binding? by mutableStateOf(null)
-    private var unsubscribe: (() -> Unit)? = null
     private var activeHandoff: VideoPlaybackHandoff? = null
     private var activeRequest: VideoRequest? by mutableStateOf(null)
     private var requestOwner: TimelinePlaybackCoordinator? = null
@@ -534,13 +491,11 @@ public class SurfaceBindingManager(
         handoff: VideoPlaybackHandoff?,
     ): VideoPlaybackHandoff {
         val current = playerFor(media)?.takeIf { activeHandoff === handoff }
-        val previous = handoff?.takeIf { it.uri == media.cacheKey }
+        val previous = handoff?.takeIf { it.uri == media.url }
         return VideoPlaybackHandoff(
-            media.cacheKey,
-            current?.currentPosition ?: previous?.positionMs ?: (MediaPlaybackMemory.shared.position(media.cacheKey) * 1000).toLong(),
+            media.url,
+            current?.currentPosition ?: previous?.positionMs ?: (MediaPlaybackMemory.shared.position(media.url) * 1000).toLong(),
             current?.playWhenReady ?: previous?.playWhenReady ?: true,
-            muted = activeBinding?.takeIf { current != null }?.requestedMute ?: previous?.muted ?: false,
-            exactSeek = false,
         )
     }
 
@@ -555,8 +510,6 @@ public class SurfaceBindingManager(
     internal fun videoSizeDpFor(request: VideoRequest): Size? = if (activeRequest == request) activeVideoSizeDp else null
 
     public interface Binding {
-        public val requestedMute: Boolean
-
         public fun setPlaybackSpeed(speed: Float)
 
         public fun setMuted(muted: Boolean)
@@ -579,19 +532,15 @@ public class SurfaceBindingManager(
         return object : Binding {
             private var playbackSpeed = 1f
             private var isMuted = muted
-            override val requestedMute get() = isMuted
             private var isSurfaceVisible = false
 
             override fun setPlaybackSpeed(speed: Float) {
-                if (playbackSpeed == speed) return
                 playbackSpeed = speed
                 if (activeBinding === this) applyPlaybackSpeed()
             }
 
             override fun setMuted(muted: Boolean) {
-                if (isMuted == muted) return
                 isMuted = muted
-                handoff?.muted = muted
                 if (activeBinding === this && isSurfaceVisible) {
                     player.volume = if (isMuted) 0f else 1f
                     player.setAudioAttributes(audioAttributes, !isMuted)
@@ -613,74 +562,56 @@ public class SurfaceBindingManager(
 
             override fun setActive(active: Boolean) {
                 if (active) {
-                    if (request.snapshot?.isValid == false) return
                     if (!foreground) {
                         suspendedPlaybacks.add(playback)
                         playback.setSuspended(true)
                         return
                     }
                     if (activeBinding === this) return
-                    val reuse = request.canReuseSource(activeRequest) && player.playerError == null
-                    val continuePlaying = !reuse || activeBinding == null || player.playWhenReady
-                    transferring = reuse
-                    try {
-                        activeBinding?.setActive(false)
-                    } finally {
-                        transferring = false
-                    }
+                    transferring = activeRequest == request
+                    activeBinding?.setActive(false)
+                    transferring = false
                     retentionJob?.cancel()
-                    retentionJob = null
                     handoffJob?.cancel()
-                    handoffJob = null
                     activeBinding = this
                     activeHandoff = handoff
                     requestOwner = playback
                     if (handoff != null && !handoff.playWhenReady) player.pause()
-                    if (!reuse) {
+                    if (activeRequest != request || player.playerError != null) {
                         player.clearVideoSurface()
                         val sessionId = videoSizeTracker.beginSession()
                         activeVideoSizeDp = null
                         val source =
                             media3VideoCacheManager
-                                .mediaSourceFactory(request.media, request.snapshot)
+                                .mediaSourceFactory(request.media)
                                 .createMediaSource(MediaItem.fromUri(request.uri))
-                        val startMs = handoff?.positionMs ?: (playback.position(request.identity) * 1000).toLong()
+                        val startMs = handoff?.positionMs ?: (playback.position(request.uri) * 1000).toLong()
                         player.setMediaSource(source, startMs)
                         dispatchSessionBarrier(player, sessionId)
                         player.prepare()
+                        activeRequest = request
                     } else {
-                        if (handoff != null && handoff.shouldSeek(player.currentPosition)) {
+                        if (handoff != null && player.currentPosition != handoff.positionMs) {
                             player.seekTo(handoff.positionMs)
                         }
                         activeVideoSizeDp = videoSizeTracker.onSameSourceAttached(player.videoSize.toSizeDpOrNull())
                     }
-                    activeRequest = request
-                    unsubscribe?.invoke()
-                    unsubscribe =
-                        request.snapshot?.onInvalidated {
-                            scope.launch {
-                                if (activeRequest === request) {
-                                    activeBinding?.setActive(false)
-                                    clearIdleBuffer()
-                                }
-                            }
-                        }
                     applyPlaybackSpeed()
                     player.volume = 0f
                     player.setAudioAttributes(audioAttributes, false)
-                    player.playWhenReady = handoff?.playWhenReady ?: continuePlaying
+                    player.playWhenReady = handoff?.playWhenReady ?: true
                     callback(player)
                 } else if (activeBinding === this) {
                     isSurfaceVisible = false
                     if (player.playbackState != Player.STATE_IDLE && player.playerError == null) {
                         handoff?.positionMs = player.currentPosition.coerceAtLeast(0L)
                         handoff?.playWhenReady = player.playWhenReady
-                        playback.savePosition(request.identity, player.currentPosition / 1000.0)
+                        playback.savePosition(request.uri, player.currentPosition / 1000.0)
                     }
                     player.volume = 0f
-                    if (!transferring && playback.handoffUri != request.identity) {
+                    if (!transferring && playback.handoffUri != request.uri) {
                         player.pause()
-                    } else if (!transferring) {
+                    } else {
                         handoffJob?.cancel()
                         handoffJob =
                             scope.launch {
@@ -691,8 +622,6 @@ public class SurfaceBindingManager(
                     activeBinding = null
                     activeHandoff = null
                     callback(null)
-                    // A synchronous transfer has no idle period or delayed cleanup to schedule.
-                    if (transferring) return
                     retentionJob?.cancel()
                     retentionJob =
                         scope.launch {
@@ -800,8 +729,6 @@ public class SurfaceBindingManager(
     }
 
     internal fun close() {
-        unsubscribe?.invoke()
-        unsubscribe = null
         retentionJob?.cancel()
         handoffJob?.cancel()
         videoSizeTracker.invalidate()
@@ -825,8 +752,6 @@ public class SurfaceBindingManager(
         retentionJob = null
         handoffJob?.cancel()
         handoffJob = null
-        unsubscribe?.invoke()
-        unsubscribe = null
         activeRequest = null
         requestOwner = null
         videoSizeTracker.invalidate()

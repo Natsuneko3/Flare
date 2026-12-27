@@ -41,10 +41,6 @@ import java.util.concurrent.FutureTask
 @OptIn(ExperimentalComposeUiApi::class)
 @RunWith(AndroidJUnit4::class)
 class FloatingVideoPlaybackTest {
-    init {
-        requireDockTestTarget()
-    }
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private lateinit var activity: ComponentActivity
     private val stack = TopLevelBackStack<Route>(Route.Settings.About)
@@ -88,25 +84,12 @@ class FloatingVideoPlaybackTest {
         seekSlider(0.25f)
         minimize()
         waitForVideo(first, playing = true)
-        click(R.string.media_mute)
-        await("mute") { player.volume == 0f }
-        expand(first, playing = true, minimum = 6_000, muted = true)
+        expand(first, playing = true, minimum = 6_000)
 
         minimize()
-        await("preserved mute") { control(R.string.media_unmute) != null && player.volume == 0f }
-        click(R.string.media_unmute)
-        await("restored sound") { player.volume > 0f }
         click(R.string.media_pause)
         waitForVideo(first, playing = false)
         expand(first, playing = false, minimum = 6_000)
-
-        // Toggle and expand before Compose can propagate the new mute intent to the binding.
-        minimize()
-        waitForVideo(first, playing = false)
-        expand(first, playing = false, minimum = 6_000, muted = true, toggleMute = true)
-        minimize()
-        waitForVideo(first, playing = false, muted = true)
-        expand(first, playing = false, minimum = 6_000, toggleMute = true)
 
         seekSlider(0.5f)
         minimize()
@@ -155,25 +138,19 @@ class FloatingVideoPlaybackTest {
         playing: Boolean,
         minimum: Long,
         seekMs: Long? = null,
-        muted: Boolean = false,
-        toggleMute: Boolean = false,
     ) {
         val originalPlayer = onMain { requireNotNull(manager.playerFor(video)) }
         val started = SystemClock.elapsedRealtime()
         val before =
             onMain {
                 val expand = requireNotNull(control(R.string.media_mini_player_expand))
-                if (toggleMute) {
-                    val toggle = requireNotNull(control(if (muted) R.string.media_mute else R.string.media_unmute))
-                    check(toggle[SemanticsActions.OnClick].action?.invoke() == true)
-                }
                 if (seekMs != null) manager.player.seekTo(seekMs)
                 val position = manager.player.currentPosition
                 check(expand[SemanticsActions.OnClick].action?.invoke() == true)
                 position
             }
         await("viewer") { control(R.string.media_mini_player) != null }
-        waitForVideo(video, playing, muted)
+        waitForVideo(video, playing)
         onMain {
             val handoff = requireNotNull((stack.currentKey as Route.Media.RawMedia).videoHandoff)
             assertSame(originalPlayer, manager.playerFor(video))
@@ -182,7 +159,6 @@ class FloatingVideoPlaybackTest {
             val after = manager.player.currentPosition
             Log.i("FlareHandoff", "before=$before click=${handoff.positionMs} after=$after playing=${manager.player.playWhenReady}")
             assertEquals(playing, handoff.playWhenReady)
-            assertEquals(muted, handoff.muted)
             assertTrue(before >= minimum)
             assertTrue(handoff.positionMs in before..(before + 100))
             val elapsed = SystemClock.elapsedRealtime() - started
@@ -194,13 +170,12 @@ class FloatingVideoPlaybackTest {
     private fun waitForVideo(
         video: UiMedia.Video,
         playing: Boolean,
-        muted: Boolean = false,
     ) {
         await("ready video playing=$playing") {
             if (!::manager.isInitialized) return@await false
             val player = manager.playerFor(video)
             player != null && player.playbackState == Player.STATE_READY &&
-                player.playWhenReady == playing && player.isPlaying == playing && (player.volume == 0f) == muted
+                player.playWhenReady == playing && player.isPlaying == playing && player.volume > 0f
         }
     }
 

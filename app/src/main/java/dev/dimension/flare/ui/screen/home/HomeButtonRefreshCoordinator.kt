@@ -14,18 +14,13 @@ import androidx.paging.LoadState
 import dev.dimension.flare.ui.component.RefreshRevealState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class HomeButtonRefreshResult {
     Completed,
-    NoNew,
     Failed,
     Cancelled,
 }
@@ -122,7 +117,7 @@ internal class HomeButtonRefreshCoordinator<K>(
                     if (!current()) return@launch
                     armProgrammaticWave()
                     if (!current()) return@launch
-                    val result = withTimeoutOrNull(60_000L) { executeRefresh() } ?: return@launch
+                    val result = executeRefresh()
                     if (!current() || result != HomeButtonRefreshResult.Completed) return@launch
 
                     // Finish a drag or fling only at handoff, never during the request.
@@ -155,24 +150,20 @@ internal class HomeButtonRefreshCoordinator<K>(
 }
 
 // Room may publish the invalidated source after the mediator reports NotLoading.
-// Only a continuously idle, unchanged head means NoNew. A second source load
-// cancels that timer, while trigger's deadline still bounds the entire request.
-@OptIn(ExperimentalCoroutinesApi::class)
+// Keep the old cards interactive during the existing late-head window, never scroll twice.
 internal suspend fun awaitHomeRefreshResult(
     previousHead: String?,
     head: () -> String?,
     loadState: () -> LoadState,
-): HomeButtonRefreshResult =
-    snapshotFlow {
-        val state = loadState()
-        when {
-            state is LoadState.Loading -> null
-            state is LoadState.Error -> HomeButtonRefreshResult.Failed
-            head()?.let { it != previousHead } == true -> HomeButtonRefreshResult.Completed
-            else -> HomeButtonRefreshResult.NoNew
+): HomeButtonRefreshResult {
+    snapshotFlow { loadState() }.first { it !is LoadState.Loading }
+    if (previousHead != null && loadState() !is LoadState.Error && head() == previousHead) {
+        withTimeoutOrNull(1_000L) {
+            snapshotFlow {
+                loadState() is LoadState.Error || head()?.let { it != previousHead } == true
+            }.first { it }
         }
-    }.mapLatest { result ->
-        if (result == HomeButtonRefreshResult.NoNew) delay(1_000L)
-        result
-    }.filterNotNull()
-        .first()
+    }
+    val result = snapshotFlow { loadState() }.first { it !is LoadState.Loading }
+    return if (result is LoadState.Error) HomeButtonRefreshResult.Failed else HomeButtonRefreshResult.Completed
+}

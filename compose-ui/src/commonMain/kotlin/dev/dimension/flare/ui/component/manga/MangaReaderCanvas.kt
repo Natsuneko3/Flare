@@ -83,7 +83,6 @@ import coil3.Extras
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
-import coil3.decode.BlackholeDecoder
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.NullRequestData
@@ -114,7 +113,6 @@ import dev.dimension.flare.ui.component.LocalSessionChallengeLauncher
 import dev.dimension.flare.ui.component.accessibleDescription
 import dev.dimension.flare.ui.component.applyAllowHardware
 import dev.dimension.flare.ui.component.media
-import dev.dimension.flare.ui.component.mediaRouteFailed
 import dev.dimension.flare.ui.component.placeholder
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformCard
@@ -496,7 +494,6 @@ public fun MangaReaderCanvas(
     }
 }
 
-@OptIn(coil3.annotation.ExperimentalCoilApi::class)
 @Composable
 private fun PrefetchReaderMediaEffect(state: MangaReaderPresenter.State) {
     val context = LocalPlatformContext.current
@@ -506,9 +503,8 @@ private fun PrefetchReaderMediaEffect(state: MangaReaderPresenter.State) {
     LaunchedEffect(state.prefetchMedia, context, allowHardware, proxyRevision) {
         if (state.prefetchMedia.isEmpty()) return@LaunchedEffect
         val imageLoader = SingletonImageLoader.get(context)
-        val cleanup = mutableListOf<() -> Unit>()
-        try {
-            for (media in state.prefetchMedia.distinctBy { it.cacheKey }.take(3)) {
+        val disposables =
+            state.prefetchMedia.map { media ->
                 val snapshot =
                     if (media.isRemote) {
                         try {
@@ -516,7 +512,7 @@ private fun PrefetchReaderMediaEffect(state: MangaReaderPresenter.State) {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
-                            continue
+                            null
                         }
                     } else {
                         null
@@ -526,18 +522,15 @@ private fun PrefetchReaderMediaEffect(state: MangaReaderPresenter.State) {
                         .Builder(context)
                         .media(media, snapshot)
                         .size(Size.ORIGINAL)
-                        .decoderFactory(BlackholeDecoder.Factory())
-                        .memoryCachePolicy(CachePolicy.DISABLED)
                         .crossfade(false)
                         .applyAllowHardware(allowHardware)
                         .build()
-                val task = imageLoader.enqueue(request)
-                cleanup.add { task.dispose() }
-                snapshot?.onInvalidated { task.dispose() }?.let(cleanup::add)
+                imageLoader.enqueue(request)
             }
+        try {
             awaitCancellation()
         } finally {
-            cleanup.forEach { it() }
+            disposables.forEach { it.dispose() }
         }
     }
 }
@@ -1497,9 +1490,9 @@ private fun ReaderPageCell(
         is PageMediaStatus.Ready -> {
             val translating = state.imageTranslation.item(status.original).loading
             val blurRadius by animateDpAsState(if (translating) 8.dp else 0.dp, label = "MangaPageTranslationBlur")
-            var retryNonce by remember(page.id, status.displayed.cacheKey) { mutableIntStateOf(0) }
-            var loadError by remember(page.id, status.displayed.cacheKey) { mutableStateOf<Throwable?>(null) }
-            val baseRequest = rememberMediaImageRequest(status.displayed, crossfade = false, retry = retryNonce)
+            var retryNonce by remember(page.id, status.displayed.url) { mutableIntStateOf(0) }
+            var loadError by remember(page.id, status.displayed.url) { mutableStateOf<Throwable?>(null) }
+            val baseRequest = rememberMediaImageRequest(status.displayed, crossfade = false)
             val fullSizeRequest =
                 remember(baseRequest, retryNonce) {
                     baseRequest
@@ -1512,11 +1505,11 @@ private fun ReaderPageCell(
                             }
                         }.build()
                 }
-            var imageLoading by remember(page.id, status.displayed.cacheKey, retryNonce) {
+            var imageLoading by remember(page.id, status.displayed.url, retryNonce) {
                 mutableStateOf(status.displayed.isRemote || retryNonce > 0)
             }
 
-            val currentError = loadError ?: if (baseRequest.mediaRouteFailed) IllegalStateException("Media route unavailable") else null
+            val currentError = loadError
             if (currentError != null) {
                 ReaderPageErrorContent(
                     error = currentError,

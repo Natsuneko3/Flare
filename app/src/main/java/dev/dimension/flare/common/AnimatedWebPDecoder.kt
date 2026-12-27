@@ -31,8 +31,6 @@ internal class AnimatedWebPDecoder(
             // RIFF is shared by other formats; both markers must match before opening a file.
             val source = result.source.source()
             if (!source.rangeEquals(0, RIFF_SIGNATURE) || !source.rangeEquals(8, WEBP_SIGNATURE)) return null
-            // Simple lossy/lossless files start with image data, animated files use VP8X.
-            if (source.rangeEquals(12, VP8) || source.rangeEquals(12, VP8L)) return null
             return if (WebPParser.isAWebP(result.source.file().toString())) {
                 AnimatedWebPDecoder(result.source)
             } else {
@@ -43,8 +41,6 @@ internal class AnimatedWebPDecoder(
         private companion object {
             private val RIFF_SIGNATURE = "RIFF".encodeUtf8()
             private val WEBP_SIGNATURE = "WEBP".encodeUtf8()
-            private val VP8 = "VP8 ".encodeUtf8()
-            private val VP8L = "VP8L".encodeUtf8()
         }
     }
 }

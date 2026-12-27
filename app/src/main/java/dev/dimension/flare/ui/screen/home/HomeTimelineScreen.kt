@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material3.DropdownMenuItem
@@ -88,6 +87,7 @@ import compose.icons.fontawesomeicons.solid.Check
 import compose.icons.fontawesomeicons.solid.Sliders
 import compose.icons.fontawesomeicons.solid.TableList
 import dev.dimension.flare.R
+import dev.dimension.flare.common.PagingState
 import dev.dimension.flare.common.refreshLoadState
 import dev.dimension.flare.data.datastore.model.TimelineAutoRefreshInterval
 import dev.dimension.flare.data.model.BottomBarBehavior
@@ -105,10 +105,9 @@ import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
 import dev.dimension.flare.ui.component.LocalExpandBottomBar
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
-import dev.dimension.flare.ui.component.LocalPlaybackPageScrolling
-import dev.dimension.flare.ui.component.LocalPlaybackPageSelected
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
+import dev.dimension.flare.ui.component.SnapTimelineToTopOnRefreshEffect
 import dev.dimension.flare.ui.component.TabIcon
 import dev.dimension.flare.ui.component.adaptive.LocalAdaptiveSplitEnabled
 import dev.dimension.flare.ui.component.firstTimelinePostKey
@@ -118,6 +117,8 @@ import dev.dimension.flare.ui.component.platform.PlatformTextButton
 import dev.dimension.flare.ui.component.platform.WindowSizeClass
 import dev.dimension.flare.ui.component.platform.isBigScreen
 import dev.dimension.flare.ui.component.platform.isCompatScreen
+import dev.dimension.flare.ui.component.rememberTimelineRefreshTopTracker
+import dev.dimension.flare.ui.component.snapToTopInterruptingScroll
 import dev.dimension.flare.ui.component.status.AdaptiveCard
 import dev.dimension.flare.ui.component.status.LazyStatusVerticalStaggeredGrid
 import dev.dimension.flare.ui.component.status.ListEmptyView
@@ -135,6 +136,7 @@ import dev.dimension.flare.ui.presenter.home.LoggedInPresenter
 import dev.dimension.flare.ui.presenter.home.LoggedInState
 import dev.dimension.flare.ui.presenter.home.RecommendationRefreshOutcome
 import dev.dimension.flare.ui.presenter.invoke
+import dev.dimension.flare.ui.presenter.refreshTimelineFromPull
 import dev.dimension.flare.ui.presenter.rememberHomeTimelinePagerState
 import dev.dimension.flare.ui.presenter.rememberTimelineItemPresenterWithLazyListState
 import dev.dimension.flare.ui.route.Route
@@ -187,7 +189,7 @@ internal fun HomeTimelineScreen(
                 if (tabs.isEmpty()) {
                     item { HomeTabsEmpty(toTabSettings, Modifier.fillParentMaxSize().windowInsetsPadding(WindowInsets.systemBars)) }
                 }
-                items(tabs, key = { it.id }) { tab ->
+                items(tabs) { tab ->
                     val tabItemState by producePresenter("tabItemState_${tab.id}") {
                         val backStack =
                             remember {
@@ -485,8 +487,6 @@ internal fun HomeTimelineScreen(
                         if (item != null) {
                             val timelineAppearance = LocalTimelineAppearance.current
                             CompositionLocalProvider(
-                                LocalPlaybackPageSelected provides (pagerState.currentPage == index),
-                                LocalPlaybackPageScrolling provides pagerState.isScrollInProgress,
                                 LocalTimelineAppearance provides
                                     remember(
                                         item.isPinterestStandaloneTimeline,
@@ -626,35 +626,33 @@ internal fun TimelineItemContent(
         )
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
-    val currentSourceKey = remember(item) { item.id to item.contentSourceKey }
+    val currentSourceKey = item.id to item.contentSourceKey
     val scope = rememberCoroutineScope()
     val buttonRefreshCoordinator =
         remember(currentSourceKey) {
-            HomeButtonRefreshCoordinator<Pair<Pair<String, String>, Any?>>(scope)
+            HomeButtonRefreshCoordinator<Pair<String, String>>(scope)
         }
     val state =
         rememberTimelineItemPresenterWithLazyListState(
             item = item,
             holdCurrentItems = buttonRefreshCoordinator.isRefreshing,
-            // This screen has no unread-count banner. Reading position is tracked separately.
-            trackNewPosts = false,
             isHomeTimeline = isHomeTimeline,
             isCurrentlyVisible = isCurrentlyVisible && lifecycleState == Lifecycle.State.RESUMED,
             lazyStaggeredGridState = lazyStaggeredGridState,
             leadingItemCount = if (changeLogState?.changeLog != null && changeLogState.shouldShowChangeLog.takeSuccessOr(false)) 1 else 0,
         )
     val latestState by rememberUpdatedState(state)
-    val displayedListState = state.displayedListState
     val latestVisibility by rememberUpdatedState(isCurrentlyVisible)
     val latestSourceKey by rememberUpdatedState(currentSourceKey)
     val expandBottomBar = LocalExpandBottomBar.current
+    val refreshTopTracker = rememberTimelineRefreshTopTracker()
     val context = LocalContext.current
     val effectiveIsRefreshing = state.isRefreshing || buttonRefreshCoordinator.isRefreshing
 
     LaunchedEffect(buttonRefreshCoordinator, state.isRefreshing) {
         buttonRefreshCoordinator.onTimelineRefreshingChanged(state.isRefreshing)
     }
-    DisposableEffect(buttonRefreshCoordinator, state.refreshOwner) {
+    DisposableEffect(buttonRefreshCoordinator) {
         onDispose {
             buttonRefreshCoordinator.cancelPending(
                 isTimelineCurrentlyRefreshing = latestState.isRefreshing,
@@ -668,6 +666,16 @@ internal fun TimelineItemContent(
             it.contentOffset = 0f
         }
         expandBottomBar?.invoke()
+    }
+
+    suspend fun snapRefreshedTimelineToTop() {
+        if (latestVisibility) {
+            withFrameNanos { }
+        }
+        latestState.onNewTootsShown()
+        latestState.reading?.showLatest()
+        expandNavigationChrome()
+        latestState.lazyListState.snapToTopInterruptingScroll()
     }
 
     buttonRefreshCoordinator.CommitRefreshAtTop(state.lazyListState) {
@@ -687,46 +695,84 @@ internal fun TimelineItemContent(
         }
     }
 
+    suspend fun awaitTimelineRefreshNotLoading() {
+        val isStillLoading = {
+            latestState.isRefreshing ||
+                latestState.listState is PagingState.Loading ||
+                latestState.listState.refreshLoadState is LoadState.Loading
+        }
+        if (!isStillLoading() && latestVisibility) {
+            withFrameNanos { }
+        }
+        if (isStillLoading()) {
+            snapshotFlow { isStillLoading() }.first { !it }
+        }
+    }
+
+    suspend fun executePullTimelineRefresh(sourceKey: Pair<String, String>) {
+        if (latestState.supportsRecommendationRefresh) {
+            latestState.refreshTimelineFromPull(
+                onRecommendationsUpdated = {
+                    if (latestSourceKey == sourceKey) {
+                        snapRefreshedTimelineToTop()
+                    }
+                },
+                onRecommendationOutcome = { outcome ->
+                    if (latestSourceKey == sourceKey) {
+                        showRecommendationOutcomeToast(outcome)
+                    }
+                },
+            )
+        } else {
+            latestState.refreshSuspend()
+            awaitTimelineRefreshNotLoading()
+            if (latestSourceKey == sourceKey && latestState.listState.refreshLoadState !is LoadState.Error) {
+                snapRefreshedTimelineToTop()
+            }
+        }
+    }
+
     fun isRefreshBusy(): Boolean = buttonRefreshCoordinator.isBusy(latestState.isRefreshing)
 
-    fun triggerRefresh(automatic: Boolean = false) {
-        val source = latestSourceKey to latestState.refreshOwner
+    fun triggerButtonRefresh() {
+        val sourceKey = latestSourceKey
+        val preRefreshHeadKey = latestState.listState.firstTimelinePostKey()
         buttonRefreshCoordinator.trigger(
-            sourceKey = source,
+            sourceKey = sourceKey,
             grid = latestState.lazyListState,
-            currentSourceKey = { latestSourceKey to latestState.refreshOwner },
+            currentSourceKey = { latestSourceKey },
             isVisible = { latestVisibility && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) },
             isTimelineRefreshing = { latestState.isRefreshing },
             executeRefresh = {
-                snapshotFlow { latestState.reading?.restorePosition }.first { it == null }
-                if (source != (latestSourceKey to latestState.refreshOwner)) return@trigger HomeButtonRefreshResult.Cancelled
-                val request = latestState
-                val previousHead = request.listState.firstTimelinePostKey()
-                if (!automatic && request.supportsRecommendationRefresh) {
-                    when (val outcome = request.refreshForPull()) {
-                        RecommendationRefreshOutcome.Updated -> {
-                            // Wait for the replacement head below.
-                        }
+                val awaitHead =
+                    if (latestState.supportsRecommendationRefresh) {
+                        when (val outcome = latestState.refreshForPull()) {
+                            RecommendationRefreshOutcome.Updated -> {
+                                true
+                            }
 
-                        RecommendationRefreshOutcome.NoNew, RecommendationRefreshOutcome.Failed -> {
-                            if (source == (latestSourceKey to latestState.refreshOwner)) showRecommendationOutcomeToast(outcome)
-                            return@trigger if (outcome == RecommendationRefreshOutcome.NoNew) {
-                                HomeButtonRefreshResult.NoNew
-                            } else {
-                                HomeButtonRefreshResult.Failed
+                            RecommendationRefreshOutcome.NoNew -> {
+                                if (latestSourceKey == sourceKey) showRecommendationOutcomeToast(outcome)
+                                false
+                            }
+
+                            RecommendationRefreshOutcome.Failed -> {
+                                if (latestSourceKey == sourceKey) showRecommendationOutcomeToast(outcome)
+                                return@trigger HomeButtonRefreshResult.Failed
+                            }
+
+                            null -> {
+                                return@trigger HomeButtonRefreshResult.Cancelled
                             }
                         }
-
-                        null -> {
-                            return@trigger HomeButtonRefreshResult.Cancelled
-                        }
+                    } else {
+                        latestState.refreshSuspend()
+                        true
                     }
-                } else {
-                    request.refreshSuspend()
-                }
+                // The presenter can publish a synchronous result on the next composition.
                 withFrameNanos { }
                 awaitHomeRefreshResult(
-                    previousHead = previousHead,
+                    previousHead = preRefreshHeadKey.takeIf { awaitHead },
                     head = { latestState.listState.firstTimelinePostKey() },
                     loadState = {
                         if (latestState.isRefreshing) LoadState.Loading else latestState.listState.refreshLoadState
@@ -736,6 +782,24 @@ internal fun TimelineItemContent(
         )
     }
 
+    SnapTimelineToTopOnRefreshEffect(
+        lazyListState = state.lazyListState,
+        isRefreshing = state.isRefreshing,
+        headItemKey = state.listState.firstTimelinePostKey(),
+        tracker = refreshTopTracker,
+        waitFrameForWaveCapture = isCurrentlyVisible,
+        suppressSnap = buttonRefreshCoordinator.suppressInstantSnap,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+        onSnappedToTop = {
+            latestState.onNewTootsShown()
+            latestState.reading?.showLatest()
+        },
+    )
+    LaunchedEffect(state.newPostsCount) {
+        if (state.newPostsCount > 0) {
+            state.onNewTootsShown()
+        }
+    }
     DisposableEffect(lifecycleOwner, buttonRefreshCoordinator) {
         val observer =
             androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -757,14 +821,19 @@ internal fun TimelineItemContent(
             latestState.reading?.savePosition()
         }
     }
-    LaunchedEffect(isHomeTimeline, autoRefreshInterval, isCurrentlyVisible, lifecycleOwner, buttonRefreshCoordinator) {
+    LaunchedEffect(isHomeTimeline, autoRefreshInterval, isCurrentlyVisible, lifecycleOwner) {
         if (!isHomeTimeline || !isCurrentlyVisible || autoRefreshInterval == TimelineAutoRefreshInterval.DISABLED) {
             return@LaunchedEffect
         }
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 delay(autoRefreshInterval.minutes * 60_000L)
-                if (!isRefreshBusy()) triggerRefresh(automatic = true)
+                if (!isRefreshBusy()) {
+                    buttonRefreshCoordinator.onExternalRefreshStarted()
+                    refreshTopTracker.notifyRefreshRequested()
+                    latestState.refreshSuspend()
+                    snapRefreshedTimelineToTop()
+                }
             }
         }
     }
@@ -773,12 +842,30 @@ internal fun TimelineItemContent(
             lazyListState = state.lazyListState,
             onScrollToTop = state.reading?.let { { it.showLatest() } },
             canRefreshAtTop = state.reading?.isAtLatest != false,
-            onRefresh = { triggerRefresh() },
+            onRefresh = {
+                if (isRefreshBusy()) {
+                    return@RegisterTabCallback
+                }
+                if (isHomeTimeline) {
+                    triggerButtonRefresh()
+                    return@RegisterTabCallback
+                }
+                val sourceKey = item.id to item.contentSourceKey
+                buttonRefreshCoordinator.onExternalRefreshStarted()
+                refreshTopTracker.notifyRefreshRequested()
+                scope.launch {
+                    latestState.refreshSuspend()
+                    if (latestSourceKey == sourceKey) {
+                        snapRefreshedTimelineToTop()
+                    }
+                }
+                changeLogState?.dismissChangeLog()
+            },
         )
         if (isHomeTimeline) {
             RegisterHomeRefreshCallback(
                 isRefreshing = isRefreshBusy(),
-                onRefresh = { triggerRefresh() },
+                onRefresh = ::triggerButtonRefresh,
                 onCancelPending = {
                     buttonRefreshCoordinator.cancelPending(
                         isTimelineCurrentlyRefreshing = latestState.isRefreshing,
@@ -789,7 +876,18 @@ internal fun TimelineItemContent(
     }
     RefreshContainer(
         modifier = modifier,
-        onRefresh = { triggerRefresh() },
+        onRefresh = {
+            if (isRefreshBusy()) {
+                return@RefreshContainer
+            }
+            val sourceKey = item.id to item.contentSourceKey
+            buttonRefreshCoordinator.onExternalRefreshStarted()
+            refreshTopTracker.notifyRefreshRequested()
+            scope.launch {
+                executePullTimelineRefresh(sourceKey)
+            }
+            changeLogState?.dismissChangeLog()
+        },
         isRefreshing = effectiveIsRefreshing,
         refreshWaveEnabled = isCurrentlyVisible && !buttonRefreshCoordinator.skipWave,
         programmaticReveal = buttonRefreshCoordinator.reveal,
@@ -814,7 +912,7 @@ internal fun TimelineItemContent(
                 changeLogState?.shouldShowChangeLog?.onSuccess {
                     changeLogState.changeLog?.let { changelog ->
                         if (it) {
-                            item(key = "timeline_changelog", contentType = "timeline_changelog", span = StaggeredGridItemSpan.FullLine) {
+                            item {
                                 Column {
                                     AdaptiveCard {
                                         Column(
@@ -855,7 +953,7 @@ internal fun TimelineItemContent(
                     }
                 }
 
-                status(displayedListState, onLoadGap = { latestState.loadGap(it) })
+                status(state.displayedListState, onLoadGap = state::loadGap)
             }
         },
     )

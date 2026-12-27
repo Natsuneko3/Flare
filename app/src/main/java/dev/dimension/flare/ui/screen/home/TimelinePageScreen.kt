@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import dev.dimension.flare.common.refreshLoadState
 import dev.dimension.flare.ui.component.BackButton
 import dev.dimension.flare.ui.component.FlareScaffold
 import dev.dimension.flare.ui.component.FlareTopAppBar
@@ -60,7 +59,6 @@ internal fun TimelinePageScreen(
         SnapTimelineToTopOnRefreshEffect(
             lazyListState = lazyListState,
             isRefreshing = state.isRefreshing,
-            refreshFailed = state.listState.refreshLoadState is androidx.paging.LoadState.Error,
             headItemKey = state.listState.firstTimelinePostKey(),
             tracker = refreshTopTracker,
         )

@@ -39,7 +39,6 @@ import dev.dimension.flare.ui.component.RefreshWaveController
 import dev.dimension.flare.ui.component.RefreshWaveHost
 import dev.dimension.flare.ui.component.SnapTimelineToTopOnRefreshEffect
 import dev.dimension.flare.ui.component.rememberTimelineRefreshTopTracker
-import dev.dimension.flare.ui.component.requireDockTestTarget
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,10 +46,6 @@ import org.junit.Rule
 import org.junit.Test
 
 class HomeRefreshRevealTest {
-    init {
-        requireDockTestTarget()
-    }
-
     @get:Rule
     val compose = createComposeRule()
 

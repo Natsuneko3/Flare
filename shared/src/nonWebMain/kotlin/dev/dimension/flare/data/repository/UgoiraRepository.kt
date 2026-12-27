@@ -84,7 +84,7 @@ internal actual class UgoiraRepository(
         val key =
             buildString {
                 append("${media.accountKey}|${media.statusKey}|${media.originalFrameUrl}")
-                append("|${media.cacheKey}")
+                if (!media.customHeaders.isNullOrEmpty()) append("|${media.cacheKey}")
             }.encodeUtf8().sha256().hex()
         val entry =
             mutex.withLock {

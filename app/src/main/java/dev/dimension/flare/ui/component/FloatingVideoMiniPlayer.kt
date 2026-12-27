@@ -204,7 +204,7 @@ class FloatingVideoController {
                 media = media,
                 initialPositionMs = initialPositionMs.coerceAtLeast(0L),
                 muted = muted,
-                handoff = VideoPlaybackHandoff(media.cacheKey, initialPositionMs, playWhenReady, muted, exactSeek = false),
+                handoff = VideoPlaybackHandoff(media.url, initialPositionMs, playWhenReady),
                 onExpandToFullScreen = onExpandToFullScreen,
             )
     }
@@ -217,7 +217,7 @@ class FloatingVideoController {
     }
 
     fun dismissIfMatching(mediaUrl: String) {
-        if (activeSession?.media?.cacheKey == mediaUrl) {
+        if (activeSession?.media?.url == mediaUrl) {
             dismiss()
         }
     }
@@ -242,16 +242,9 @@ class FloatingVideoController {
         session: FloatingVideoSession,
         playback: VideoPlaybackHandoff,
     ) {
-        if (activeSession !== session || playback.uri != session.media.cacheKey) return
-        // The binding's SideEffect can still be pending, or the route may not have a binding yet.
-        val handoff =
-            if (playback.muted == isMuted) {
-                playback
-            } else {
-                VideoPlaybackHandoff(playback.uri, playback.positionMs, playback.playWhenReady, isMuted, exactSeek = false)
-            }
+        if (activeSession !== session || playback.uri != session.media.url) return
         dismiss()
-        session.onExpandToFullScreen(handoff)
+        session.onExpandToFullScreen(playback)
     }
 
     internal fun onHostPointerDown(positionInHost: Offset) {
@@ -839,7 +832,7 @@ private fun FloatingVideoMiniPlayerOverlay(
         val bottomControlSpacing = if (compactControls) 6.dp else 10.dp
 
         MediaViewerPlayback {
-            MediaViewerSelection(listOf(session.media.cacheKey), 0)
+            MediaViewerSelection(listOf(session.media.url), 0)
             Box(
                 modifier =
                     Modifier
@@ -875,7 +868,7 @@ private fun FloatingVideoMiniPlayerOverlay(
                         Modifier
                             .fillMaxSize()
                             .miniPlayerSurfaceGestures(
-                                key = session.media.cacheKey,
+                                key = session.media.url,
                                 onTap = {
                                     controlsState.onMiniPlayerTap()
                                 },

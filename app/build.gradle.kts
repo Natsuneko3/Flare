@@ -25,8 +25,6 @@ plugins {
     id("kotlin-parcelize")
 }
 
-val isolatedDockTest = providers.gradleProperty("flare.isolatedDockTest").orNull?.toBooleanStrict() ?: false
-
 val androidReleaseProperties =
     Properties().apply {
         rootProject.file("android-release.properties").inputStream().use(::load)
@@ -38,7 +36,7 @@ flare {
 }
 
 // START Non-FOSS component
-if (!isolatedDockTest && project.file("google-services.json").exists()) {
+if (project.file("google-services.json").exists()) {
     apply<GoogleServicesPlugin>()
     apply<CrashlyticsPlugin>()
 }
@@ -56,13 +54,6 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
-    if (isolatedDockTest) {
-        sourceSets.getByName("debug").apply {
-            manifest.srcFile("src/docktest/AndroidManifest.xml")
-            res.srcDir("src/docktest/res")
-        }
-    }
-
     sourceSets.getByName("androidTest").assets.srcDirs(
         rootProject.file("feature/plugin/sdk/skill/flare-plugin/examples/translation-settings"),
         rootProject.file("feature/plugin/sdk/skill/flare-plugin/examples/pixelfed/assets"),
@@ -76,7 +67,7 @@ android {
     }
 
     val file = rootProject.file("signing.properties")
-    val hasSigningProps = !isolatedDockTest && file.exists()
+    val hasSigningProps = file.exists()
 
     signingConfigs {
         if (hasSigningProps) {
@@ -98,8 +89,9 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = if (isolatedDockTest) ".docktest" else ".debug"
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasSigningProps) {
+                signingConfig = signingConfigs.getByName("flare")
+            }
         }
         release {
             ndk {
@@ -109,7 +101,7 @@ android {
                 enable = true
             }
             // START Non-FOSS component
-            if (!isolatedDockTest && project.file("google-services.json").exists()) {
+            if (project.file("google-services.json").exists()) {
                 configure<CrashlyticsExtension> {
                     // Crashlytics 3.0.8 still detects the legacy minify flag.
                     mappingFileUploadEnabled = true
@@ -121,14 +113,14 @@ android {
     }
 
     // START Non-FOSS component
-    if (!isolatedDockTest && project.file("google-services.json").exists()) {
+    if (project.file("google-services.json").exists()) {
         sourceSets
             .getByName("main")
             .kotlin.directories
             .add("src/play/java")
     }
     // END Non-FOSS component
-    if (isolatedDockTest || !project.file("google-services.json").exists()) {
+    if (!project.file("google-services.json").exists()) {
         sourceSets
             .getByName("main")
             .kotlin.directories
@@ -136,17 +128,7 @@ android {
     }
 }
 
-androidComponents {
-    beforeVariants(selector().withBuildType("release")) {
-        if (isolatedDockTest) it.enable = false
-    }
-}
-
 abstract class VerifyReleaseSigningTask : DefaultTask() {
-    @get:Input
-    abstract val unsigned: Property<Boolean>
-
-    @get:Optional
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val storeFile: RegularFileProperty
@@ -162,12 +144,6 @@ abstract class VerifyReleaseSigningTask : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        if (unsigned.get()) {
-            check(!storeFile.isPresent) { "Unsigned handoff cannot use signing material." }
-            logger.lifecycle("Verified unsigned release configuration with no signing material.")
-            return
-        }
-        check(storeFile.isPresent) { "The existing Android signing key is missing." }
         val keystore = KeyStore.getInstance(storeFile.get().asFile, storePassword.get().toCharArray())
         val alias = keyAlias.get()
         check(keystore.isKeyEntry(alias)) { "The existing Android signing key is missing. Restore the original keystore." }
@@ -182,14 +158,7 @@ abstract class VerifyReleaseSigningTask : DefaultTask() {
 val releaseSigning = android.signingConfigs.getByName("flare")
 val verifyReleaseSigning =
     tasks.register<VerifyReleaseSigningTask>("verifyReleaseSigning") {
-        // Only a separately finalized, explicitly unsigned release is eligible for private handoff.
-        val unsignedRelease = android.buildTypes.getByName("release").signingConfig == null
-        unsigned.set(unsignedRelease)
-        if (unsignedRelease) {
-            check(!rootProject.file("signing.properties").exists()) { "Refusing unsigned handoff from a signed workspace." }
-        } else {
-            releaseSigning.storeFile?.let { storeFile.set(it) }
-        }
+        releaseSigning.storeFile?.let { storeFile.set(it) }
         storePassword.set(releaseSigning.storePassword.orEmpty())
         keyAlias.set(releaseSigning.keyAlias.orEmpty())
         expectedSignerSha256.set(androidReleaseProperties.getProperty("expectedSignerSha256"))
@@ -261,7 +230,7 @@ dependencies {
     implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
 
     // START Non-FOSS component
-    if (!isolatedDockTest && project.file("google-services.json").exists()) {
+    if (project.file("google-services.json").exists()) {
         implementation(platform(libs.firebase.bom))
         implementation(libs.firebase.crashlytics.ktx)
         implementation(libs.firebase.analytics.ktx)
@@ -284,7 +253,7 @@ dependencies {
 }
 
 // START Non-FOSS component
-if (!isolatedDockTest && project.file("google-services.json").exists()) {
+if (project.file("google-services.json").exists()) {
     afterEvaluate {
         val uploadCrashlyticsMappingFileRelease by tasks
         val processDebugGoogleServices by tasks
@@ -340,7 +309,6 @@ abstract class GenerateDeepLinkManifestTask : DefaultTask() {
 extensions
     .getByType(com.android.build.api.variant.AndroidComponentsExtension::class.java)
     .onVariants { variant: com.android.build.api.variant.Variant ->
-        if (isolatedDockTest) return@onVariants
         val t =
             tasks.register(
                 "generate${variant.name.replaceFirstChar { it.uppercase() }}DeepLinkManifest",

@@ -7,7 +7,6 @@ import androidx.core.content.FileProvider
 import coil3.annotation.ExperimentalCoilApi
 import coil3.imageLoader
 import dev.dimension.flare.R
-import dev.dimension.flare.data.network.ProxyNetwork
 import dev.dimension.flare.data.network.applyMedia
 import dev.dimension.flare.data.network.mediaHttpClient
 import dev.dimension.flare.ui.model.UiMedia
@@ -16,10 +15,8 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readAvailable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okio.ByteString.Companion.encodeUtf8
 import java.io.File
 
 @OptIn(ExperimentalCoilApi::class)
@@ -34,19 +31,13 @@ internal suspend fun shareImageMedia(
             "image/*"
         },
 ) {
-    val directory =
-        media.cacheKey
-            .encodeUtf8()
-            .sha256()
-            .hex()
     val targetFile =
         File(
-            File(context.cacheDir, "shared/$directory").apply { mkdirs() },
+            context.cacheDir,
             MediaFileNamePolicy.safeLocalFileName(fileName, fallback = "media"),
         )
     val success =
         withContext(Dispatchers.IO) {
-            if (!media.hasValidMediaRoute()) return@withContext false
             if (media.url.startsWith("file://")) {
                 if (!isImageTranslationFile(media, context.cacheDir)) return@withContext false
                 return@withContext runCatching {
@@ -74,7 +65,7 @@ internal suspend fun shareImageMedia(
         }
 
     withContext(Dispatchers.Main) {
-        if (success && media.hasValidMediaRoute()) {
+        if (success) {
             val uri =
                 FileProvider.getUriForFile(
                     context,
@@ -134,15 +125,3 @@ internal suspend fun downloadToFile(
         targetFile.delete()
         false
     }
-
-// Disk snapshots and user-initiated exports bypass the HTTP engine.
-internal suspend fun UiMedia.hasValidMediaRoute(): Boolean {
-    if (!isRemote) return true
-    return try {
-        ProxyNetwork.snapshot(proxy).isValid
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        false
-    }
-}

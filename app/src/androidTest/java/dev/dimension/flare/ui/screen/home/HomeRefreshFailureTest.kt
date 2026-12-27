@@ -30,7 +30,6 @@ import dev.dimension.flare.ui.FlareApp
 import dev.dimension.flare.ui.component.NavigationSuiteScaffold2
 import dev.dimension.flare.ui.component.RefreshContainer
 import dev.dimension.flare.ui.component.RefreshWaveHost
-import dev.dimension.flare.ui.component.requireDockTestTarget
 import dev.dimension.flare.ui.route.Route
 import dev.dimension.flare.ui.theme.FlareTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -46,10 +45,6 @@ import org.junit.rules.ExternalResource
     ExperimentalComposeUiApi::class,
 )
 class HomeRefreshFailureTest {
-    init {
-        requireDockTestTarget()
-    }
-
     // Match MainActivity before the Compose rule launches the host.
     @get:Rule(order = 0)
     val mediaQueries: ExternalResource =

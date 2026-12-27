@@ -17,7 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,21 +25,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import dev.dimension.flare.data.model.TimelineDisplayMode
 import dev.dimension.flare.ui.common.plus
-import dev.dimension.flare.ui.component.LocalPlaybackPageScrolling
-import dev.dimension.flare.ui.component.LocalPlaybackPageSelected
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.LocalTimelinePlayback
 import dev.dimension.flare.ui.component.TimelinePlaybackCoordinator
@@ -47,7 +42,6 @@ import dev.dimension.flare.ui.theme.PlatformTheme
 import dev.dimension.flare.ui.theme.isLightTheme
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlin.math.abs
 
 @Composable
 public fun LazyStatusVerticalStaggeredGrid(
@@ -101,6 +95,10 @@ public fun LazyStatusVerticalStaggeredGrid(
         }
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
+    val viewportWidthPx by remember(state) {
+        snapshotFlow { state.layoutInfo.viewportSize.width }
+            .distinctUntilChanged()
+    }.collectAsState(0)
     val effectiveColumns =
         when {
             isPureImageThreeColumn -> PinterestGalleryGridCells
@@ -113,28 +111,19 @@ public fun LazyStatusVerticalStaggeredGrid(
         } else {
             horizontalArrangement
         }
-    // Both gallery presets always have multiple lanes. The grid measures their exact
-    // count on resize, so only card/plain layouts need a separate width observer.
-    val multipleColumns =
-        if (isGallery) {
-            true
-        } else {
-            val viewportWidthPx by remember(state) {
-                derivedStateOf { state.layoutInfo.viewportSize.width }
-            }
-            with(density) {
-                with(effectiveColumns) {
-                    val horizontalPadding =
-                        multiColumnPadding.calculateStartPadding(layoutDirection).roundToPx() +
-                            multiColumnPadding.calculateEndPadding(layoutDirection).roundToPx()
-                    calculateCrossAxisCellSizes(
-                        (viewportWidthPx - horizontalPadding).coerceAtLeast(0),
-                        effectiveHorizontalArrangement.spacing.roundToPx(),
-                    ).size > 1
-                }
+    val columnCount =
+        with(density) {
+            with(effectiveColumns) {
+                val horizontalPadding =
+                    multiColumnPadding.calculateStartPadding(layoutDirection).roundToPx() +
+                        multiColumnPadding.calculateEndPadding(layoutDirection).roundToPx()
+                calculateCrossAxisCellSizes(
+                    (viewportWidthPx - horizontalPadding).coerceAtLeast(0),
+                    effectiveHorizontalArrangement.spacing.roundToPx(),
+                ).size
             }
         }
-    val bigScreen = !isGallery && multipleColumns
+    val bigScreen = !isGallery && columnCount > 1
     val plainTimeline = !bigScreen && effectiveMode == TimelineDisplayMode.Plain
     val padding =
         when {
@@ -151,23 +140,7 @@ public fun LazyStatusVerticalStaggeredGrid(
         }
     val playbackScope = rememberCoroutineScope()
     val playback = remember(state) { TimelinePlaybackCoordinator(playbackScope) }
-    val pageSelected = LocalPlaybackPageSelected.current
-    val pageScrolling = LocalPlaybackPageScrolling.current
-    val pager = remember(playback) { Any() }
-    SideEffect {
-        playback.multipleColumns = multipleColumns
-        playback.setPageSelected(pageSelected)
-        playback.setScrolling(pager, pageScrolling, vertical = true)
-    }
-    val motion =
-        remember(playback, density) {
-            object : NestedScrollConnection {
-                override suspend fun onPreFling(available: Velocity): Velocity {
-                    if (abs(available.y) > 1200f * density.density) playback.pauseForMotion()
-                    return Velocity.Zero
-                }
-            }
-        }
+    SideEffect { playback.multipleColumns = columnCount > 1 }
     DisposableEffect(playback) { onDispose { playback.close() } }
     LaunchedEffect(state, playback) {
         snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().collect { scrolling ->
@@ -189,7 +162,7 @@ public fun LazyStatusVerticalStaggeredGrid(
     ) {
         LazyVerticalStaggeredGrid(
             modifier =
-                gridModifier.nestedScroll(motion).onGloballyPositioned {
+                gridModifier.onGloballyPositioned {
                     val bounds = Rect(it.positionInWindow(), it.size.toSize())
                     // Scaffold/window padding reserves the area occupied by bars.
                     val viewport =

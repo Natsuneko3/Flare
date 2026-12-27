@@ -124,7 +124,6 @@ import dev.dimension.flare.common.AndroidDownloadManager
 import dev.dimension.flare.common.AndroidMediaSaveLocationRepository
 import dev.dimension.flare.common.MediaFileNamePolicy
 import dev.dimension.flare.common.MediaSaveLocationMode
-import dev.dimension.flare.common.hasValidMediaRoute
 import dev.dimension.flare.common.prepareImageTranslationExport
 import dev.dimension.flare.common.shareImageMedia
 import dev.dimension.flare.model.AccountType
@@ -1625,9 +1624,9 @@ private fun saveAndroidMangaPage(
         if (media is UiMedia.Image || media is UiMedia.Gif) {
             val cachedSaved =
                 withContext(Dispatchers.IO) {
-                    if (!media.hasValidMediaRoute()) return@withContext false
                     context.imageLoader.diskCache?.openSnapshot(media.cacheKey)?.use { snapshot ->
-                        downloadManager.saveImageFile(file = snapshot.data.toFile(), fileName = fileName, keepExisting = true)
+                        val bytes = snapshot.data.toFile().readBytes()
+                        downloadManager.saveByteArray(byteArray = bytes, fileName = fileName, keepExisting = true)
                     }
                 }
             if (cachedSaved != null) {

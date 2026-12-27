@@ -50,7 +50,7 @@ class GalleryGridLayoutTest {
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height((40 + (index % 3) * 13).dp)
+                        .height(40.dp)
                         .testTag("tile-$index"),
             )
         }
@@ -90,40 +90,6 @@ class GalleryGridLayoutTest {
             compose.waitForIdle()
             assertEquals(expectedLanes, laneCount(), "Expected $expectedLanes lanes at $targetWidth")
         }
-    }
-
-    @Test
-    fun switchingBetweenThreeColumnGalleryAndCardsTracksTheCurrentFoldWidth() {
-        var width by mutableStateOf(360.dp)
-        var mode by mutableStateOf(TimelineDisplayMode.Gallery)
-        compose.setContent {
-            FluentTheme {
-                CompositionLocalProvider(
-                    LocalTimelineAppearance provides TimelineAppearance(timelineDisplayMode = mode),
-                    LocalDensity provides Density(1f),
-                ) {
-                    LazyStatusVerticalStaggeredGrid(
-                        modifier = Modifier.width(width).height(400.dp),
-                        allowGalleryMode = true,
-                        galleryStyle = TimelineGalleryStyle.PureImageThreeColumn,
-                    ) {
-                        testTiles()
-                    }
-                }
-            }
-        }
-
-        assertEquals(3, laneCount())
-        compose.runOnIdle { mode = TimelineDisplayMode.Card }
-        assertEquals(1, laneCount())
-        compose.runOnIdle { width = 750.dp }
-        assertEquals(2, laneCount())
-        compose.runOnIdle { mode = TimelineDisplayMode.Gallery }
-        assertEquals(4, laneCount())
-        compose.runOnIdle { mode = TimelineDisplayMode.Plain }
-        assertEquals(2, laneCount())
-        compose.runOnIdle { width = 360.dp }
-        assertEquals(1, laneCount())
     }
 
     @Test
@@ -218,7 +184,6 @@ class GalleryGridLayoutTest {
                 412.dp to 3,
                 600.dp to 3,
                 750.dp to 4,
-                360.dp to 3,
                 1016.dp to 5,
             )
         for ((targetWidth, expectedLanes) in expectedByWidth) {
