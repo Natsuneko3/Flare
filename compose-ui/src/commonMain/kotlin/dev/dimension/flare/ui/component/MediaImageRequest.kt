@@ -132,7 +132,12 @@ public fun ImageRequest.Builder.media(
     snapshot: ProxySnapshot?,
 ): ImageRequest.Builder =
     apply {
-        if (data.isRemote && snapshot?.isValid != true) {
+        // Public icons can still use the local image loader. Their actual network requests
+        // always go through imageProxy. Never apply this exception to a retired snapshot.
+        val publicAsset =
+            snapshot == null && data.customHeaders.isNullOrEmpty() &&
+                (data.proxy == ProxyRef.Global || data.proxy == ProxyRef.System)
+        if (data.isRemote && !publicAsset && snapshot?.isValid != true) {
             extras[routeFailure] = true
             // A null model cannot hit Coil or its network fetcher.
             data(null)

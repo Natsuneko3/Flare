@@ -32,6 +32,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.datastore.core.DataStore
 import coil3.ColorImage
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -46,6 +47,8 @@ import coil3.request.Options
 import coil3.size.Size
 import coil3.size.SizeResolver
 import dev.dimension.flare.data.model.ProxyRef
+import dev.dimension.flare.data.model.ProxySettings
+import dev.dimension.flare.data.repository.ProxyRepository
 import dev.dimension.flare.data.repository.SessionChallengeException
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.component.ErrorContent
@@ -67,10 +70,14 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 import kotlin.test.assertEquals
@@ -83,6 +90,17 @@ class MangaReaderCanvasTest {
 
     @Before
     fun setUp() {
+        // An account image must resolve a real snapshot even when Coil uses an in-memory fetcher.
+        val repository =
+            ProxyRepository(
+                object : DataStore<ProxySettings> {
+                    override val data = MutableStateFlow(ProxySettings())
+
+                    override suspend fun updateData(transform: suspend (ProxySettings) -> ProxySettings): ProxySettings =
+                        transform(data.value).also { data.value = it }
+                },
+            )
+        startKoin { modules(module { single { repository } }) }
         SingletonImageLoader.setUnsafe { context ->
             ImageLoader
                 .Builder(context)
@@ -107,6 +125,7 @@ class MangaReaderCanvasTest {
     @After
     fun tearDown() {
         SingletonImageLoader.reset()
+        stopKoin()
     }
 
     private fun showReader(

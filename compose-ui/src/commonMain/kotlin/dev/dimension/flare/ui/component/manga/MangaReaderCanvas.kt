@@ -525,6 +525,7 @@ private fun PrefetchReaderMediaEffect(state: MangaReaderPresenter.State) {
                     ImageRequest
                         .Builder(context)
                         .media(media, snapshot)
+                        .size(Size.ORIGINAL)
                         .decoderFactory(BlackholeDecoder.Factory())
                         .memoryCachePolicy(CachePolicy.DISABLED)
                         .crossfade(false)
