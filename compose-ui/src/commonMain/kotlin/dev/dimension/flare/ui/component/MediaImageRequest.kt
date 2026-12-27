@@ -115,9 +115,14 @@ public fun ImageRequest.Builder.media(
     apply {
         data(data.url)
         extras[imageProxy] = data.proxy
-        memoryCacheKey("${snapshot?.key.orEmpty()}|${data.cacheKey}")
-        placeholderMemoryCacheKey(data.preview?.let { "${snapshot?.key.orEmpty()}|${it.cacheKey}" })
-        diskCacheKey(data.cacheKey)
+        val diskKey = data.cacheKey
+        val route = snapshot?.key.orEmpty()
+        val memoryKey = "$route|$diskKey"
+        memoryCacheKey(memoryKey)
+        placeholderMemoryCacheKey(
+            if (data is UiMedia.Image && data.previewUrl == data.url) memoryKey else data.preview?.let { "$route|${it.cacheKey}" },
+        )
+        diskCacheKey(diskKey)
         httpHeaders(
             NetworkHeaders
                 .Builder()
