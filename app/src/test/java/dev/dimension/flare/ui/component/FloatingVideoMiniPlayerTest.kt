@@ -108,6 +108,42 @@ class FloatingVideoMiniPlayerTest {
     }
 
     @Test
+    fun immediateExpansionUsesTheMuteIntentBeforeTheBindingSideEffect() {
+        val video = sampleVideo()
+        val controller = FloatingVideoController()
+        var expanded: VideoPlaybackHandoff? = null
+        controller.openMiniPlayer(video, 1_000L) { expanded = it }
+        val session = requireNotNull(controller.activeSession)
+        controller.toggleMute()
+        controller.togglePlayPause()
+        val capture = VideoPlaybackHandoff(video.cacheKey, 19_250L, playWhenReady = false, muted = false, exactSeek = false)
+        controller.expandToFullScreen(session, capture)
+        val received = requireNotNull(expanded)
+        assertTrue(received.muted)
+        assertFalse(received.playWhenReady)
+        assertEquals(19_250L, received.positionMs)
+        assertEquals(video.cacheKey, received.uri)
+    }
+
+    @Test
+    fun unboundAccountVideoExpandsWithTheCurrentMuteOrUnmuteIntent() {
+        val video = sampleVideo("https://example.org/a").copy(proxy = ProxyRef.Account(MicroBlogKey("alice", "example.org")))
+        val controller = FloatingVideoController()
+        for (initial in listOf(false, true)) {
+            var expanded: VideoPlaybackHandoff? = null
+            controller.openMiniPlayer(video, 12_500L, muted = initial) { expanded = it }
+            val session = requireNotNull(controller.activeSession)
+            controller.toggleMute()
+            controller.expandToFullScreen(session, session.handoff)
+            val received = requireNotNull(expanded)
+            assertEquals(!initial, received.muted)
+            assertTrue(received.playWhenReady)
+            assertEquals(12_500L, received.positionMs)
+            assertEquals(video.cacheKey, received.uri)
+        }
+    }
+
+    @Test
     fun bothMediaRoutesKeepHandoffsInMemoryOnly() {
         val video = sampleVideo()
         val handoff = VideoPlaybackHandoff(video.url, 7_250L, false)

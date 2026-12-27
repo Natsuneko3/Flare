@@ -243,8 +243,15 @@ class FloatingVideoController {
         playback: VideoPlaybackHandoff,
     ) {
         if (activeSession !== session || playback.uri != session.media.cacheKey) return
+        // The binding's SideEffect can still be pending, or the route may not have a binding yet.
+        val handoff =
+            if (playback.muted == isMuted) {
+                playback
+            } else {
+                VideoPlaybackHandoff(playback.uri, playback.positionMs, playback.playWhenReady, isMuted, exactSeek = false)
+            }
         dismiss()
-        session.onExpandToFullScreen(playback)
+        session.onExpandToFullScreen(handoff)
     }
 
     internal fun onHostPointerDown(positionInHost: Offset) {

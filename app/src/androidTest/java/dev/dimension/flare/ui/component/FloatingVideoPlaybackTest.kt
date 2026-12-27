@@ -100,6 +100,14 @@ class FloatingVideoPlaybackTest {
         waitForVideo(first, playing = false)
         expand(first, playing = false, minimum = 6_000)
 
+        // Toggle and expand before Compose can propagate the new mute intent to the binding.
+        minimize()
+        waitForVideo(first, playing = false)
+        expand(first, playing = false, minimum = 6_000, muted = true, toggleMute = true)
+        minimize()
+        waitForVideo(first, playing = false, muted = true)
+        expand(first, playing = false, minimum = 6_000, toggleMute = true)
+
         seekSlider(0.5f)
         minimize()
         waitForVideo(first, playing = false)
@@ -148,12 +156,17 @@ class FloatingVideoPlaybackTest {
         minimum: Long,
         seekMs: Long? = null,
         muted: Boolean = false,
+        toggleMute: Boolean = false,
     ) {
         val originalPlayer = onMain { requireNotNull(manager.playerFor(video)) }
         val started = SystemClock.elapsedRealtime()
         val before =
             onMain {
                 val expand = requireNotNull(control(R.string.media_mini_player_expand))
+                if (toggleMute) {
+                    val toggle = requireNotNull(control(if (muted) R.string.media_mute else R.string.media_unmute))
+                    check(toggle[SemanticsActions.OnClick].action?.invoke() == true)
+                }
                 if (seekMs != null) manager.player.seekTo(seekMs)
                 val position = manager.player.currentPosition
                 check(expand[SemanticsActions.OnClick].action?.invoke() == true)
