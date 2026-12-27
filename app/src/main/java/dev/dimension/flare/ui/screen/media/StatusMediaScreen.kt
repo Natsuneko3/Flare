@@ -54,6 +54,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -179,6 +180,7 @@ import dev.dimension.flare.ui.component.VideoPlaybackHandoff
 import dev.dimension.flare.ui.component.VideoPlayer
 import dev.dimension.flare.ui.component.WithoutMediaSharedElement
 import dev.dimension.flare.ui.component.accessibleDescription
+import dev.dimension.flare.ui.component.mediaRouteFailed
 import dev.dimension.flare.ui.component.mediaSharedElementTarget
 import dev.dimension.flare.ui.component.onMediaDownloadProgress
 import dev.dimension.flare.ui.component.placeholder
@@ -1759,7 +1761,16 @@ internal fun ImageItem(
             zoomableState.resetZoom()
         }
     }
-    val baseRequest = rememberMediaImageRequest(media, crossfade = false)
+    var retry by remember(media) { mutableIntStateOf(0) }
+    val baseRequest = rememberMediaImageRequest(media, crossfade = false, retry = retry)
+    if (baseRequest.mediaRouteFailed) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Button(onClick = { retry++ }) {
+                Text(stringResource(R.string.status_loadmore_error_retry))
+            }
+        }
+        return
+    }
     var imageAspect by remember(baseRequest) { mutableFloatStateOf(0f) }
     var previousCacheKey by remember(baseRequest) { mutableStateOf<MemoryCache.Key?>(null) }
     val currentMediaKey by rememberUpdatedState(baseRequest.memoryCacheKey)

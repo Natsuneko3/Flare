@@ -34,6 +34,8 @@ import okio.ForwardingSink
 import okio.Path
 import okio.buffer
 
+private val routeFailure = Extras.Key<Boolean>(false)
+public val ImageRequest.mediaRouteFailed: Boolean get() = extras[routeFailure] == true
 private val imageRoute = Extras.Key<ProxySnapshot?>(null)
 
 public suspend fun <T> ImageRequest.withActiveMediaRoute(block: suspend () -> T): T {
@@ -131,6 +133,7 @@ public fun ImageRequest.Builder.media(
 ): ImageRequest.Builder =
     apply {
         if (data.isRemote && snapshot?.isValid != true) {
+            extras[routeFailure] = true
             // A null model cannot hit Coil or its network fetcher.
             data(null)
             memoryCachePolicy(CachePolicy.DISABLED)

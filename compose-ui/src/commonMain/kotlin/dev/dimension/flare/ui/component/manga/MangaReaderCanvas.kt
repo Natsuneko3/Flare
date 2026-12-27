@@ -114,6 +114,7 @@ import dev.dimension.flare.ui.component.LocalSessionChallengeLauncher
 import dev.dimension.flare.ui.component.accessibleDescription
 import dev.dimension.flare.ui.component.applyAllowHardware
 import dev.dimension.flare.ui.component.media
+import dev.dimension.flare.ui.component.mediaRouteFailed
 import dev.dimension.flare.ui.component.placeholder
 import dev.dimension.flare.ui.component.platform.PlatformButton
 import dev.dimension.flare.ui.component.platform.PlatformCard
@@ -1514,7 +1515,7 @@ private fun ReaderPageCell(
                 mutableStateOf(status.displayed.isRemote || retryNonce > 0)
             }
 
-            val currentError = loadError
+            val currentError = loadError ?: if (baseRequest.mediaRouteFailed) IllegalStateException("Media route unavailable") else null
             if (currentError != null) {
                 ReaderPageErrorContent(
                     error = currentError,
