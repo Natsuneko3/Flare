@@ -43,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -91,6 +93,7 @@ class FloatingDockBenchmarkTest {
 
     private enum class Scene { Tabs, Feed, Gallery, Video }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun compareDockMaterials() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -127,7 +130,10 @@ class FloatingDockBenchmarkTest {
             }
         val thread = HandlerThread("DockFrames").apply { start() }
         val handler = Handler(thread.looper)
+        val previousMediaQueryFlag = ComposeUiFlags.isMediaQueryIntegrationEnabled
         try {
+            // Like MainActivity, enable media queries before the Compose host creates its root.
+            ComposeUiFlags.isMediaQueryIntegrationEnabled = true
             ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
                 for (scene in scenes) {
                     // One unreported warm-up per variant, then rotate first position across three runs.
@@ -162,6 +168,7 @@ class FloatingDockBenchmarkTest {
                 }
             }
         } finally {
+            ComposeUiFlags.isMediaQueryIntegrationEnabled = previousMediaQueryFlag
             thread.quitSafely()
             clips.forEach { File(java.net.URI(it.url)).delete() }
         }
