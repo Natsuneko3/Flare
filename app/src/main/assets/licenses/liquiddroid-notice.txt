@@ -1,0 +1,8 @@
+Flare for Android includes a modified port of LiquidDroid's portable RuneBackdrop.
+Source: https://github.com/NiladriHazra/LiquidDroid
+Revision: bea01534535a51bc8d9e0f2c680c5a12ee4fa8cb
+Original file: library/portable/RuneBackdrop.kt
+Port: PortableDockGlass.kt
+Flare changes include the Haze input, bounded layer reuse, capsule refraction,
+touch lighting, accessibility preferences and fallback rendering.
+Distributed under the Apache License, Version 2.0. See liquiddroid-apache-2.0.txt.
