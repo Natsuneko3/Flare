@@ -17,6 +17,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +42,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BadgedBox
@@ -87,9 +91,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
@@ -702,14 +709,61 @@ internal fun calculateFloatingBottomBarItemMaxWidths(
 }
 
 @Composable
-private fun FloatingBottomBarRow(
+internal fun FloatingDockItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    label: @Composable (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+    val currentLongClick by rememberUpdatedState(onLongClick)
+    val item =
+        if (enabled && onLongClick != null) {
+            modifier
+                .semantics {
+                    onLongClick {
+                        currentLongClick?.invoke()
+                        true
+                    }
+                }.pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        if (awaitLongPressOrCancellation(down.id) != null) {
+                            currentLongClick?.invoke()
+                            // Consume the final up before Material can turn this long press into a click.
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    }
+                }
+        } else {
+            modifier
+        }
+    ShortNavigationBarItem(
+        modifier = item,
+        selected = selected,
+        onClick = onClick,
+        icon = icon,
+        label = label,
+        enabled = enabled,
+        interactionSource = interactionSource,
+    )
+}
+
+@Composable
+internal fun FloatingBottomBarRow(
     spacing: Dp,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Layout(
         content = content,
-        modifier = modifier,
+        modifier = modifier.selectableGroup(),
     ) { measurables, constraints ->
         if (measurables.isEmpty()) {
             return@Layout layout(constraints.minWidth, constraints.minHeight) {}
@@ -839,7 +893,8 @@ private fun SharedTransitionScope.BottomBar(
                     }
                     if (isExpanded || it.selected) {
                         val interactions = it.interactionSource ?: remember { MutableInteractionSource() }
-                        ShortNavigationBarItem(
+                        FloatingDockItem(
+                            onLongClick = it.onLongClick,
                             modifier =
                                 it.modifier
                                     .sharedElement(

@@ -23,6 +23,7 @@ internal fun GlassNavigationSurface(
     tint: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: (() -> Unit)? = null,
+    treatment: (@Composable (Color) -> Modifier)? = null,
     content: @Composable () -> Unit,
 ) {
     val border =
@@ -42,13 +43,14 @@ internal fun GlassNavigationSurface(
             },
         )
     val glassContent: @Composable () -> Unit = {
+        val background =
+            when {
+                treatment != null -> treatment(tint)
+                floating -> Modifier.portableDockGlass(hazeState, tint)
+                else -> Modifier.navigationGlass(hazeState, shape, tint)
+            }
         Box(
-            modifier =
-                if (floating) {
-                    Modifier.portableDockGlass(hazeState, tint)
-                } else {
-                    Modifier.navigationGlass(hazeState, shape, tint)
-                },
+            modifier = if (floating) background.dockTouchLight() else background,
             contentAlignment = Alignment.Center,
         ) {
             content()
