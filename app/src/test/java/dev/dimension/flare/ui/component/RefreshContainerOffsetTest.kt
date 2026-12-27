@@ -1,5 +1,8 @@
 package dev.dimension.flare.ui.component
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
@@ -9,6 +12,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RefreshContainerOffsetTest {
+    @Test
+    fun movingPageChangesDrawCoordinatesWithoutInvalidatingTheRevealGuard() {
+        val position = mutableStateOf(Offset.Zero)
+        val finite = refreshPositionValidity { position.value }
+        val observer = SnapshotStateObserver { it() }
+        val guard = Any()
+        val draw = Any()
+        var guardChanges = 0
+        var drawChanges = 0
+        val invalidate: (Any) -> Unit = { if (it === guard) guardChanges++ else drawChanges++ }
+
+        fun observe(valid: Boolean) {
+            observer.observeReads(guard, invalidate) {
+                val state = evaluateBaselineGuard(isPlayingWave = true, hasFiniteContentPosition = finite.value)
+                assertEquals(valid, state.playingDualLayerReveal)
+            }
+            observer.observeReads(draw, invalidate) { position.value }
+        }
+
+        observer.start()
+        try {
+            observe(true)
+            repeat(120) {
+                Snapshot.withMutableSnapshot { position.value = Offset(it + 1f, 200f) }
+                observe(true)
+            }
+            assertEquals(120, drawChanges)
+            assertEquals(0, guardChanges)
+            Snapshot.withMutableSnapshot { position.value = Offset(1f, Float.POSITIVE_INFINITY) }
+            observe(false)
+            Snapshot.withMutableSnapshot { position.value = Offset.Zero }
+            observe(true)
+            assertEquals(2, guardChanges)
+        } finally {
+            observer.stop()
+            observer.clear()
+        }
+    }
+
     @Test
     fun hiddenStateRetractsIndicatorAboveTopBar() {
         val indicatorHeight = 52f
@@ -149,7 +191,7 @@ class RefreshContainerOffsetTest {
         hasRecordedLayer: Boolean = true,
         captureLayerSize: IntSize = IntSize(1080, 2200),
         contentSize: IntSize = IntSize(1080, 2200),
-        contentTopLeftInWindow: Offset = Offset(0f, 200f),
+        hasFiniteContentPosition: Boolean = true,
         ringBounds: Rect = validRingBounds(),
         hostBounds: Rect? = validHostBounds(),
         activePxPerPoint: Float = 2.75f,
@@ -167,7 +209,7 @@ class RefreshContainerOffsetTest {
         hasRecordedLayer = hasRecordedLayer,
         captureLayerSize = captureLayerSize,
         contentSize = contentSize,
-        contentTopLeftInWindow = contentTopLeftInWindow,
+        hasFiniteContentPosition = hasFiniteContentPosition,
         ringBounds = ringBounds,
         hostBounds = hostBounds,
         activePxPerPoint = activePxPerPoint,
@@ -268,7 +310,7 @@ class RefreshContainerOffsetTest {
         val nanOffset =
             evaluateBaselineGuard(
                 isPlayingWave = true,
-                contentTopLeftInWindow = Offset(Float.NaN, 100f),
+                hasFiniteContentPosition = refreshPositionValidity { Offset(Float.NaN, 100f) }.value,
             )
         assertFalse(nanOffset.playingDualLayerReveal)
         assertFalse(nanOffset.showOldSnapshot)
