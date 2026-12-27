@@ -26,21 +26,22 @@ public sealed interface UiMedia {
         get() = cacheKeyFor(url)
 
     public fun cacheKeyFor(url: String): String {
-        val headers = customHeaders.orEmpty().entries.sortedBy { it.key.lowercase() }
-        return buildString {
-            append(url)
-            if (headers.isNotEmpty()) {
-                append(
-                    "|" +
-                        headers
-                            .joinToString("\n") { "${it.key.lowercase()}:${it.value}" }
-                            .encodeUtf8()
-                            .sha256()
-                            .hex(),
-                )
+        val headers = customHeaders.orEmpty()
+        // Keep reusable public/local keys, but never put an account, signed URL or credentials in a cache index.
+        if (proxy !is ProxyRef.Account && headers.isEmpty() && url.none { it == '?' || it == '@' || it == '#' }) return url
+        val scope =
+            buildString {
+                fun field(value: String) {
+                    append(value.length).append(':').append(value)
+                }
+                field(proxy.toString())
+                field(url)
+                headers.entries.sortedBy { it.key.lowercase() }.forEach {
+                    field(it.key.lowercase())
+                    field(it.value)
+                }
             }
-            if (headers.isNotEmpty()) append("|$proxy")
-        }
+        return "scoped:" + scope.encodeUtf8().sha256().hex()
     }
 
     public val preview: Image?
@@ -108,7 +109,7 @@ public sealed interface UiMedia {
         }
 
         val livePhotoCover: Image?
-            get() = if (kind == Kind.LivePhoto) livePhotoCoverUrl.toUiImage(proxy = proxy) else null
+            get() = if (kind == Kind.LivePhoto) livePhotoCoverUrl.toUiImage(customHeaders, proxy) else null
 
         val aspectRatio: Float
             get() = (width / (height.takeUnless { it == 0f } ?: 1f)).takeUnless { it == 0f } ?: 1f

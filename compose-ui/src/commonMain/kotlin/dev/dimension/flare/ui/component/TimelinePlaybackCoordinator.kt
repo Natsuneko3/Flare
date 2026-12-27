@@ -3,6 +3,7 @@ package dev.dimension.flare.ui.component
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 
+public val LocalPlaybackPageSelected: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }
+public val LocalPlaybackPageScrolling: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 internal val LocalTimelinePlayback = compositionLocalOf<TimelinePlaybackCoordinator?> { null }
 internal val LocalTimelineCarouselItem = compositionLocalOf<TimelineCarouselItem?> { null }
 
@@ -43,6 +46,7 @@ internal class TimelinePlaybackCoordinator(
     private var playingId: Any? = null
     private var closed = false
     private var suspended = false
+    private var selectedPage = true
     private var isPresentation = false
     private var immediateReturn = false
     var handoffUri: String? = null
@@ -113,7 +117,12 @@ internal class TimelinePlaybackCoordinator(
         val selection = selectedIndex?.takeIf { it in urls.indices }?.let { urls.toList() to it }
         if (viewerSelection == selection) return
         viewerSelection = selection
-        if (isPresentation) scheduleSelection()
+        if (isPresentation) {
+            if (playingId != null && candidates[playingId]?.snapshot()?.mediaUri != selection?.let { it.first[it.second] }) {
+                pauseForMotion()
+            }
+            scheduleSelection()
+        }
     }
 
     fun present() {
@@ -156,6 +165,20 @@ internal class TimelinePlaybackCoordinator(
         scheduleSelection()
     }
 
+    fun setPageSelected(selected: Boolean) {
+        if (selectedPage == selected) return
+        selectedPage = selected
+        if (selected) scheduleSelection() else pauseForMotion()
+    }
+
+    fun pauseForMotion() {
+        selectionJob?.cancel()
+        if (playingId != null) {
+            stopCurrentPlayer()
+            arbiter.release(this)
+        }
+    }
+
     fun setScrolling(
         source: Any,
         scrolling: Boolean,
@@ -169,8 +192,7 @@ internal class TimelinePlaybackCoordinator(
             }
             selectionJob?.cancel()
         } else {
-            scrollingSources.remove(source)
-            scheduleSelection()
+            if (scrollingSources.remove(source)) scheduleSelection()
         }
     }
 
@@ -198,7 +220,7 @@ internal class TimelinePlaybackCoordinator(
     }
 
     private fun scheduleSelection() {
-        if (closed || suspended || scrollingSources.isNotEmpty()) return
+        if (closed || !selectedPage || suspended || scrollingSources.isNotEmpty()) return
         selectionJob?.cancel()
         if (immediateReturn) {
             reconcile(allowStart = true)
@@ -213,7 +235,7 @@ internal class TimelinePlaybackCoordinator(
     }
 
     private fun reconcile(allowStart: Boolean) {
-        if (closed || suspended) return
+        if (closed || !selectedPage || suspended) return
         // Scrolling only invalidates the current item; full selection runs at idle.
         if (!allowStart || scrollingSources.isNotEmpty()) {
             if (playingId != null && candidates[playingId]?.visible != true) {

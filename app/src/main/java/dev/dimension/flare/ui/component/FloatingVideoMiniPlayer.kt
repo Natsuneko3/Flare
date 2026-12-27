@@ -204,7 +204,7 @@ class FloatingVideoController {
                 media = media,
                 initialPositionMs = initialPositionMs.coerceAtLeast(0L),
                 muted = muted,
-                handoff = VideoPlaybackHandoff(media.url, initialPositionMs, playWhenReady),
+                handoff = VideoPlaybackHandoff(media.cacheKey, initialPositionMs, playWhenReady, muted, exactSeek = false),
                 onExpandToFullScreen = onExpandToFullScreen,
             )
     }
@@ -217,7 +217,7 @@ class FloatingVideoController {
     }
 
     fun dismissIfMatching(mediaUrl: String) {
-        if (activeSession?.media?.url == mediaUrl) {
+        if (activeSession?.media?.cacheKey == mediaUrl) {
             dismiss()
         }
     }
@@ -242,7 +242,7 @@ class FloatingVideoController {
         session: FloatingVideoSession,
         playback: VideoPlaybackHandoff,
     ) {
-        if (activeSession !== session || playback.uri != session.media.url) return
+        if (activeSession !== session || playback.uri != session.media.cacheKey) return
         dismiss()
         session.onExpandToFullScreen(playback)
     }
@@ -832,7 +832,7 @@ private fun FloatingVideoMiniPlayerOverlay(
         val bottomControlSpacing = if (compactControls) 6.dp else 10.dp
 
         MediaViewerPlayback {
-            MediaViewerSelection(listOf(session.media.url), 0)
+            MediaViewerSelection(listOf(session.media.cacheKey), 0)
             Box(
                 modifier =
                     Modifier
@@ -868,7 +868,7 @@ private fun FloatingVideoMiniPlayerOverlay(
                         Modifier
                             .fillMaxSize()
                             .miniPlayerSurfaceGestures(
-                                key = session.media.url,
+                                key = session.media.cacheKey,
                                 onTap = {
                                     controlsState.onMiniPlayerTap()
                                 },

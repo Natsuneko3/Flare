@@ -11,6 +11,7 @@ import coil3.request.ImageRequest
 import coil3.request.ImageResult
 import dev.dimension.flare.ui.component.mediaDownloadProgressListener
 import dev.dimension.flare.ui.component.onMediaDownloadProgress
+import dev.dimension.flare.ui.component.withActiveMediaRoute
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,9 @@ internal class CorruptImageRetryInterceptor(
 ) : Interceptor {
     private val requests = mutableMapOf<String, PendingRequest>()
 
-    override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+    override suspend fun intercept(chain: Interceptor.Chain): ImageResult = chain.request.withActiveMediaRoute { load(chain) }
+
+    private suspend fun load(chain: Interceptor.Chain): ImageResult {
         val request = chain.request
         val url = request.data.toString()
         if (Build.VERSION.SDK_INT < 28 || (!url.startsWith("https://") && !url.startsWith("http://"))) {

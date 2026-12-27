@@ -64,6 +64,29 @@ class TimelinePlaybackCoordinatorTest {
         }
 
     @Test
+    fun inactiveParentPageAndFastFlingPauseUntilVisibleAndIdle() =
+        runTest {
+            val playback = TimelinePlaybackCoordinator(this, VideoPlaybackArbiter())
+            val events = mutableListOf<Boolean>()
+            playback.register("a") { events.add(it) }
+            playback.setPageSelected(false)
+            playback.update(TimelineAutoplayPolicy.Candidate("a", visible = true, canStart = true, distance = 1f))
+            advanceTimeBy(250)
+            assertTrue(events.isEmpty())
+            playback.setPageSelected(true)
+            advanceTimeBy(250)
+            playback.setScrolling("parent", true, true)
+            playback.pauseForMotion()
+            advanceTimeBy(350)
+            assertEquals(listOf(true, false), events)
+            playback.setScrolling("parent", false, true)
+            advanceTimeBy(250)
+            playback.setPageSelected(false)
+            assertEquals(listOf(true, false, true, false), events)
+            playback.close()
+        }
+
+    @Test
     fun closerVisibleVideoTakesOverOnlyAfterScrollIdleDelay() =
         runTest {
             val playback = TimelinePlaybackCoordinator(this, VideoPlaybackArbiter())

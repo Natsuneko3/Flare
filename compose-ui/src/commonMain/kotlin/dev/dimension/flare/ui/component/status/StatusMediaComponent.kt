@@ -167,7 +167,7 @@ internal fun StatusMediaComponent(
     val carouselId = remember(post.statusKey) { Any() }
     val playback = LocalTimelinePlayback.current
     var selectedIndex by remember(post.statusKey) { mutableStateOf(0) }
-    val mediaUrls = remember(data) { data.map { it.url } }
+    val mediaUrls = remember(data) { data.map { it.cacheKey } }
     val openMedia: (Int) -> Unit = { index ->
         playback?.selectMedia(carouselId, index, userInitiated = true)
         onMediaClick(index)
@@ -571,7 +571,7 @@ private fun StatusMediaItem(
         } else {
             FlareDividerDefaults.color
         }
-    var isMenuExpanded by remember(media.url) {
+    var isMenuExpanded by remember(media.cacheKey) {
         mutableStateOf(false)
     }
     val sharedElementCoordinator = LocalMediaSharedElementCoordinator.current

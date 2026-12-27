@@ -9,6 +9,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class VideoRequestTest {
+    @Test
+    fun advancingTransfersDoNotRewindButUserSeeksAndPauseAreExact() {
+        val advancing = VideoPlaybackHandoff("key", 1234L, true, muted = true, exactSeek = false)
+        assertTrue(advancing.muted)
+        assertFalse(advancing.shouldSeek(1400L))
+        assertTrue(advancing.shouldSeek(700L))
+        assertTrue(VideoPlaybackHandoff("key", 1234L, false, exactSeek = false).shouldSeek(1400L))
+        assertTrue(VideoPlaybackHandoff("key", 1234L, true).shouldSeek(1400L))
+    }
+
     private val video =
         UiMedia.Video(
             url = "https://example.org/video",

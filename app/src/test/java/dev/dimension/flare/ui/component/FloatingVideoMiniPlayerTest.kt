@@ -2,6 +2,7 @@ package dev.dimension.flare.ui.component
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.model.UiMedia
@@ -27,6 +28,23 @@ class FloatingVideoMiniPlayerTest {
         height = height,
         width = width,
     )
+
+    @Test
+    fun signedUrlDoesNotTransferMuteOrPositionToAnotherAccount() {
+        val controller = FloatingVideoController()
+        val alice = sampleVideo("https://example.org/a").copy(proxy = ProxyRef.Account(MicroBlogKey("alice", "example.org")))
+        val bob = alice.copy(proxy = ProxyRef.Account(MicroBlogKey("bob", "example.org")))
+        var expanded = false
+        controller.openMiniPlayer(alice, 2400L, muted = true, playWhenReady = false) { expanded = true }
+        val session = requireNotNull(controller.activeSession)
+        assertTrue(session.handoff.muted)
+        assertFalse(session.handoff.playWhenReady)
+        assertEquals(2400L, session.handoff.positionMs)
+        controller.expandToFullScreen(session, VideoPlaybackHandoff(bob.cacheKey, 1L, true))
+        assertFalse(expanded)
+        controller.expandToFullScreen(session, session.handoff)
+        assertTrue(expanded)
+    }
 
     @Test
     fun controllerManagesOpenToggleExpandAndDismissLifecycle() {

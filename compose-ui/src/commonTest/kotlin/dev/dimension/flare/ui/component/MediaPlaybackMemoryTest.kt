@@ -10,6 +10,20 @@ import kotlin.test.fail
 
 class MediaPlaybackMemoryTest {
     @Test
+    fun evictionAndResetCannotReviveAStaleFrameWriter() {
+        val memory = MediaPlaybackMemory(capacity = 2)
+        val generation = memory.generation("a")
+        memory.save("a", 3.0)
+        memory.save("b", 4.0)
+        memory.save("c", 5.0)
+        assertEquals(0.0, memory.position("a"))
+        assertTrue(memory.generation("a") != generation)
+        val next = memory.generation("a")
+        memory.reset("a")
+        assertTrue(memory.generation("a") != next)
+    }
+
+    @Test
     fun progressSurvivesPageClosureAndRewindsReplaceThePreviousPosition() =
         runTest {
             val memory = MediaPlaybackMemory()

@@ -39,4 +39,17 @@ class UiMediaHeadersTest {
         assertFalse(image.cacheKey.contains("fixture-token"))
         assertEquals(image.customHeaders, assertNotNull(image.preview).customHeaders)
     }
+    @Test
+    fun noHeaderAccountsAreIsolatedEvenForSignedUrlsAndLivePhotos() {
+        val url = "https://example.org/image?signature=private"
+        val first = ProxyRef.Account(MicroBlogKey("alice", "example.org"))
+        val second = ProxyRef.Account(MicroBlogKey("bob", "example.org"))
+        val video = UiMedia.Video(url, url, null, 1f, 1f, proxy = first, kind = UiMedia.Video.Kind.LivePhoto, livePhotoCoverUrl = url)
+        assertNotEquals(video.cacheKey, video.copy(proxy = second).cacheKey)
+        assertNotEquals(video.cacheKeyFor("segment"), video.copy(proxy = second).cacheKeyFor("segment"))
+        assertEquals(video.cacheKey, video.livePhotoCover?.cacheKey)
+        assertFalse(video.cacheKey.contains("alice"))
+        assertFalse(video.cacheKey.contains("private"))
+        assertEquals("file:///video", video.copy(url = "file:///video", proxy = ProxyRef.System).cacheKey)
+    }
 }

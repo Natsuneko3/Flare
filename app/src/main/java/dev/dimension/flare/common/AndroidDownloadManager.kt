@@ -92,6 +92,7 @@ internal class AndroidDownloadManager(
         exportScope
             .async {
                 exportMutex.withLock {
+                    if (!media.hasValidMediaRoute()) return@withLock false
                     exportJob = currentCoroutineContext()[Job]
                     ugoiraProgress = 0f
                     try {
@@ -195,13 +196,14 @@ internal class AndroidDownloadManager(
     suspend fun saveImageFile(
         file: File,
         fileName: String,
+        keepExisting: Boolean = false,
     ): Boolean =
         withContext(Dispatchers.IO) {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.absolutePath, options)
             val mimeType = options.outMimeType?.lowercase() ?: "image/jpeg"
             val exportContext = currentCoroutineContext()
-            saveFile(fileName = fileName, mimeType = mimeType) { outputStream ->
+            saveFile(fileName = fileName, mimeType = mimeType, keepExisting = keepExisting) { outputStream ->
                 file.inputStream().use { inputStream ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
@@ -312,6 +314,7 @@ internal class AndroidDownloadManager(
         keepExisting: Boolean = false,
     ): Boolean =
         withContext(Dispatchers.IO) {
+            if (!media.hasValidMediaRoute()) return@withContext false
             var downloadStarted = false
             if (media is UiMedia.Video && media.kind == UiMedia.Video.Kind.LivePhoto) {
                 media.livePhotoCover?.let { cover ->
@@ -325,7 +328,7 @@ internal class AndroidDownloadManager(
             }
             val uri = media.urlForDownload
             if (isAdaptiveStream(uri)) {
-                Log.w(TAG, "Adaptive streams cannot be exported as a single media file: $uri")
+                Log.w(TAG, "Adaptive streams cannot be exported as a single media file")
                 return@withContext false
             }
 
@@ -353,7 +356,7 @@ internal class AndroidDownloadManager(
                         )
                     }
                 if (savedFromCache) {
-                    Log.d(TAG, "Saved from Media3 cache: $uri")
+                    Log.d(TAG, "Saved from Media3 cache")
                     return@withContext true
                 }
                 if (saveMode != MediaSaveLocationMode.DefaultDownloads) {
@@ -456,7 +459,7 @@ internal class AndroidDownloadManager(
             } else {
                 media3VideoCacheManager
                     .downloadingDataSourceFactory(media)
-                    .createDataSourceForDownloading()
+                    .createDataSource()
             }
         return try {
             dataSource.open(
@@ -477,8 +480,8 @@ internal class AndroidDownloadManager(
             }
             outputStream.flush()
             true
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to export media: $uri", e)
+        } catch (_: Exception) {
+            Log.e(TAG, "Failed to export media")
             false
         } finally {
             runCatching {

@@ -105,6 +105,8 @@ import dev.dimension.flare.ui.component.LocalAppSettings
 import dev.dimension.flare.ui.component.LocalBottomBarShowing
 import dev.dimension.flare.ui.component.LocalExpandBottomBar
 import dev.dimension.flare.ui.component.LocalGlobalAppearance
+import dev.dimension.flare.ui.component.LocalPlaybackPageScrolling
+import dev.dimension.flare.ui.component.LocalPlaybackPageSelected
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.RefreshContainer
 import dev.dimension.flare.ui.component.TabIcon
@@ -483,6 +485,8 @@ internal fun HomeTimelineScreen(
                         if (item != null) {
                             val timelineAppearance = LocalTimelineAppearance.current
                             CompositionLocalProvider(
+                                LocalPlaybackPageSelected provides (pagerState.currentPage == index),
+                                LocalPlaybackPageScrolling provides pagerState.isScrollInProgress,
                                 LocalTimelineAppearance provides
                                     remember(
                                         item.isPinterestStandaloneTimeline,

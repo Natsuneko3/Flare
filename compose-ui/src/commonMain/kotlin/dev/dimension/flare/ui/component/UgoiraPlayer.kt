@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,15 +55,24 @@ public fun UgoiraPlayer(
     autoplay: Boolean = true,
     contentScale: ContentScale = ContentScale.Fit,
 ) {
-    val presenter = remember(media) { UgoiraPresenter(media) }.invoke()
+    val mediaKey = remember(media) { media.cacheKey }
+    var retry by remember(mediaKey) { mutableIntStateOf(0) }
+    val route = rememberMediaProxySnapshot(media, retry)
+    if (media.isRemote && route?.getOrNull()?.isValid != true) {
+        Box(modifier) {
+            UgoiraStatusBadge(false, false, route?.isFailure == true, 0f, { retry++ }, Modifier.align(Alignment.Center))
+        }
+        return
+    }
+    val presenter = remember(media, route) { UgoiraPresenter(media) }.invoke()
     val playback = rememberTimelinePlayback()
     val memory = MediaPlaybackMemory.shared
-    val id = remember(media.url) { Any() }
+    val id = remember(mediaKey) { Any() }
     val foreground = platformMediaActive()
-    var selected by remember(media.url) { mutableStateOf(false) }
+    var selected by remember(mediaKey) { mutableStateOf(false) }
     val animation = presenter.animation
     val failure = presenter.failed
-    var painter by remember(media.url) { mutableStateOf<Painter?>(null) }
+    var painter by remember(mediaKey, route) { mutableStateOf<Painter?>(null) }
     val context = LocalPlatformContext.current
     val active = selected && foreground && autoplay
 
@@ -70,7 +80,7 @@ public fun UgoiraPlayer(
         playback.register(id) { selected = it }
         onDispose { playback.remove(id) }
     }
-    LaunchedEffect(active, media) {
+    LaunchedEffect(active, media, route) {
         presenter.setActive(active)
     }
     LaunchedEffect(animation, active) {
@@ -94,8 +104,8 @@ public fun UgoiraPlayer(
                     check(result is SuccessResult) { "Unable to decode Ugoira frame" }
                     result.image.asPainter(context)
                 }.also { while (frames.size > 2) frames.remove(frames.keys.first()) }
-        var position = (memory.position(media.url) * 1000).toLong() % sequence.durationMillis
-        val generation = memory.generation(media.url)
+        var position = (memory.position(mediaKey) * 1000).toLong() % sequence.durationMillis
+        val generation = memory.generation(mediaKey)
         val startPosition = position
         val clock = TimeSource.Monotonic.markNow()
         try {
@@ -108,22 +118,22 @@ public fun UgoiraPlayer(
                     position - position % sequence.durationMillis + sequence.frameStartMillis(index) + sequence.frames[index].delayMillis
                 delay((end - startPosition - elapsed).coerceIn(1, 60_000))
                 position = startPosition + clock.elapsedNow().inWholeMilliseconds
-                if (generation == memory.generation(media.url)) memory.save(media.url, (position % sequence.durationMillis) / 1000.0)
+                if (generation == memory.generation(mediaKey)) memory.save(mediaKey, (position % sequence.durationMillis) / 1000.0)
             } while (true)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
             presenter.onDecodeFailure(sequence)
         } finally {
-            if (generation == memory.generation(media.url)) {
+            if (generation == memory.generation(mediaKey)) {
                 memory.save(
-                    media.url,
+                    mediaKey,
                     ((startPosition + clock.elapsedNow().inWholeMilliseconds) % sequence.durationMillis) / 1000.0,
                 )
             }
         }
     }
-    Box(modifier.timelineVideoAutoplay(playback, id, autoplay && foreground, media.url)) {
+    Box(modifier.timelineVideoAutoplay(playback, id, autoplay && foreground, mediaKey)) {
         val frame = painter
         if (frame == null) {
             NetworkImage(
@@ -210,8 +220,8 @@ public fun GalleryMedia(
     contentScale: ContentScale = ContentScale.Fit,
 ) {
     if (media is UiMedia.Ugoira) {
-        rememberSaveable(media.url) {
-            MediaPlaybackMemory.shared.reset(media.url)
+        rememberSaveable(media.cacheKey) {
+            MediaPlaybackMemory.shared.reset(media.cacheKey)
             true
         }
         UgoiraPlayer(media, modifier, contentScale = contentScale)

@@ -148,6 +148,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import dev.dimension.flare.R
 import dev.dimension.flare.common.AndroidDownloadManager
 import dev.dimension.flare.common.MediaFileNamePolicy
+import dev.dimension.flare.common.hasValidMediaRoute
 import dev.dimension.flare.common.shareImageMedia
 import dev.dimension.flare.data.datastore.model.VideoPlaybackSpeed
 import dev.dimension.flare.data.model.PostActionStyle
@@ -410,8 +411,8 @@ internal fun MediaViewerScreen(
     }
     val activePageMedia = medias.takeSuccess()?.getOrNull(pagerState.currentPage)
     var resume by remember(videoHandoff) { mutableStateOf(videoHandoff) }
-    LaunchedEffect(activePageMedia?.url, pagerState.currentPage) {
-        if (activePageMedia != null && (pagerState.currentPage != initialIndex || activePageMedia.url != resume?.uri)) {
+    LaunchedEffect(activePageMedia?.cacheKey, pagerState.currentPage) {
+        if (activePageMedia != null && (pagerState.currentPage != initialIndex || activePageMedia.cacheKey != resume?.uri)) {
             resume = null
         }
         if (activePageMedia is UiMedia.Video) {
@@ -421,7 +422,7 @@ internal fun MediaViewerScreen(
     MediaViewerPlaybackTheme {
         val motionScheme = MaterialTheme.motionScheme
         val mediaItems = medias.takeSuccess().orEmpty()
-        MediaViewerSelection(mediaItems.map { it.url }, pagerState.currentPage)
+        MediaViewerSelection(remember(mediaItems) { mediaItems.map { it.cacheKey } }, pagerState.currentPage)
         val sharedElementCoordinator = LocalMediaSharedElementCoordinator.current
         val currentPageSharedElementKey =
             if (sharedElementStatusKey != null) {
@@ -650,7 +651,7 @@ internal fun MediaViewerScreen(
                                                             contentDescription = media.accessibleDescription(),
                                                             modifier = Modifier.fillMaxSize(),
                                                             aspectRatio = media.aspectRatio,
-                                                            autoPlay = selectedSpeed != null,
+                                                            autoPlay = selectedSpeed != null && index == pagerState.currentPage,
                                                             playbackSpeed =
                                                                 if (isFastPlayback) {
                                                                     FAST_PLAYBACK_SPEED
@@ -661,11 +662,11 @@ internal fun MediaViewerScreen(
                                                             onClick = null,
                                                             showControls = true,
                                                             keepScreenOn = true,
-                                                            muted = false,
+                                                            muted = resume?.takeIf { it.uri == media.cacheKey }?.muted ?: false,
                                                             contentScale = ContentScale.Fit,
                                                         )
                                                         surfaceBindingManager.playerFor(media)?.let { player ->
-                                                            key(media.url) {
+                                                            key(media.cacheKey) {
                                                                 VideoGestureOverlay(
                                                                     player = player,
                                                                     onClick = {
@@ -798,15 +799,13 @@ internal fun MediaViewerScreen(
                                             GlassIconButton(
                                                 hazeState = overlayHazeState,
                                                 onClick = {
-                                                    val player = surfaceBindingManager.playerFor(current)
                                                     val playback = surfaceBindingManager.capturePlayback(current, resume)
-                                                    val isMuted = (player?.volume ?: 1f) <= 0f
                                                     val pageIndex = state.currentPage
                                                     floatingVideoController.openMiniPlayer(
                                                         media = current,
                                                         initialPositionMs = playback.positionMs,
                                                         playWhenReady = playback.playWhenReady,
-                                                        muted = isMuted,
+                                                        muted = playback.muted,
                                                         onExpandToFullScreen = {
                                                             onExpandToFullScreen?.invoke(pageIndex, it)
                                                         },
@@ -1013,7 +1012,7 @@ internal fun MediaViewerScreen(
                                             val selectedSpeed = (current as? UiMedia.Video)?.let(playbackSettings::speedFor)
                                             if (current is UiMedia.Video && selectedSpeed != null) {
                                                 surfaceBindingManager.playerFor(current)?.let { player ->
-                                                    key(current.url) {
+                                                    key(current.cacheKey) {
                                                         PlayerControl(
                                                             player,
                                                             selectedSpeed = selectedSpeed,
@@ -1760,16 +1759,16 @@ internal fun ImageItem(
             zoomableState.resetZoom()
         }
     }
-    var imageAspect by remember { mutableFloatStateOf(0f) }
-    var previousCacheKey by remember { mutableStateOf<MemoryCache.Key?>(null) }
-    val currentMediaKey by rememberUpdatedState(media?.cacheKey)
     val baseRequest = rememberMediaImageRequest(media, crossfade = false)
+    var imageAspect by remember(baseRequest) { mutableFloatStateOf(0f) }
+    var previousCacheKey by remember(baseRequest) { mutableStateOf<MemoryCache.Key?>(null) }
+    val currentMediaKey by rememberUpdatedState(baseRequest.memoryCacheKey)
     val load = remember(baseRequest) { ViewerImageLoad() }
     var requestEnded by remember(baseRequest) { mutableStateOf(false) }
     val trackDownload = onOriginalLoad != null && media?.isRemote == true
     val request =
         remember(baseRequest, trackDownload) {
-            val requestedKey = media?.cacheKey
+            val requestedKey = baseRequest.memoryCacheKey
             baseRequest
                 .newBuilder()
                 .size(Size.ORIGINAL)
@@ -2114,6 +2113,10 @@ private fun mediaViewerPresenter(
             context: Context,
         ) {
             scope.launch {
+                if (!media.hasValidMediaRoute()) {
+                    Toast.makeText(context, R.string.media_save_fail, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
                 context.imageLoader.diskCache?.openSnapshot(media.cacheKey)?.use {
                     val success =
                         mediaDownloadManager.saveImageFile(

@@ -1,25 +1,37 @@
 package dev.dimension.flare.ui.component
 
-/** One in-memory progress record per media resource, shared by all pages and accounts. */
-internal class MediaPlaybackMemory {
-    private val generations = mutableMapOf<String, Int>()
+/** Bounded by resource identity (including the account), never by a bare account URL. */
+internal class MediaPlaybackMemory(
+    private val capacity: Int = 256,
+) {
+    private data class Progress(
+        val generation: Int,
+        var seconds: Double = 0.0,
+    )
 
-    fun generation(uri: String): Int = generations[uri] ?: 0
+    private var sequence = 0
+    private val entries = linkedMapOf<String, Progress>()
 
-    fun reset(uri: String) {
-        generations[uri] = generation(uri) + 1
-        positions.remove(uri)
+    private fun record(uri: String): Progress {
+        val progress = entries.remove(uri) ?: Progress(++sequence)
+        entries[uri] = progress
+        if (entries.size > capacity) entries.remove(entries.keys.first())
+        return progress
     }
 
-    private val positions = mutableMapOf<String, Double>()
+    fun generation(uri: String): Int = record(uri).generation
 
-    fun position(uri: String): Double = positions[uri] ?: 0.0
+    fun reset(uri: String) {
+        entries.remove(uri)
+    }
+
+    fun position(uri: String): Double = entries[uri]?.seconds ?: 0.0
 
     fun save(
         uri: String,
         seconds: Double,
     ) {
-        if (seconds.isFinite() && seconds >= 0) positions[uri] = seconds
+        if (seconds.isFinite() && seconds >= 0) record(uri).seconds = seconds
     }
 
     companion object {
@@ -34,7 +46,7 @@ internal class TimelineMediaSelections {
     )
 
     private val collections = mutableMapOf<Any, Collection>()
-    private val selections = mutableMapOf<List<String>, Int>()
+    private val selections = linkedMapOf<List<String>, Int>()
 
     fun register(
         id: Any,
@@ -56,6 +68,7 @@ internal class TimelineMediaSelections {
         if (selectedIndex !in urls.indices) return
         val matching = collections.values.toList().filter { it.urls == urls }
         if (matching.isEmpty()) selections[urls.toList()] = selectedIndex else selections.remove(urls)
+        if (selections.size > 64) selections.remove(selections.keys.first())
         matching.forEach { it.select(selectedIndex) }
     }
 }

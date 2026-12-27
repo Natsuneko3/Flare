@@ -25,16 +25,21 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import dev.dimension.flare.data.model.TimelineDisplayMode
 import dev.dimension.flare.ui.common.plus
+import dev.dimension.flare.ui.component.LocalPlaybackPageScrolling
+import dev.dimension.flare.ui.component.LocalPlaybackPageSelected
 import dev.dimension.flare.ui.component.LocalTimelineAppearance
 import dev.dimension.flare.ui.component.LocalTimelinePlayback
 import dev.dimension.flare.ui.component.TimelinePlaybackCoordinator
@@ -42,6 +47,7 @@ import dev.dimension.flare.ui.theme.PlatformTheme
 import dev.dimension.flare.ui.theme.isLightTheme
 import dev.dimension.flare.ui.theme.screenHorizontalPadding
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.math.abs
 
 @Composable
 public fun LazyStatusVerticalStaggeredGrid(
@@ -145,7 +151,23 @@ public fun LazyStatusVerticalStaggeredGrid(
         }
     val playbackScope = rememberCoroutineScope()
     val playback = remember(state) { TimelinePlaybackCoordinator(playbackScope) }
-    SideEffect { playback.multipleColumns = multipleColumns }
+    val pageSelected = LocalPlaybackPageSelected.current
+    val pageScrolling = LocalPlaybackPageScrolling.current
+    val pager = remember(playback) { Any() }
+    SideEffect {
+        playback.multipleColumns = multipleColumns
+        playback.setPageSelected(pageSelected)
+        playback.setScrolling(pager, pageScrolling, vertical = true)
+    }
+    val motion =
+        remember(playback, density) {
+            object : NestedScrollConnection {
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (abs(available.y) > 1200f * density.density) playback.pauseForMotion()
+                    return Velocity.Zero
+                }
+            }
+        }
     DisposableEffect(playback) { onDispose { playback.close() } }
     LaunchedEffect(state, playback) {
         snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().collect { scrolling ->
@@ -167,7 +189,7 @@ public fun LazyStatusVerticalStaggeredGrid(
     ) {
         LazyVerticalStaggeredGrid(
             modifier =
-                gridModifier.onGloballyPositioned {
+                gridModifier.nestedScroll(motion).onGloballyPositioned {
                     val bounds = Rect(it.positionInWindow(), it.size.toSize())
                     // Scaffold/window padding reserves the area occupied by bars.
                     val viewport =

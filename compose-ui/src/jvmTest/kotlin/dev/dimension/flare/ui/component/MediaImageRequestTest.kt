@@ -50,6 +50,9 @@ class MediaImageRequestTest {
         fun request(image: UiMedia.Image) = ImageRequest.Builder(PlatformContext.INSTANCE).media(image, null).build()
 
         val original = request(media)
+        assertNotEquals(media.url, original.data)
+        assertFalse(original.memoryCachePolicy.readEnabled)
+        assertFalse(original.diskCachePolicy.readEnabled)
         assertEquals(media.cacheKey, original.diskCacheKey)
         assertEquals("|${media.cacheKey}", original.memoryCacheKey)
         assertEquals("|${media.preview?.cacheKey}", original.placeholderMemoryCacheKey?.key)
