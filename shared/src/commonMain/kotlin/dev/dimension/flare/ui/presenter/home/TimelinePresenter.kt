@@ -147,6 +147,7 @@ public open class TimelinePresenter : PresenterBase<TimelineState> {
     private val pendingAccessObserver = AtomicReference<ItemAccessObserver?>(null)
     private val activeAccessObserver = AtomicReference<ItemAccessObserver?>(null)
     private val gapActivity = MutableStateFlow<Map<String, LoadState>>(emptyMap())
+    private val refreshSource = MutableStateFlow(Any())
     private val startupRefresh = MutableStateFlow(false)
 
     private data class RecommendationContext(
@@ -232,6 +233,9 @@ public open class TimelinePresenter : PresenterBase<TimelineState> {
                         val sourceScope = this
                         // Only this successful pull skips initialization; later source/settings changes refresh normally.
                         val useRecommendationCache = rebuild?.consumeFor(remoteLoader) == true
+                        // A recommendation rebuild belongs to the same request. A new loader,
+                        // account, database reset or settings change invalidates the old owner.
+                        if (!useRecommendationCache) refreshSource.value = Any()
                         val visibility =
                             combine(
                                 filterFlow,
@@ -617,6 +621,7 @@ public open class TimelinePresenter : PresenterBase<TimelineState> {
                 mediator?.retryWhenReady(snapshotFlow { items.loadState.mediator }, items::retry)
             }
         }
+        val owner by refreshSource.collectAsState()
         val reading by viewport.collectAsState()
         val recommendationContext by recommendations.collectAsState()
         val isRecommendationRefreshing by recommendationRefreshing.collectAsState()
@@ -678,6 +683,7 @@ public open class TimelinePresenter : PresenterBase<TimelineState> {
         val listState = items.toPagingState(contextLoadStates, retry, onItemAccessed)
         val publishedTarget = target
         return object : TimelineState {
+            override val refreshOwner = owner
             override val listState = listState
             override val supportsRecommendationRefresh = recommendationContext != null
             override val isRecommendationRefreshing = isRecommendationRefreshing
@@ -781,6 +787,7 @@ internal suspend fun shouldRefreshTimelineOnInitialize(
 
 @Immutable
 public interface TimelineState {
+    public val refreshOwner: Any? get() = null
     public val supportsRecommendationRefresh: Boolean get() = false
     public val isRecommendationRefreshing: Boolean get() = false
 

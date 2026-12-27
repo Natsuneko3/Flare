@@ -20,6 +20,7 @@ public class TimelineItemPresenter(
     private val timelinePresenterFactory by koinInject<TimelinePresenterFactory>()
 
     public interface State {
+        public val refreshOwner: Any? get() = null
         public val listState: PagingState<UiTimelineV2>
         public val reading: TimelineReadingState? get() = null
         public val supportsRecommendationRefresh: Boolean get() = false
@@ -47,6 +48,7 @@ public class TimelineItemPresenter(
         val state = timelinePresenter.body()
         val scope = rememberCoroutineScope()
         return object : State {
+            override val refreshOwner = state.refreshOwner
             override val listState = state.listState
             override val reading = state.reading
             override val isRefreshing = listState.isRefreshing || state.isRecommendationRefreshing

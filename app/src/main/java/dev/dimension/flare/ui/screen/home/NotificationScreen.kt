@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.dimension.flare.R
 import dev.dimension.flare.common.isRefreshing
+import dev.dimension.flare.common.refreshLoadState
 import dev.dimension.flare.data.datasource.microblog.NotificationFilter
 import dev.dimension.flare.data.model.BottomBarBehavior
 import dev.dimension.flare.data.model.TimelineDisplayMode
@@ -75,6 +76,7 @@ internal fun NotificationScreen() {
     SnapTimelineToTopOnRefreshEffect(
         lazyListState = lazyListState,
         isRefreshing = state.timeline.isRefreshing,
+        refreshFailed = state.timeline.refreshLoadState is androidx.paging.LoadState.Error,
         headItemKey = state.timeline.firstTimelinePostKey(),
         tracker = refreshTopTracker,
         topAppBarScrollBehavior = topAppBarScrollBehavior,

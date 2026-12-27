@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class HomeButtonRefreshResult {
     Completed,
+    NoNew,
     Failed,
     Cancelled,
 }
@@ -117,7 +118,7 @@ internal class HomeButtonRefreshCoordinator<K>(
                     if (!current()) return@launch
                     armProgrammaticWave()
                     if (!current()) return@launch
-                    val result = executeRefresh()
+                    val result = withTimeoutOrNull(60_000L) { executeRefresh() } ?: return@launch
                     if (!current() || result != HomeButtonRefreshResult.Completed) return@launch
 
                     // Finish a drag or fling only at handoff, never during the request.
@@ -156,14 +157,15 @@ internal suspend fun awaitHomeRefreshResult(
     head: () -> String?,
     loadState: () -> LoadState,
 ): HomeButtonRefreshResult {
-    snapshotFlow { loadState() }.first { it !is LoadState.Loading }
-    if (previousHead != null && loadState() !is LoadState.Error && head() == previousHead) {
-        withTimeoutOrNull(1_000L) {
-            snapshotFlow {
-                loadState() is LoadState.Error || head()?.let { it != previousHead } == true
-            }.first { it }
-        }
-    }
-    val result = snapshotFlow { loadState() }.first { it !is LoadState.Loading }
-    return if (result is LoadState.Error) HomeButtonRefreshResult.Failed else HomeButtonRefreshResult.Completed
+    val initial = snapshotFlow { loadState() }.first { it !is LoadState.Loading }
+    if (initial is LoadState.Error) return HomeButtonRefreshResult.Failed
+    return withTimeoutOrNull(1_000L) {
+        snapshotFlow {
+            when (loadState()) {
+                is LoadState.Error -> HomeButtonRefreshResult.Failed
+                is LoadState.Loading -> null
+                is LoadState.NotLoading -> head()?.takeIf { it != previousHead }?.let { HomeButtonRefreshResult.Completed }
+            }
+        }.first { it != null }
+    } ?: HomeButtonRefreshResult.NoNew
 }

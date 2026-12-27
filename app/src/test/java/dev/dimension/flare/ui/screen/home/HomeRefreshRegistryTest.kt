@@ -581,6 +581,16 @@ class HomeRefreshRegistryTest {
         }
 
     @Test
+    fun unchangedOrMissingHeadCannotCommitEvenAfterTimeout() =
+        runTest {
+            for (head in listOf("old", null)) {
+                val result = awaitHomeRefreshResult(head, { head }) { LoadState.NotLoading(false) }
+                assertEquals(HomeButtonRefreshResult.NoNew, result)
+            }
+            assertEquals(HomeButtonRefreshResult.Failed, awaitHomeRefreshResult("old", { "new" }) { LoadState.Error(IOException()) })
+        }
+
+    @Test
     fun synchronousReplacementDoesNotWaitForAnotherLoadOrHeadChange() =
         runTest {
             val result = awaitHomeRefreshResult("old", { "new" }, { LoadState.NotLoading(false) })

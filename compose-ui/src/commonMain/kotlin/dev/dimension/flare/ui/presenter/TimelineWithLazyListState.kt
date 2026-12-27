@@ -76,7 +76,7 @@ public fun rememberTimelineItemPresenterWithLazyListState(
     val baseState by producePresenter("timeline_${item.id}_${sourceKey.second}_$isHomeTimeline") {
         remember(sourceKey, isHomeTimeline) { TimelineItemPresenter(item, isHomeTimeline) }.invoke()
     }
-    return key(item.id, sourceKey.second, isHomeTimeline) {
+    return key(item.id, sourceKey.second, isHomeTimeline, baseState.refreshOwner) {
         rememberTimelineWithLazyListState(
             baseState,
             lazyStaggeredGridState,
@@ -105,12 +105,15 @@ internal fun rememberTimelineWithLazyListState(
     // Paging snapshot. The caller still observes live load states through listState.
     var retained by remember { mutableStateOf<PagingState.Success<UiTimelineV2>?>(null) }
     val incoming = baseState.listState
-    val keepReading = holdCurrentItems || incoming is PagingState.Error || incoming is PagingState.Loading
+    // The mediator waits for bookmark restoration. Let its local prefix keep growing
+    // until the requested item can be measured, even during a manual refresh.
+    val hold = holdCurrentItems && baseState.reading?.restorePosition == null
+    val keepReading = hold || incoming is PagingState.Error || incoming is PagingState.Loading
     val displayed = if (keepReading) retained ?: incoming else incoming
     SideEffect {
         if (!keepReading) {
             retained = null
-        } else if (holdCurrentItems && retained == null && incoming is PagingState.Success) {
+        } else if (hold && retained == null && incoming is PagingState.Success) {
             retained = incoming
         }
     }
@@ -210,7 +213,7 @@ internal fun rememberTimelineWithLazyListState(
                 }
             }
         }
-        val reader = baseState.reading.takeUnless { holdCurrentItems }
+        val reader = baseState.reading
         val target = reader?.restorePosition
         // A replacement page can contain the target without changing itemCount.
         LaunchedEffect(target, this, lazyListState, leadingItemCount) {
@@ -282,11 +285,7 @@ internal fun rememberTimelineWithLazyListState(
             onDispose {
                 if (scrollingByUser && !restoring && latestReading?.restorePosition == null) {
                     lazyListState.layoutInfo.visibleItemsInfo
-                        .firstOrNull { info ->
-                            val index = info.index - currentLeadingItemCount
-                            info.offset.y + info.size.height > 0 && index in 0 until currentPagingState.itemCount &&
-                                currentPagingState.peek(index)?.let { !it.isPaginationGap && it.stableItemKey == info.key } == true
-                        }?.let {
+                        .firstReadingItem(currentPagingState, currentLeadingItemCount)?.let {
                             latestReading
                                 ?.positionChanged(
                                     it.index - currentLeadingItemCount,

@@ -172,9 +172,34 @@ class TimelineRemoteMediatorAppendTest : RobolectricTest() {
             assertEquals(null, database.pagingTimelineDao().getNextKey("plugin:forum-continuation"))
         }
 
+    @Test
+    fun emptyFailedRefreshKeepsRowsAndContinuationButRealEmptyClearsBoth() =
+        runTest {
+            for (history in listOf(null, false, true)) {
+                var response = PagingResult<UiTimelineV2>(listOf(post(1)), nextKey = "tail")
+                val mediator = mediator("mixed-$history", retainHistory = history) { response }
+                val dao = database.pagingTimelineDao()
+                mediator.loadPage(LoadType.REFRESH)
+                val before = dao.getPagingKey(mediator.pagingKey)
+                for (failures in 1..2) {
+                    response = PagingResult(sourceFailures = List(failures) { IllegalStateException("offline") })
+                    assertIs<RemoteMediator.MediatorResult.Error>(mediator.load(LoadType.REFRESH, state))
+                    assertEquals(listOf(1), postOrder(mediator.pagingKey))
+                    assertEquals(before, dao.getPagingKey(mediator.pagingKey))
+                }
+                response = PagingResult()
+                mediator.loadPage(LoadType.REFRESH)
+                if (history != true) {
+                    assertEquals(emptyList(), postOrder(mediator.pagingKey))
+                    assertEquals(null, dao.getNextKey(mediator.pagingKey))
+                }
+            }
+        }
+
     private fun mediator(
         pagingKey: String,
         collapseReplies: Boolean = true,
+        retainHistory: Boolean? = null,
         response: (PagingRequest) -> PagingResult<UiTimelineV2>,
     ) = TimelineRemoteMediator(
         loader =
@@ -189,6 +214,7 @@ class TimelineRemoteMediatorAppendTest : RobolectricTest() {
             },
         database = database,
         allowLongText = false,
+        retainHistory = retainHistory,
     )
 
     private suspend fun TimelineRemoteMediator.loadPage(type: LoadType) {

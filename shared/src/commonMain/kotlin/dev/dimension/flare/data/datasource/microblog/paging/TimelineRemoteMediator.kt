@@ -93,6 +93,8 @@ internal open class TimelineRemoteMediator(
         val dao = database.pagingTimelineDao()
         val before = dao.getPagingKeyMetadata(pagingKey)
         val result = recommendations.loadFresh(pageSize, accept) ?: return RecommendationRefreshOutcome.NoNew
+        result.requireUsableRefresh()
+        if (result.data.isEmpty()) return RecommendationRefreshOutcome.NoNew
         val mapped = TimelinePagingMapper.toDb(result.data, pagingKey)
         val requestContext = currentCoroutineContext()
         withContext(NonCancellable) {
@@ -250,6 +252,7 @@ internal open class TimelineRemoteMediator(
                 checkCachedItems = retainHistory == true && loadType == LoadType.REFRESH,
                 refreshWithoutGap = refreshWithoutGap,
             )
+        if (loadType == LoadType.REFRESH) result.requireUsableRefresh()
         val mapped =
             TimelinePagingMapper.toDb(
                 result.data,
@@ -667,6 +670,7 @@ internal open class TimelineRemoteMediator(
                 pageSize = pageSize,
                 request = request,
             )
+        if (request is PagingRequest.Refresh) result.requireUsableRefresh()
         val data =
             TimelinePagingMapper.toDb(
                 data = result.data,
@@ -782,6 +786,12 @@ internal open class TimelineRemoteMediator(
             allowLongText = allowLongText,
         )
     }
+}
+
+// A partial empty response has no replacement to publish. Keep both rows and cursors
+// intact, including for the non-home mediator which replaces its paging key first.
+private fun PagingResult<UiTimelineV2>.requireUsableRefresh() {
+    if (data.isEmpty()) (continuationFailure ?: sourceFailures.firstOrNull())?.let { throw it }
 }
 
 internal fun List<UiTimelineV2>.collapseReplyChains(): List<UiTimelineV2> {

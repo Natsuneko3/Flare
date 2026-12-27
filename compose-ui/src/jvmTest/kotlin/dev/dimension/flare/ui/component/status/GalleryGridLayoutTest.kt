@@ -50,7 +50,7 @@ class GalleryGridLayoutTest {
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(40.dp)
+                        .height((40 + (index % 3) * 13).dp)
                         .testTag("tile-$index"),
             )
         }
@@ -218,6 +218,7 @@ class GalleryGridLayoutTest {
                 412.dp to 3,
                 600.dp to 3,
                 750.dp to 4,
+                360.dp to 3,
                 1016.dp to 5,
             )
         for ((targetWidth, expectedLanes) in expectedByWidth) {

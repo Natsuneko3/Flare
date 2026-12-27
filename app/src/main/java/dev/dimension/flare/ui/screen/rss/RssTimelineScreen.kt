@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.dimension.flare.common.isRefreshing
+import dev.dimension.flare.common.refreshLoadState
 import dev.dimension.flare.data.model.BottomBarBehavior
 import dev.dimension.flare.ui.component.BackButton
 import dev.dimension.flare.ui.component.FlareScaffold
@@ -67,6 +68,7 @@ internal fun RssTimelineScreen(
             SnapTimelineToTopOnRefreshEffect(
                 lazyListState = lazyListState,
                 isRefreshing = state.listState.isRefreshing,
+                refreshFailed = state.listState.refreshLoadState is androidx.paging.LoadState.Error,
                 headItemKey = state.listState.firstTimelinePostKey(),
                 tracker = refreshTopTracker,
                 topAppBarScrollBehavior = topAppBarScrollBehavior,
