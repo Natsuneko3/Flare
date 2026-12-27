@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -559,6 +560,103 @@ class HomeRefreshRegistryTest {
             assertEquals(0, revealCalls)
             assertFalse(coordinator.isRefreshing)
             assertFalse(coordinator.suppressInstantSnap)
+            assertFalse(coordinator.isBusy(false))
+        }
+
+    @Test
+    fun lateLoadingKeepsTheReadingSnapshotUntilTheNewHeadIsReady() = checkLateLoading(HomeButtonRefreshResult.Completed)
+
+    @Test
+    fun lateLoadingReportsItsTerminalErrorInsteadOfNoNew() = checkLateLoading(HomeButtonRefreshResult.Failed)
+
+    @Test
+    fun lateLoadingRestartsTheQuietPeriodForAnUnchangedHead() = checkLateLoading(HomeButtonRefreshResult.NoNew)
+
+    private fun checkLateLoading(expected: HomeButtonRefreshResult) =
+        runTest {
+            val coordinator = HomeButtonRefreshCoordinator<String>(this)
+            val head = mutableStateOf("old")
+            val load = mutableStateOf<LoadState>(LoadState.NotLoading(false))
+            var result: HomeButtonRefreshResult? = null
+            var reveals = 0
+            coordinator.trigger(
+                sourceKey = "home",
+                currentSourceKey = { "home" },
+                isVisible = { true },
+                isTimelineRefreshing = { load.value is LoadState.Loading },
+                armProgrammaticWave = {},
+                executeRefresh = {
+                    awaitHomeRefreshResult("old", { head.value }, { load.value }).also { result = it }
+                },
+                revealAtTop = { reveals++ },
+            )
+            runCurrent()
+            advanceTimeBy(100)
+            Snapshot.withMutableSnapshot {
+                if (expected != HomeButtonRefreshResult.NoNew) head.value = "new"
+                load.value = LoadState.Loading
+            }
+            advanceTimeBy(1_300)
+            assertTrue(coordinator.isRefreshing)
+            assertNull(result)
+            assertEquals(0, reveals)
+            Snapshot.withMutableSnapshot {
+                load.value = if (expected == HomeButtonRefreshResult.Failed) LoadState.Error(IOException()) else LoadState.NotLoading(false)
+            }
+            runCurrent()
+            if (expected == HomeButtonRefreshResult.NoNew) {
+                advanceTimeBy(999)
+                assertNull(result)
+                advanceTimeBy(1)
+                runCurrent()
+            }
+            assertEquals(expected, result)
+            assertEquals(if (expected == HomeButtonRefreshResult.Completed) 1 else 0, reveals)
+            assertFalse(coordinator.isBusy(false))
+        }
+
+    @Test
+    fun newHeadAfterRepeatedSourceInvalidationsCommitsOnlyAfterTheLastLoad() =
+        runTest {
+            val head = mutableStateOf("old")
+            val load = mutableStateOf<LoadState>(LoadState.NotLoading(false))
+            val result = async { awaitHomeRefreshResult("old", { head.value }, { load.value }) }
+            repeat(2) {
+                advanceTimeBy(900)
+                Snapshot.withMutableSnapshot { load.value = LoadState.Loading }
+                advanceTimeBy(1_300)
+                assertFalse(result.isCompleted)
+                Snapshot.withMutableSnapshot { load.value = LoadState.NotLoading(false) }
+            }
+            advanceTimeBy(800)
+            Snapshot.withMutableSnapshot { head.value = "late" }
+            assertEquals(HomeButtonRefreshResult.Completed, result.await())
+        }
+
+    @Test
+    fun repeatedLoadingStillHonoursTheOverallDeadline() =
+        runTest {
+            val coordinator = HomeButtonRefreshCoordinator<String>(this)
+            val load = mutableStateOf<LoadState>(LoadState.NotLoading(false))
+            var reveals = 0
+            coordinator.trigger(
+                sourceKey = "home",
+                currentSourceKey = { "home" },
+                isVisible = { true },
+                isTimelineRefreshing = { load.value is LoadState.Loading },
+                armProgrammaticWave = {},
+                executeRefresh = { awaitHomeRefreshResult("old", { "old" }, { load.value }) },
+                revealAtTop = { reveals++ },
+            )
+            advanceTimeBy(100)
+            Snapshot.withMutableSnapshot { load.value = LoadState.Loading }
+            advanceTimeBy(59_899)
+            assertTrue(coordinator.isRefreshing)
+            advanceTimeBy(1)
+            runCurrent()
+            assertFalse(coordinator.isRefreshing)
+            assertEquals(0, reveals)
+            coordinator.onTimelineRefreshingChanged(false)
             assertFalse(coordinator.isBusy(false))
         }
 
