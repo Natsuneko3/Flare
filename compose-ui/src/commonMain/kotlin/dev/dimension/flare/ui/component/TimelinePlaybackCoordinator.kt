@@ -40,6 +40,7 @@ internal class TimelinePlaybackCoordinator(
     private val players = mutableMapOf<Any, (Boolean) -> Unit>()
     private val scrollingSources = mutableSetOf<Any>()
     private var selectionJob: Job? = null
+    private var selectionQueued = false
     private var playingId: Any? = null
     private var closed = false
     private var suspended = false
@@ -199,14 +200,18 @@ internal class TimelinePlaybackCoordinator(
 
     private fun scheduleSelection() {
         if (closed || suspended || scrollingSources.isNotEmpty()) return
+        // Layout updates all candidates in one dispatch. Until the timer starts, its deadline is unchanged.
+        if (!immediateReturn && selectionQueued && selectionJob?.isActive == true) return
         selectionJob?.cancel()
         if (immediateReturn) {
             reconcile(allowStart = true)
             if (playingId != null) immediateReturn = false
             return
         }
+        selectionQueued = true
         selectionJob =
             scope.launch {
+                selectionQueued = false
                 delay(200)
                 reconcile(allowStart = true)
             }

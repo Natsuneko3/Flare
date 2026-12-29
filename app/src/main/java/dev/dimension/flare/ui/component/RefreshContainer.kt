@@ -106,6 +106,13 @@ internal data class RefreshRevealGuardState(
     val shouldRecordLiveFrame: Boolean,
 )
 
+// Paging moves the content every frame. Only the draw layers need its exact window coordinates.
+internal fun refreshPositionValidity(position: () -> Offset) =
+    derivedStateOf {
+        val offset = position()
+        offset.x.isFinite() && offset.y.isFinite()
+    }
+
 internal fun evaluateRefreshRevealGuard(
     revealEnabled: Boolean,
     userDismissedReveal: Boolean,
@@ -118,7 +125,7 @@ internal fun evaluateRefreshRevealGuard(
     hasRecordedLayer: Boolean,
     captureLayerSize: IntSize,
     contentSize: IntSize,
-    contentTopLeftInWindow: Offset,
+    hasFiniteContentPosition: Boolean,
     ringBounds: Rect,
     hostBounds: Rect?,
     activePxPerPoint: Float,
@@ -132,8 +139,7 @@ internal fun evaluateRefreshRevealGuard(
     val hasValidContentGeometry =
         contentSize.width > 0 &&
             contentSize.height > 0 &&
-            contentTopLeftInWindow.x.isFinite() &&
-            contentTopLeftInWindow.y.isFinite()
+            hasFiniteContentPosition
     val validHostBounds = hostBounds?.takeIf(::hasValidWindowRect)
     val hasValidHostGeometry =
         validHostBounds != null &&
@@ -249,6 +255,7 @@ fun RefreshContainer(
     var snapshotCaptureFailed by remember { mutableStateOf(false) }
     var ringBounds by remember { mutableStateOf(Rect.Zero) }
     var contentTopLeftInWindow by remember { mutableStateOf(Offset.Zero) }
+    val hasFiniteContentPosition by remember { refreshPositionValidity { contentTopLeftInWindow } }
     var contentSize by remember { mutableStateOf(IntSize.Zero) }
     val captureLayer = rememberGraphicsLayer()
     var hasRecordedLayer by remember { mutableStateOf(false) }
@@ -272,7 +279,7 @@ fun RefreshContainer(
             hasRecordedLayer = hasRecordedLayer && !captureLayer.isReleased,
             captureLayerSize = captureLayer.size,
             contentSize = contentSize,
-            contentTopLeftInWindow = contentTopLeftInWindow,
+            hasFiniteContentPosition = hasFiniteContentPosition,
             ringBounds = ringBounds,
             hostBounds = host?.hostBounds,
             activePxPerPoint = host?.activePxPerPoint ?: 0f,

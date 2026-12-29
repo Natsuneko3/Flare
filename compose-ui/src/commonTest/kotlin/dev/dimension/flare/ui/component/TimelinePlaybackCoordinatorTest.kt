@@ -1,6 +1,8 @@
 package dev.dimension.flare.ui.component
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -10,6 +12,35 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimelinePlaybackCoordinatorTest {
+    @Test
+    fun boundsInTheSameDispatchShareOneIdleSelection() =
+        runTest {
+            val timeline = TimelinePlaybackCoordinator(this, VideoPlaybackArbiter())
+            val selections = mutableSetOf<Job>()
+            val started = mutableListOf<Int>()
+            repeat(8) { id ->
+                timeline.register(id) { playing -> if (playing) started.add(id) }
+                timeline.update(TimelineAutoplayPolicy.Candidate(id, visible = true, canStart = true, distance = id.toFloat()))
+            }
+            runCurrent()
+            repeat(60) {
+                advanceTimeBy(16)
+                repeat(8) { id ->
+                    timeline.candidateBoundsChanged(id)
+                    selections += coroutineContext.job.children.single { it.isActive }
+                }
+                runCurrent()
+            }
+            advanceTimeBy(199)
+            runCurrent()
+            assertTrue(started.isEmpty())
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(listOf(0), started)
+            timeline.close()
+            assertEquals(60, selections.size)
+        }
+
     @Test
     fun returningFromDuplicateMediaKeepsCarouselPositionAndAutoplayOccurrence() =
         runTest {

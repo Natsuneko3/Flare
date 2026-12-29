@@ -741,6 +741,83 @@ class TimelineNewPostsScrollTest {
         }
     }
 
+    private class ObservedPosts(
+        private val data: ImmutableList<UiTimelineV2>,
+    ) : ImmutableList<UiTimelineV2> by data {
+        var reads = 0
+
+        override fun get(index: Int): UiTimelineV2 {
+            reads++
+            return data[index]
+        }
+    }
+
+    @Test
+    fun unusedObserversDoNotReadPostsOnReplacementOrScroll() {
+        val rows = ObservedPosts(posts(0..39).toImmutableList())
+        val longer = ObservedPosts(posts(-1..398).toImmutableList())
+        val pages = MutableStateFlow<List<UiTimelineV2>>(rows)
+        val scroll = LazyStaggeredGridState(initialFirstVisibleItemIndex = 6)
+        val tracker = Reading(TimelineReadingPosition(6, 0.0, "post-5"))
+        var enabled by mutableStateOf(false)
+        var columns by mutableStateOf(1)
+        lateinit var state: TimelineWithLazyListState
+        composeRule.setContent {
+            val paging by pages.collectPagingState()
+            val base =
+                object : TimelineItemPresenter.State {
+                    override val listState = paging
+                    override val reading = tracker.takeIf { enabled }
+                    override val isRefreshing = false
+
+                    override fun refreshSync() = Unit
+
+                    override suspend fun refreshSuspend() = Unit
+                }
+            val timeline = rememberTimelineWithLazyListState(base, scroll, trackNewPosts = false)
+            SideEffect { state = timeline }
+            LazyVerticalStaggeredGrid(
+                StaggeredGridCells.Fixed(columns),
+                Modifier.size(300.dp, 150.dp),
+                state = scroll,
+            ) {
+                // Bind equivalent measured keys without reading the paging data from the grid.
+                paging.onSuccess {
+                    val first = if (itemCount == 40) 0 else -1
+                    items(itemCount, key = { "post-" + (first + it) }) { Box(Modifier.fillMaxWidth().height(60.dp)) }
+                }
+            }
+        }
+        composeRule.runOnIdle { pages.value = longer }
+        val replacement = composeRule.runOnIdle { longer.reads }
+        repeat(12) { step -> composeRule.runOnIdle { scroll.requestScrollToItem(8 + step, 7) } }
+        composeRule.runOnIdle {
+            assertEquals(0, rows.reads)
+            assertEquals(0, replacement)
+            assertEquals(0, longer.reads)
+            assertEquals(0, state.newPostsCount)
+            assertEquals(19, scroll.firstVisibleItemIndex)
+            enabled = true
+        }
+        composeRule.waitUntil { tracker.restorePosition == null }
+        composeRule.runOnIdle {
+            assertTrue(longer.reads > 0)
+            assertEquals(6, scroll.firstVisibleItemIndex)
+            columns = 3
+        }
+        composeRule.runOnIdle { scroll.requestScrollToItem(24, 10) }
+        composeRule.runOnIdle {
+            assertEquals("post-23", tracker.currentPosition.itemKey)
+            enabled = false
+        }
+        val previous = composeRule.runOnIdle { longer.reads }
+        composeRule.runOnIdle {
+            columns = 1
+            scroll.requestScrollToItem(31, 10)
+        }
+        composeRule.runOnIdle { assertEquals(previous, longer.reads) }
+    }
+
     private class Reading(
         private var target: TimelineReadingPosition,
     ) : TimelineReadingState {

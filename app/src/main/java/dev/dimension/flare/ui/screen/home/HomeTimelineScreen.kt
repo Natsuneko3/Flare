@@ -636,6 +636,8 @@ internal fun TimelineItemContent(
         rememberTimelineItemPresenterWithLazyListState(
             item = item,
             holdCurrentItems = buttonRefreshCoordinator.isRefreshing,
+            // This screen uses the refresh head and reading tracker, with no new-post counter.
+            trackNewPosts = false,
             isHomeTimeline = isHomeTimeline,
             isCurrentlyVisible = isCurrentlyVisible && lifecycleState == Lifecycle.State.RESUMED,
             lazyStaggeredGridState = lazyStaggeredGridState,
@@ -795,11 +797,6 @@ internal fun TimelineItemContent(
             latestState.reading?.showLatest()
         },
     )
-    LaunchedEffect(state.newPostsCount) {
-        if (state.newPostsCount > 0) {
-            state.onNewTootsShown()
-        }
-    }
     DisposableEffect(lifecycleOwner, buttonRefreshCoordinator) {
         val observer =
             androidx.lifecycle.LifecycleEventObserver { _, event ->
