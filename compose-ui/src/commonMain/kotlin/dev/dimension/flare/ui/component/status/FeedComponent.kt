@@ -14,7 +14,7 @@ import dev.dimension.flare.compose.ui.feed_open_article
 import dev.dimension.flare.ui.model.ClickContext
 import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiTimelineV2
-import dev.dimension.flare.ui.model.isNogizakaBlog
+import dev.dimension.flare.ui.model.isSakamichiBlog
 import dev.dimension.flare.ui.route.DeeplinkRoute
 import dev.dimension.flare.ui.route.toUri
 import kotlinx.collections.immutable.ImmutableList
@@ -36,7 +36,7 @@ internal fun FeedComponent(
     val openArticleLabel = stringResource(Res.string.feed_open_article)
     val openGallery = LocalOpenRssMedia.current
     val post = remember(data) { data.toDisplayPost() }
-    val isBlog = data.isNogizakaBlog
+    val isBlog = data.isSakamichiBlog
     CommonStatusComponent(
         item = post,
         modifier =

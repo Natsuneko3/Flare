@@ -8,8 +8,8 @@ import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.UiTranslatableText
 import dev.dimension.flare.ui.model.asType
 import dev.dimension.flare.ui.model.instagramMedia
-import dev.dimension.flare.ui.model.isNogizakaBlog
-import dev.dimension.flare.ui.model.nogizakaBlogMedia
+import dev.dimension.flare.ui.model.isSakamichiBlog
+import dev.dimension.flare.ui.model.sakamichiBlogMedia
 import dev.dimension.flare.ui.model.toUiImage
 import dev.dimension.flare.ui.render.RenderContent
 import dev.dimension.flare.ui.render.RenderRun
@@ -23,7 +23,7 @@ import kotlinx.collections.immutable.toPersistentList
 internal const val FEED_PLATFORM_ID = "RSS"
 
 /**
- * Projects a feed item (RSS, Nogizaka blog, RSSHub Instagram, plugin feeds...) onto a social
+ * Projects a feed item (RSS, Sakamichi blogs, RSSHub Instagram, plugin feeds...) onto a social
  * [UiTimelineV2.Post] so it can be rendered by the shared post template:
  * - `source.icon` / `source.name` become the avatar / display name, the site host the subtitle;
  * - `title` (bold) + `description` become the body;
@@ -78,7 +78,7 @@ internal fun UiTimelineV2.Feed.toDisplayPost(): UiTimelineV2.Post {
 }
 
 private fun UiTimelineV2.Feed.feedMedia(): ImmutableList<UiMedia> {
-    val extracted = if (isNogizakaBlog) nogizakaBlogMedia() else instagramMedia()
+    val extracted = if (isSakamichiBlog) sakamichiBlogMedia() else instagramMedia()
     return extracted.ifEmpty { listOfNotNull(media).toPersistentList() }
 }
 

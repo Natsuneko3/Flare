@@ -42,6 +42,7 @@ import com.halilibo.richtext.ui.string.withFormat
 import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.ui.component.status.LocalOpenRssMedia
 import dev.dimension.flare.ui.component.status.MediaItem
+import dev.dimension.flare.ui.model.rssImageSrc
 import dev.dimension.flare.ui.model.rssVideo
 import dev.dimension.flare.ui.model.toUiImage
 import dev.dimension.flare.ui.render.resolvedHref
@@ -260,7 +261,7 @@ private fun RichTextScope.RenderElement(
         }
 
         "img" -> {
-            val src = element.attribute("src")?.value
+            val src = element.rssImageSrc()
             val alt = element.attribute("alt")?.value
             if (!src.isNullOrEmpty()) {
                 with(context) {

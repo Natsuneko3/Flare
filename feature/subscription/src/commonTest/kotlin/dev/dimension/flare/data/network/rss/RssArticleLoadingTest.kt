@@ -147,6 +147,24 @@ class RssArticleLoadingTest {
         }
 
     @Test
+    fun sakurazakaRssCoverResolvesAgainstArticle() {
+        val path = "/files/14/diary/s46/blog/moblog/202612/mobn8qrc0grdkis3nZuTlf.jpg"
+        val feed =
+            parseFeedText(
+                """
+                <rss version="2.0"><channel><title>Feed</title><link>https://example.com</link>
+                  <item><title>谷口 愛季</title><link>https://sakurazaka46.com/s/s46/diary/detail/72342?cd=blog</link>
+                    <description><![CDATA[<img  src="$path"/>]]></description>
+                  </item>
+                </channel></rss>
+                """.trimIndent(),
+            ) as Feed.Rss20
+        val item = feed.channel.items.single().render("Feed", null, RssDisplayMode.DESCRIPTION_ONLY) as UiTimelineV2.Feed
+        assertEquals("https://sakurazaka46.com$path", item.media?.url)
+        assertEquals(item.media?.url, item.media?.previewUrl)
+    }
+
+    @Test
     fun encodedContentAndOriginalProtocolSurviveNavigation() {
         val feed =
             parseFeedText(

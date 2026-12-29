@@ -9,6 +9,7 @@ import dev.dimension.flare.ui.model.ClickEvent
 import dev.dimension.flare.ui.model.UiMedia
 import dev.dimension.flare.ui.model.UiTimelineV2
 import dev.dimension.flare.ui.model.bindMediaProxy
+import dev.dimension.flare.ui.model.rssImageSrc
 import dev.dimension.flare.ui.render.toUi
 import dev.dimension.flare.ui.route.DeeplinkRoute
 import io.ktor.http.Url
@@ -54,8 +55,8 @@ internal fun Feed.Atom.Entry.render(
         rawHtml?.let {
             Ksoup.parse(it)
         }
-    val img = descHtml?.select("img")?.firstOrNull()?.attr("src") ?: media?.thumbnail?.url
     val link = links.firstOrNull { it.rel == null || it.rel == "alternate" }?.href ?: id
+    val img = descHtml?.select("img")?.firstOrNull()?.rssImageSrc(link) ?: media?.thumbnail?.url
     return UiTimelineV2.Feed(
         title = title?.value?.takeIf { it.isNotEmpty() && it.isNotBlank() },
         description = descHtml?.text(),
@@ -112,7 +113,7 @@ internal fun Feed.Rss20.Item.render(
         descHtml
             ?.select("img")
             ?.firstOrNull()
-            ?.attr("src")
+            ?.rssImageSrc(url)
             ?.takeIf { it.isNotEmpty() } ?: mediaContent.firstOrNull()?.url
     return UiTimelineV2.Feed(
         title = title,
@@ -166,7 +167,7 @@ internal fun Feed.RDF.Item.render(
         rawHtml?.let {
             Ksoup.parse(it)
         }
-    val img = descHtml?.select("img")?.firstOrNull()?.attr("src")
+    val img = descHtml?.select("img")?.firstOrNull()?.rssImageSrc(url)
     return UiTimelineV2.Feed(
         title = title,
         description = descHtml?.text(),

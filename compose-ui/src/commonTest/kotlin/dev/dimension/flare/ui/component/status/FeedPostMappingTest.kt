@@ -89,6 +89,20 @@ class FeedPostMappingTest {
     }
 
     @Test
+    fun taniguchiBlogReplacesRelativeCoverWithOrderedPhotos() {
+        val first = "/files/14/diary/s46/blog/moblog/202612/mobn8qrc0grdkis3nZuTlf.jpg"
+        val second = "/files/14/diary/s46/blog/moblog/202612/mobi3qjirrrqi7cck8ibcC.jpg"
+        val post =
+            feed(
+                url = "https://sakurazaka46.com/s/s46/diary/detail/72342?ima=0000&cd=blog",
+                descriptionHtml = """<img  src="$first"/><br><img  src="$second"/>""",
+                media = UiMedia.Image(first, first, null, 0f, 0f, false),
+            ).toDisplayPost()
+        assertEquals(listOf(first, second).map { "https://sakurazaka46.com$it" }, post.images.map { it.url })
+        assertEquals("https://sakurazaka46.com/", post.images.first().customHeaders?.get("Referer"))
+    }
+
+    @Test
     fun clickKeepsFeedEventAndNeverPointsToStatusRoute() {
         val custom = ClickEvent.Deeplink(DeeplinkRoute.Rss.Detail(url = "https://www.example.com/articles/1", title = "Title"))
         val source = feed().copy(clickEvent = custom)

@@ -1,6 +1,7 @@
 package dev.dimension.flare.ui.model
 
 import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.internal.StringUtil
 import com.fleeksoft.ksoup.nodes.Element
 import dev.dimension.flare.data.model.ProxyRef
 import kotlinx.collections.immutable.ImmutableList
@@ -19,11 +20,32 @@ private val nogizakaBlogPost = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+private val sakurazakaBlogPost = Regex(
+    """^https://(?:www\.)?sakurazaka46\.com/s/s46/diary/detail/\d+/?(?:[?#]|$)""",
+    RegexOption.IGNORE_CASE,
+)
+
 public val UiTimelineV2.Feed.isNogizakaBlog: Boolean
     get() = pluginId == null && nogizakaBlogPost.containsMatchIn(url)
 
 public fun UiTimelineV2.Feed.nogizakaBlogMedia(): ImmutableList<UiMedia> =
     if (isNogizakaBlog) rssMedia("https://www.nogizaka46.com/") else persistentListOf()
+
+private val UiTimelineV2.Feed.isSakurazakaBlog: Boolean
+    get() = pluginId == null && sakurazakaBlogPost.containsMatchIn(url)
+
+public val UiTimelineV2.Feed.isSakamichiBlog: Boolean
+    get() = isNogizakaBlog || isSakurazakaBlog
+
+public fun UiTimelineV2.Feed.sakamichiBlogMedia(): ImmutableList<UiMedia> =
+    if (isSakurazakaBlog) rssMedia("https://sakurazaka46.com/") else nogizakaBlogMedia()
+
+// Both the RSS thumbnail and the inline reader receive root-relative photo paths.
+public fun Element.rssImageSrc(articleUrl: String = baseUri()): String? {
+    val src = attr("src")
+    if (src.isBlank() || !sakurazakaBlogPost.containsMatchIn(articleUrl)) return src
+    return StringUtil.resolve(articleUrl, src.trim()).takeIf { it.startsWith("https://") || it.startsWith("http://") }
+}
 
 private fun Element.webUrl(attribute: String): String? =
     absUrl(attribute).takeIf { it.startsWith("https://") || it.startsWith("http://") }

@@ -2,6 +2,7 @@ package dev.dimension.flare.ui.model
 
 import dev.dimension.flare.data.model.ProxyRef
 import dev.dimension.flare.model.AccountType
+import dev.dimension.flare.ui.render.parseHtml
 import dev.dimension.flare.ui.render.toUi
 import kotlinx.collections.immutable.persistentMapOf
 import kotlin.test.Test
@@ -75,6 +76,21 @@ class InstagramFeedPhotosTest {
         assertEquals("https://www.nogizaka46.com/", blog.nogizakaBlogMedia().first().customHeaders?.get("Referer"))
         assertTrue(blog.copy(url = "https://www.nogizaka46.com.example/s/n46/diary/detail/105028").nogizakaBlogMedia().isEmpty())
         assertTrue(blog.copy(pluginId = "sample").nogizakaBlogMedia().isEmpty())
+    }
+
+    @Test
+    fun sakurazakaInlinePhotosAndCachedGalleryResolveTheSameUrls() {
+        val url = "https://sakurazaka46.com/s/s46/diary/detail/72341?cd=blog"
+        val path = "/files/14/diary/s46/blog/moblog/202612/mob3neibe6oshs99isXSe3.jpg"
+        val html = """<img src="$path" style="width:667px;max-width:100%"><img src="$path">"""
+        val blog = feed.copy(url = url, media = null, descriptionHtml = html)
+        val expected = "https://sakurazaka46.com$path"
+        assertTrue(blog.isSakamichiBlog)
+        assertEquals(expected, blog.sakamichiBlogMedia().single().url)
+        assertEquals(expected, parseHtml(html, baseUri = url).select("img")[0].rssImageSrc())
+        assertTrue(blog.copy(pluginId = "sample").sakamichiBlogMedia().isEmpty())
+        assertTrue(blog.copy(url = url.replace(".com/", ".com.example/")).sakamichiBlogMedia().isEmpty())
+        assertTrue(blog.copy(url = url.replace("/diary/", "/news/")).sakamichiBlogMedia().isEmpty())
     }
 
     @Test
