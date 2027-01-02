@@ -1161,4 +1161,7 @@
     <string name="session_challenge_expired">This verification session has expired or is no longer valid. Close this window and retry.</string>
     <string name="session_challenge_relogin_title">Login required</string>
     <string name="session_challenge_relogin_message">Your session is no longer valid. Please log in again to continue.</string>
+    <string name="manga_detail_read_progress">%1$d / %2$d read</string>
+    <string name="notification_unread_count">%1$d unread</string>
+    <string name="notification_switch_account_description">Switch notification account, currently %1$s</string>
 </resources>

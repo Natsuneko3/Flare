@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,6 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -164,6 +169,21 @@ import moe.tlaster.precompose.molecule.producePresenter
 
 private val MangaGridSpacing = 8.dp
 private val MangaMetaPaneWidth = 380.dp
+
+internal data class MangaReadProgressSummary(
+    val readCount: Int,
+    val totalCount: Int,
+) {
+    val shouldDisplay: Boolean
+        get() = totalCount > 1 && readCount > 0
+}
+
+internal fun resolveMangaReadProgressSummary(chapters: List<UiMangaChapterItem>): MangaReadProgressSummary {
+    val readCount = chapters.count { it.isRead }
+    return MangaReadProgressSummary(readCount = readCount, totalCount = chapters.size)
+}
+
+internal fun usesAndroidWideChapterGrid(paneWidth: Dp): Boolean = paneWidth >= 560.dp
 
 internal enum class AndroidMangaTab {
     Chapters,
@@ -537,6 +557,7 @@ private fun WideAndroidMangaDetailContent(
                         detail = detail,
                         translation = state.translation,
                         primaryReadTarget = state.primaryReadTarget,
+                        readProgress = remember(state.chapters) { resolveMangaReadProgressSummary(state.chapters) },
                         topContentPadding = 16.dp,
                         navigate = navigate,
                     )
@@ -598,6 +619,7 @@ private fun CompactAndroidMangaDetailContent(
                     detail = detail,
                     translation = state.translation,
                     primaryReadTarget = state.primaryReadTarget,
+                    readProgress = remember(state.chapters) { resolveMangaReadProgressSummary(state.chapters) },
                     topContentPadding = contentPadding.calculateTopPadding() + 8.dp,
                     navigate = navigate,
                 )
@@ -819,65 +841,84 @@ private fun MangaAndroidChaptersTab(
     modifier: Modifier = Modifier,
 ) {
     val totalChapters = state.chapters.size
-    LazyColumn(
-        contentPadding =
-            PaddingValues(
-                start = screenHorizontalPadding,
-                top = 12.dp,
-                end = screenHorizontalPadding,
-                bottom = bottomPadding + 24.dp,
-            ),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier,
-    ) {
-        item(key = "chapters_header") {
-            Box(modifier = Modifier.padding(bottom = 6.dp)) {
-                MangaAndroidChaptersHeader(
-                    detail = detail,
-                    selectedGroupId = state.selectedGroupId,
-                    chapterSortDescending = state.chapterSortDescending,
-                    chapterCount = totalChapters,
-                    onSelectGroup = state::selectGroup,
-                    onToggleSort = state::toggleChapterSort,
-                )
-            }
+    val padding =
+        PaddingValues(
+            start = screenHorizontalPadding,
+            top = 12.dp,
+            end = screenHorizontalPadding,
+            bottom = bottomPadding + 24.dp,
+        )
+    val header: @Composable () -> Unit = {
+        Box(modifier = Modifier.padding(bottom = 6.dp)) {
+            MangaAndroidChaptersHeader(
+                detail = detail,
+                selectedGroupId = state.selectedGroupId,
+                chapterSortDescending = state.chapterSortDescending,
+                chapterCount = totalChapters,
+                onSelectGroup = state::selectGroup,
+                onToggleSort = state::toggleChapterSort,
+            )
         }
-        if (state.chapters.isEmpty()) {
-            item(key = "chapters_empty") {
-                Text(
-                    text = stringResource(R.string.manga_detail_empty_chapters),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
+    }
+    val chapter: @Composable (Int, UiMangaChapterItem, Boolean) -> Unit = { index, item, grid ->
+        MangaAndroidChapterRow(
+            item = item,
+            index = if (grid) 0 else index,
+            totalCount = if (grid) 1 else totalChapters,
+            onClick = {
+                if (item.chapter.locked) {
+                    onLockedChapterClick(item.chapter)
+                } else {
+                    navigate(
+                        Route.Manga.Reader(
+                            mangaKey = detail.mangaKey,
+                            chapterId = item.chapter.id,
+                            initialPage = null,
+                            accountType = detail.accountType,
+                        ),
+                    )
+                }
+            },
+            onSetRead = { isRead ->
+                state.setChapterRead(item.chapter.id, isRead)
+            },
+        )
+    }
+    BoxWithConstraints(modifier = modifier) {
+        if (isBigScreen() && usesAndroidWideChapterGrid(maxWidth) && totalChapters > 0) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(250.dp),
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "chapters_header", span = { GridItemSpan(maxLineSpan) }) { header() }
+                itemsIndexed(state.chapters, key = { _, item -> "chapter_${item.chapter.id}" }) { index, item ->
+                    chapter(index, item, true)
+                }
             }
         } else {
-            itemsIndexed(
-                items = state.chapters,
-                key = { _, item -> "chapter_${item.chapter.id}" },
-            ) { index, item ->
-                MangaAndroidChapterRow(
-                    item = item,
-                    index = index,
-                    totalCount = totalChapters,
-                    onClick = {
-                        if (item.chapter.locked) {
-                            onLockedChapterClick(item.chapter)
-                        } else {
-                            navigate(
-                                Route.Manga.Reader(
-                                    mangaKey = detail.mangaKey,
-                                    chapterId = item.chapter.id,
-                                    initialPage = null,
-                                    accountType = detail.accountType,
-                                ),
-                            )
-                        }
-                    },
-                    onSetRead = { isRead ->
-                        state.setChapterRead(item.chapter.id, isRead)
-                    },
-                )
+            LazyColumn(
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "chapters_header") { header() }
+                if (state.chapters.isEmpty()) {
+                    item(key = "chapters_empty") {
+                        Text(
+                            text = stringResource(R.string.manga_detail_empty_chapters),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 24.dp),
+                        )
+                    }
+                } else {
+                    itemsIndexed(state.chapters, key = { _, item -> "chapter_${item.chapter.id}" }) { index, item ->
+                        chapter(index, item, false)
+                    }
+                }
             }
         }
     }
@@ -889,6 +930,7 @@ private fun MangaAndroidHeroHeader(
     detail: UiMangaDetail,
     translation: MangaTranslatePresenter.State?,
     primaryReadTarget: PrimaryReadTarget?,
+    readProgress: MangaReadProgressSummary,
     topContentPadding: Dp,
     navigate: (Route) -> Unit,
 ) {
@@ -1049,6 +1091,13 @@ private fun MangaAndroidHeroHeader(
                     ) {
                         detail.status?.let { status ->
                             MangaAndroidStatusBadge(status = status)
+                        }
+                        if (readProgress.shouldDisplay) {
+                            Text(
+                                text = stringResource(R.string.manga_detail_read_progress, readProgress.readCount, readProgress.totalCount),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         detail.updatedAt?.let { updated ->
                             DateTimeText(

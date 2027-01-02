@@ -1,10 +1,13 @@
 package dev.dimension.flare.ui.screen.manga
 
+import androidx.compose.ui.unit.dp
 import dev.dimension.flare.model.AccountType
 import dev.dimension.flare.model.MicroBlogKey
 import dev.dimension.flare.ui.model.ClickEvent
 import dev.dimension.flare.ui.model.MangaReadingDirection
+import dev.dimension.flare.ui.model.UiMangaChapter
 import dev.dimension.flare.ui.model.UiMangaDetail
+import dev.dimension.flare.ui.presenter.manga.UiMangaChapterItem
 import dev.dimension.flare.ui.render.RenderContent
 import dev.dimension.flare.ui.render.UiRichText
 import dev.dimension.flare.ui.render.toUiPlainText
@@ -16,6 +19,41 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MangaDetailScreenTest {
+    @Test
+    fun resolveMangaReadProgressSummarySuppressesEmptyZeroReadAndSingleChapter() {
+        fun chapterItem(
+            id: String,
+            isRead: Boolean,
+        ): UiMangaChapterItem =
+            UiMangaChapterItem(
+                chapter = UiMangaChapter(id, "Ch $id", null, null, false, null),
+                isRead = isRead,
+                isCurrent = false,
+                lastPageIndex = 0,
+                pageCount = 0,
+            )
+
+        assertFalse(resolveMangaReadProgressSummary(emptyList()).shouldDisplay)
+        assertFalse(resolveMangaReadProgressSummary(listOf(chapterItem("1", true))).shouldDisplay)
+        assertFalse(
+            resolveMangaReadProgressSummary(listOf(chapterItem("1", false), chapterItem("2", false))).shouldDisplay,
+        )
+
+        val multi =
+            resolveMangaReadProgressSummary(
+                listOf(chapterItem("1", true), chapterItem("2", true), chapterItem("3", false)),
+            )
+        assertEquals(MangaReadProgressSummary(readCount = 2, totalCount = 3), multi)
+        assertTrue(multi.shouldDisplay)
+    }
+
+    @Test
+    fun usesAndroidWideChapterGridSwitchesAt560DpThreshold() {
+        assertFalse(usesAndroidWideChapterGrid(559.dp))
+        assertTrue(usesAndroidWideChapterGrid(560.dp))
+        assertTrue(usesAndroidWideChapterGrid(720.dp))
+    }
+
     @Test
     fun computeAndroidMangaTopBarAlphaGuardsZeroMaxOffsetAndClampsOverscroll() {
         assertEquals(0f, computeAndroidMangaTopBarAlpha(offset = 0f, maxOffset = 0f), 0.0001f)

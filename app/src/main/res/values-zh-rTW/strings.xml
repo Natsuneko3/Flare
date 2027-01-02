@@ -1073,4 +1073,7 @@
     <string name="session_challenge_expired">目前驗證工作階段已過期或失效，請關閉後重試。</string>
     <string name="session_challenge_relogin_title">需要重新登入</string>
     <string name="session_challenge_relogin_message">目前登入狀態已失效，請重新登入以繼續使用。</string>
+    <string name="manga_detail_read_progress">已讀 %1$d / %2$d</string>
+    <string name="notification_unread_count">%1$d 則未讀</string>
+    <string name="notification_switch_account_description">切換通知帳號，目前 %1$s</string>
 </resources>

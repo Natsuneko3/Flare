@@ -987,7 +987,9 @@ private fun NavigationSuiteItemGroup(
 ) {
     val expandedStates = remember { mutableStateMapOf<Int, Boolean>() }
     DisposableEffect(provider.itemsCount) {
-        expandedStates.keys.removeAll { it >= provider.itemsCount }
+        expandedStates.keys.removeAll { index ->
+            index >= provider.itemsCount || provider.itemList[index] !is NavigationSuiteItem.ExpandableItem
+        }
         onDispose {}
     }
     if (layoutType == NavigationSuiteType.NavigationBar) {

@@ -55,6 +55,7 @@ import compose.icons.fontawesomeicons.solid.House
 import compose.icons.fontawesomeicons.solid.MagnifyingGlass
 import compose.icons.fontawesomeicons.solid.Pen
 import compose.icons.fontawesomeicons.solid.PenToSquare
+import compose.icons.fontawesomeicons.solid.Plus
 import compose.icons.fontawesomeicons.solid.Robot
 import compose.icons.fontawesomeicons.solid.SquareRss
 import dev.dimension.flare.R
@@ -453,6 +454,7 @@ internal fun HomeScreen(afterInit: () -> Unit) {
                                 )
                             }
                         }
+                        addAccountItem { state.navigate(it) }
                     },
                     footerItems = {
                         if (layoutType == NavigationSuiteType.NavigationBar) {
@@ -599,6 +601,22 @@ internal fun NavigationSuiteScope2.composeMenuItem(navigate: (Route) -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         },
+    )
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveNavigationSuiteApi::class)
+internal fun NavigationSuiteScope2.addAccountItem(navigate: (Route) -> Unit) {
+    item(
+        selected = false,
+        onClick = { navigate(Route.ServiceSelect.Selection) },
+        modifier = Modifier.fillMaxWidth(),
+        icon = {
+            FAIcon(
+                imageVector = FontAwesomeIcons.Solid.Plus,
+                contentDescription = null,
+            )
+        },
+        label = { Text(text = stringResource(R.string.quick_menu_add_account)) },
     )
 }
 
